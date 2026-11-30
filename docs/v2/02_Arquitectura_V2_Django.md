@@ -212,7 +212,7 @@ Se añaden `STATIC_ROOT = staticfiles/` para `collectstatic`, y `MEDIA_ROOT = me
 - **Límites del plan gratuito:**
   - 512 MB de disco, por lo que las imágenes se reducen;
   - CPU diaria limitada;
-  - la aplicación se renueva cada tres meses desde el panel;
+  - la aplicación se renueva cada mes con el botón *Run until 1 month from today* de la pestaña **Web**; Juan la renueva el 15 de diciembre y de nuevo a inicios de enero mientras dure la evaluación;
   - los archivos de `/media/` son públicos para quien conozca su dirección.
 
 ## Pruebas y medición de calidad

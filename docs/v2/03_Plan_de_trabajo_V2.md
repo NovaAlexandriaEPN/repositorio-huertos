@@ -133,7 +133,7 @@ Gestor del proyecto. Coordina, integra, despliega y cierra el informe. Además p
 | J9<br>jue 10 dic<br>2 h | Congelación a las 23:59. Despliegue final con base nueva: `migrate`, `cargar_catalogo`, `crear_cuenta_msp` y `crear_demo.py` con `DEMO_PASSWORD`. Respaldo y prueba de humo con Guillermo. Comunicar el commit desplegado. | Servidor; `docs/v2/despliegue.md` |
 | J10<br>vie 11 – dom 13 dic<br>3,5 h | Ejecutar CP-09 y CP-10: recorrido completo en el despliegue e instalación limpia desde el README en otro computador. Ejecutar CP-19: verificación diaria del enlace del 11 al 15, más un respaldo y una restauración. Redesplegar las correcciones el domingo 13 a las 13:00 y grabar el segmento de despliegue del video. | `docs/v2/pruebas/resultados.md` |
 | J11<br>lun 14 dic<br>4 h | Consolidar el informe: secciones, declaración de uso de IA (por herramienta y para qué), resumen de aprendizajes, enlaces a GitHub, al producto y al video, y referencias. Exportar `Proyecto-Version2-NovaAlexandria.pdf` y abrir los tres enlaces en una ventana privada. | `docs/v2/Proyecto-Version2-NovaAlexandria.pdf` |
-| J12<br>mar 15 dic<br>0,5 h | Verificar el enlace del producto y subir el PDF al aula virtual por la mañana. | Aula virtual |
+| J12<br>mar 15 dic<br>0,5 h | Verificar el enlace del producto y subir el PDF al aula virtual por la mañana. Pulsar *Run until 1 month from today* en la pestaña **Web** para que el producto siga activo hasta mediados de enero. Repetirlo a inicios de enero si la evaluación sigue abierta. | Aula virtual; PythonAnywhere |
 
 ## Matthew Vladimir Redín Espinel
 
@@ -273,6 +273,7 @@ La duración total es de 5 a 10 minutos. Cada persona graba su segmento sobre el
 | Conflictos de migraciones o de plantillas | Un solo responsable por aplicación, orden fijo de integración y plantillas mínimas con componentes compartidos. |
 | Una persona no puede trabajar varios días | Juan redistribuye en el control del miércoles 2 o en el hito siguiente, empezando por la documentación y las plantillas, que son las partes más fáciles de traspasar. |
 | El calendario lunar sin datos durante la evaluación | Se amplían los eventos hasta marzo de 2027 (M4). |
+| La aplicación gratuita se desactiva al mes y la evaluación llega a enero | Juan la renueva el 30 de noviembre, el 15 de diciembre y a inicios de enero, con recordatorios en su calendario. Si se desactiva, se reactiva con el mismo botón: archivos y base se conservan. |
 | Sobrecarga del despliegue gratuito (CPU o disco) | Las imágenes se reducen, solo hay datos ficticios y se respalda antes de cada redespliegue. |
 
 ## Informe y uso de IA
