@@ -1,7 +1,11 @@
-# Huertos medicinales comunitarios - Nova Alexandria - Versión 1
+# Huertos - Nova Alexandria - Versión 2
 
 Aplicación web para configurar un huerto medicinal comunitario, consultar saberes ancestrales,
 registrar actividades y observar plantas, puntos y niveles.
+
+> **Versión 2 en desarrollo.** El código de la versión 1 está en la etiqueta `v1.0`; el de la
+> versión 2, en la carpeta `codigo/`. La documentación de la versión 2 está en
+> [`docs/v2/`](docs/v2/). Todos los comandos de `manage.py` se ejecutan dentro de `codigo/`.
 
 Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 
@@ -17,9 +21,9 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 
 - Estado al 8 de noviembre de 2026. `main` integra el trabajo de todo el equipo y las doce historias de usuario están implementadas, los casos de prueba han sido ejecutados y el informe está terminado.
 
--  carga del catálogo contiene **18 fichas**, **13 guías**, **23 opciones**, **18 materiales** y **17 eventos lunares**. Las 188 pruebas automáticas pasan; son comprobaciones de desarrollo y no sustituyen a los casos formales.
+-  Carga del catálogo contiene **18 fichas**, **13 guías**, **23 opciones**, **18 materiales** y **17 eventos lunares**. Las 188 pruebas automáticas pasan; son comprobaciones de desarrollo y no sustituyen a los casos formales.
 
-- El escenario ficticio de demostración está preparado mediante `scripts/crear_demo.py`. Incluye dos comunidades, cuatro cuentas ficticias, dos huertos, actividades de un ciclo avanzado y un participante nombrado Maestro. La copia de la base se mantiene fuera de Git.
+- El escenario ficticio de demostración está preparado mediante `codigo/scripts/crear_demo.py`. Incluye dos comunidades, cuatro cuentas ficticias, dos huertos, actividades de un ciclo avanzado y un participante nombrado Maestro. La copia de la base se mantiene fuera de Git.
 
 
 ---
@@ -94,13 +98,13 @@ Debe mostrar `Python 3.13.14`. Los comandos de esta guía llaman directamente al
 ### 3.3 Instalar dependencias
 
 ```powershell
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+& .\.venv\Scripts\python.exe -m pip install -r codigo\requirements.txt
 & .\.venv\Scripts\python.exe -m pip check
 ```
 
 ### 3.4 Clave secreta (`DJANGO_SECRET_KEY`)
 
-`huertos/settings.py` lee la clave de la variable de entorno `DJANGO_SECRET_KEY`.
+`codigo/huertos/settings.py` lee la clave de la variable de entorno `DJANGO_SECRET_KEY`.
 **Cada integrante genera su propia clave local, la conserva y nunca la sube a Git.**
 Esto se hace **una sola vez** por computador y **antes de `migrate`**.
 
@@ -126,10 +130,14 @@ Comprueba que está cargada en esta terminal:
 
 ### 3.5 Crear la base de datos y cargar el catálogo
 
+Desde aquí, los comandos se ejecutan dentro de la carpeta `codigo/`. Por eso el Python del
+entorno se llama con `..\.venv`:
+
 ```powershell
-& .\.venv\Scripts\python.exe manage.py check
-& .\.venv\Scripts\python.exe manage.py migrate
-& .\.venv\Scripts\python.exe manage.py cargar_catalogo
+Set-Location .\codigo
+& ..\.venv\Scripts\python.exe manage.py check
+& ..\.venv\Scripts\python.exe manage.py migrate
+& ..\.venv\Scripts\python.exe manage.py cargar_catalogo
 ```
 
 Esto crea las tablas de los cuatro módulos y carga los datos fijos del catálogo. En una base
@@ -143,7 +151,7 @@ Planta: entregados 18, nuevos 18, ya existían 0 (0 con contenido distinto), en 
 - **ya existían**: códigos que se conservaron sin modificar.
 - **con contenido distinto**: códigos existentes cuyo contenido no coincide con el archivo
   Python. No se sobrescriben; para ver cuáles son, ejecuta
-  `& .\.venv\Scripts\python.exe manage.py cargar_catalogo -v 2`.
+  `& ..\.venv\Scripts\python.exe manage.py cargar_catalogo -v 2`.
 
 Repetir la carga no duplica registros ni toca cuentas, comunidades, huertos o actividades. Si
 una ficha trae un campo que el modelo no tiene, el comando se detiene sin guardar nada e indica
@@ -154,7 +162,7 @@ una base antigua, consulta
 ### 3.6 Levantar el servidor
 
 ```powershell
-& .\.venv\Scripts\python.exe manage.py runserver
+& ..\.venv\Scripts\python.exe manage.py runserver
 ```
 
 Abrir <http://127.0.0.1:8000/>. Sin sesión lleva al inicio de sesión; el enlace «Crear cuenta»
@@ -183,7 +191,7 @@ $ipRedHuertos = ($ipsHuertos | Where-Object InterfaceIndex -eq $rutaHuertos.ifIn
 if ($ipRedHuertos) { "Abre en el celular: http://${ipRedHuertos}:8000/" } else { 'No se detectó una red conectada.' }
 
 # 3. Escuchar en todas las interfaces, no solo en 127.0.0.1.
-& .\.venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
+& ..\.venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
 ```
 
 Abre en el celular la dirección que muestra el bloque, por ejemplo `http://192.168.100.70:8000/`.
@@ -215,9 +223,10 @@ git branch --show-current
 git pull --ff-only
 $env:DJANGO_SECRET_KEY = [Environment]::GetEnvironmentVariable('DJANGO_SECRET_KEY', 'User')
 if (-not $env:DJANGO_SECRET_KEY) { throw 'Configura la clave siguiendo la sección 3.4.' }
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt   # si cambiaron las dependencias
-& .\.venv\Scripts\python.exe manage.py migrate                    # si hay migraciones nuevas
-& .\.venv\Scripts\python.exe manage.py runserver
+& .\.venv\Scripts\python.exe -m pip install -r codigo\requirements.txt   # si cambiaron las dependencias
+Set-Location .\codigo
+& ..\.venv\Scripts\python.exe manage.py migrate                    # si hay migraciones nuevas
+& ..\.venv\Scripts\python.exe manage.py runserver
 ```
 
 `--ff-only` detiene la actualización si las ramas han divergido y necesitan una integración.
@@ -239,33 +248,33 @@ Las pruebas del proyecto se dividen en dos grupos:
 
 ### 5.1 Comprobaciones previas
 
-Desde PowerShell, dentro de la carpeta del repositorio:
+Desde PowerShell, dentro de la carpeta `codigo/` del repositorio:
 
 ```powershell
 # Comprobar la configuración del proyecto
-& .\.venv\Scripts\python.exe manage.py check
+& ..\.venv\Scripts\python.exe manage.py check
 
 # Verificar las dependencias instaladas
-& .\.venv\Scripts\python.exe -m pip check
+& ..\.venv\Scripts\python.exe -m pip check
 
 # Aplicar migraciones pendientes
-& .\.venv\Scripts\python.exe manage.py migrate
+& ..\.venv\Scripts\python.exe manage.py migrate
 
 # Verificar o cargar los datos del catálogo
-& .\.venv\Scripts\python.exe manage.py cargar_catalogo
+& ..\.venv\Scripts\python.exe manage.py cargar_catalogo
 ```
 
 ### 5.2 Ejecutar las pruebas automatizadas
 
 ```powershell
 # Ejecutar todas las pruebas
-& .\.venv\Scripts\python.exe manage.py test
+& ..\.venv\Scripts\python.exe manage.py test
 
 # Ejecutar las pruebas de una aplicación
-& .\.venv\Scripts\python.exe manage.py test cuentas
+& ..\.venv\Scripts\python.exe manage.py test cuentas
 
 # Mostrar información detallada
-& .\.venv\Scripts\python.exe manage.py test -v 2
+& ..\.venv\Scripts\python.exe manage.py test -v 2
 ```
 
 Las pruebas automatizadas utilizan una base de datos temporal de Django, por lo que no modifican `db.sqlite3`.
@@ -275,19 +284,19 @@ Las pruebas automatizadas utilizan una base de datos temporal de Django, por lo 
 Para generar los datos ficticios, primero se debe contar con una base preparada mediante las migraciones y la carga del catálogo.
 
 ```powershell
-& .\.venv\Scripts\python.exe manage.py migrate
-& .\.venv\Scripts\python.exe manage.py cargar_catalogo
+& ..\.venv\Scripts\python.exe manage.py migrate
+& ..\.venv\Scripts\python.exe manage.py cargar_catalogo
 ```
 
 Después, ejecutar el script:
 
 ```powershell
-& .\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
+& ..\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
 ```
 
 El script comprueba las condiciones necesarias antes de crear el escenario. Debe ejecutarse una sola vez sobre una base preparada que todavía no contenga las cuentas ficticias.
 
-El escenario se crea en `db.sqlite3` y se genera una copia en `copias/demo_huertos.sqlite3`. Ambos archivos son locales y no deben subirse a Git.
+El escenario se crea en `codigo/db.sqlite3` y se genera una copia en `codigo/copias/demo_huertos.sqlite3`. Ambos archivos son locales y no deben subirse a Git.
 
 Para consultar las cuentas y el recorrido de demostración, revisar [`docs/v1/demo.md`](docs/v1/demo.md).
 
@@ -296,7 +305,7 @@ Para consultar las cuentas y el recorrido de demostración, revisar [`docs/v1/de
 Levantar el servidor:
 
 ```powershell
-& .\.venv\Scripts\python.exe manage.py runserver
+& ..\.venv\Scripts\python.exe manage.py runserver
 ```
 
 Abrir <http://127.0.0.1:8000/> y ejecutar los casos siguiendo las instrucciones de `docs/v1/pruebas/resultados.md`.
@@ -363,26 +372,31 @@ El detalle del diseño está en [`docs/v1/diseno/README.md`](docs/v1/diseno/READ
 
 ```text
 repositorio-huertos/
-|-- manage.py; requirements.txt; README.md; .gitignore
-|-- huertos/                 # settings.py, urls.py, views.py, wsgi.py, asgi.py
-|-- cuentas/                 # models, forms, servicios, views, urls, tests, aviso
-|-- catalogo/                # models, servicios, views, urls, tests
-|   |-- datos/               # fichas, guías, opciones, materiales y luna (Python)
-|   |-- management/commands/cargar_catalogo.py
-|   `-- templatetags/presentacion.py
-|-- comunidades/             # models, forms, servicios, views, urls, tests, checks
-|-- actividades/             # models, forms, servicios, views, urls, tests
-|   `-- reglas.py            # nivel y porcentaje sin consultas
-|-- templates/               # base.html, base_acceso.html, componentes/ y una carpeta por módulo
-|-- static/                  # vendor/bootstrap/, css/estilos.css, img/plantas/
-|-- scripts/                 # preparación del escenario ficticio de demostración
-|   `-- crear_demo.py
+|-- README.md; .gitignore
+|-- .venv/                     # entorno virtual local (fuera de Git)
+|-- codigo/                    # código de la versión 2 (V1: etiqueta v1.0)
+|   |-- manage.py; requirements.txt
+|   |-- huertos/               # settings.py, urls.py, views.py, wsgi.py, asgi.py
+|   |-- cuentas/               # models, forms, servicios, views, urls, tests, aviso
+|   |-- catalogo/              # models, servicios, views, urls, tests
+|   |   |-- datos/             # fichas, guías, opciones, materiales y luna (Python)
+|   |   |-- management/commands/cargar_catalogo.py
+|   |   `-- templatetags/presentacion.py
+|   |-- comunidades/           # models, forms, servicios, views, urls, tests, checks
+|   |-- actividades/           # models, forms, servicios, views, urls, tests
+|   |   `-- reglas.py          # nivel y porcentaje sin consultas
+|   |-- templates/             # base.html, base_acceso.html, componentes/ y una carpeta por módulo
+|   |-- static/                # vendor/bootstrap/, css/estilos.css, img/plantas/
+|   |-- scripts/               # preparación del escenario ficticio de demostración
+|   |   `-- crear_demo.py
+|   `-- db.sqlite3; copias/    # base local y respaldos (fuera de Git)
 `-- docs/
-    `-- v1/                  # alcance, arquitectura, plan y guion de demo
-        |-- aportes/         # textos de cada integrante para el informe
-        |-- diseno/          # diseño de la interfaz, bocetos, capturas y diagramas
-        |-- implementacion/  # guías de implementación y revisión de integración
-        `-- pruebas/         # casos de prueba y resultados
+    |-- v1/                    # alcance, arquitectura, plan y guion de demo
+    |   |-- aportes/           # textos de cada integrante para el informe
+    |   |-- diseno/            # diseño de la interfaz, bocetos, capturas y diagramas
+    |   |-- implementacion/    # guías de implementación y revisión de integración
+    |   `-- pruebas/           # casos de prueba y resultados
+    `-- v2/                    # alcance, arquitectura y plan de la versión 2
 ```
 
 Cada aplicación incluye además `__init__.py`, `apps.py` y `migrations/`.
@@ -407,7 +421,7 @@ Cada aplicación incluye además `__init__.py`, `apps.py` y `migrations/`.
   se pide una revisión breve antes de integrar.
 - Si `requirements.txt` cambia, avisa al grupo. Para fijar una dependencia nueva:
   `& .\.venv\Scripts\python.exe -m pip install <paquete>` y luego
-  `& .\.venv\Scripts\python.exe -m pip freeze > requirements.txt`.
+  `& .\.venv\Scripts\python.exe -m pip freeze > codigo\requirements.txt` (desde la raíz del repositorio).
 
 | Archivo o carpeta | Coordina |
 |---|---|
@@ -425,14 +439,14 @@ Cada aplicación incluye además `__init__.py`, `apps.py` y `migrations/`.
 
 Antes de ejecutar cambios importantes en el proyecto o preparar el escenario de demostración, se recomienda crear una copia de seguridad de la base de datos de trabajo (db.sqlite3). Esto permite recuperar la información registrada en caso de que ocurra algún problema durante las pruebas.
 
-Para crear el respaldo desde PowerShell, primero detenga el servidor Django y ejecute los siguientes comandos:
+Para crear el respaldo desde PowerShell, primero detenga el servidor Django y ejecute los siguientes comandos dentro de la carpeta `codigo/`:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .\copias
 Copy-Item .\db.sqlite3 ".\copias\db_respaldo_$(Get-Date -Format 'yyyyMMdd_HHmmss').sqlite3"
 ```
 
-El respaldo se guardará dentro de la carpeta copias/, con la fecha y hora en el nombre del archivo. Por ejemplo:
+El respaldo se guardará dentro de la carpeta codigo/copias/, con la fecha y hora en el nombre del archivo. Por ejemplo:
 
 ```text
 copias/
@@ -454,7 +468,7 @@ copias/
 
 El proyecto incluye un escenario ficticio para presentar las funcionalidades de la versión 1. Este contiene dos comunidades, cuatro cuentas, dos huertos, actividades registradas de un ciclo avanzado y un participante nombrado Maestro.
 
-La preparación se realiza mediante scripts/crear_demo.py. Cada integrante puede generar el escenario en su propia base de datos siguiendo estos pasos:
+La preparación se realiza mediante codigo/scripts/crear_demo.py. Cada integrante puede generar el escenario en su propia base de datos siguiendo estos pasos, dentro de la carpeta `codigo/`:
 
 Instalar las dependencias y configurar DJANGO_SECRET_KEY según las secciones anteriores.
 
@@ -465,13 +479,13 @@ Cargar el catálogo.
 Ejecutar el script de demostración.
 
 ```powershell
-& .\.venv\Scripts\python.exe manage.py migrate
-& .\.venv\Scripts\python.exe manage.py cargar_catalogo
+& ..\.venv\Scripts\python.exe manage.py migrate
+& ..\.venv\Scripts\python.exe manage.py cargar_catalogo
 
-& .\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
+& ..\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
 ```
 
-El script crea los datos ficticios en db.sqlite3 y genera una copia de respaldo en copias/demo_huertos.sqlite3.
+El script crea los datos ficticios en codigo/db.sqlite3 y genera una copia de respaldo en codigo/copias/demo_huertos.sqlite3.
 
 **Importante:**
 
@@ -491,6 +505,9 @@ Para consultar las cuentas y el recorrido de demostración, revisar [`docs/v1/de
 
 | Documento | Contenido |
 |---|---|
+| [Alcance V2](docs/v2/01_Alcance_V2_Huertos_Medicinales.md) | Funciones de la versión 2, requisitos de calidad e historias de usuario |
+| [Arquitectura V2](docs/v2/02_Arquitectura_V2_Django.md) | Módulos, modelo de datos, permisos y despliegue de la versión 2 |
+| [Plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md) | Tareas por integrante, fechas, hitos y casos de prueba |
 | [Alcance](docs/v1/01_Alcance_V1_Huertos_Medicinales.md) | Funciones de la versión 1 e historias de usuario |
 | [Arquitectura](docs/v1/02_Arquitectura_V1_Django.md) | Organización técnica, modelo de datos y reglas |
 | [Plan de trabajo](docs/v1/03_Plan_de_trabajo_V1.md) | Tareas, fechas y responsables |
