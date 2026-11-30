@@ -10,7 +10,7 @@ La versión 2 conserva todo lo construido en la versión 1 y añade la supervisi
 
 El desarrollo va del 30 de noviembre al 9 de diciembre de 2026 y el código se congela el 10 de diciembre a las 23:59. Las pruebas formales, las correcciones, la documentación y el video se hacen del 11 al 14 de diciembre. El informe Proyecto-Version2-NovaAlexandria.pdf se entrega el martes 15 de diciembre de 2026; la hora exacta se confirma con la profesora (tarea J0 del plan).
 
-**Nombre del producto:** lo elige el equipo el 28 de noviembre (decisión D-01 del plan) y se registra en este párrafo, en el menú, en la pantalla de acceso, en el README y en el informe. Hasta entonces se usa el nombre provisional «Huertos medicinales comunitarios».
+**Nombre del producto:** "Huertos", decidido por el equipo el 30 de noviembre de 2026 (decisión D-01 del plan).
 
 ## Origen de los cambios
 
