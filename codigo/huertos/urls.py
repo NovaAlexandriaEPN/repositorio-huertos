@@ -1,4 +1,6 @@
 """Rutas globales: incluyen las cuatro aplicaciones del dominio."""
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 
 from . import views
@@ -10,3 +12,6 @@ urlpatterns = [
     path('comunidades/', include('comunidades.urls')),
     path('actividades/', include('actividades.urls')),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
