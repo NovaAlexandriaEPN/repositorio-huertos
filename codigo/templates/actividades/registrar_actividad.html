@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block titulo %}Registrar actividad · {{ huerto.comunidad.nombre }}{% endblock %}
+
+{% block contenido %}
+<p class="volver"><a href="{% url 'actividades:inicio_huerto_virtual' huerto.id %}"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg>Volver al huerto virtual</a></p>
+
+<div class="introduccion">
+  <h1>Registrar actividad</h1>
+  <p>{{ huerto.comunidad.nombre }}: anota lo que hiciste; los puntos y el autor los asigna el sistema según tu sesión.</p>
+</div>
+
+{% include "componentes/errores.html" with form=form %}
+
+<form method="post" action="{% url 'actividades:registrar_actividad' huerto.id %}" class="formulario">
+  {% csrf_token %}
+  {{ form.uuid }}
+  <div class="cuadricula">
+    <div class="campo">
+      <label for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>
+      {{ form.tipo }}
+      {% if form.tipo.value %}
+        <div class="ayuda"><a href="{% url 'catalogo:guia' %}#{{ form.tipo.value }}">Ver la guía de esta actividad</a></div>
+      {% endif %}
+    </div>
+    <div class="campo">
+      <label for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
+      {{ form.fecha }}
+      <div class="ayuda">No puede ser una fecha futura.</div>
+    </div>
+    <div class="campo ancho-completo">
+      <label for="{{ form.planta.id_for_label }}">{{ form.planta.label }}</label>
+      {{ form.planta }}
+      <div class="ayuda">
+        <span class="etiqueta">Preparación de la tierra</span>
+        <span class="etiqueta">Elaboración del diseño</span>
+        <span class="etiqueta">Ritual de siembra</span>
+        se registran para todo el huerto: deja la planta en «Todo el huerto». Las demás actividades necesitan una planta.
+      </div>
+    </div>
+    <div class="campo ancho-completo">
+      <label for="{{ form.detalles.id_for_label }}">{{ form.detalles.label }} <span class="opcional">Opcional</span></label>
+      {{ form.detalles }}
+    </div>
+  </div>
+
+  <details class="consulta-aviso guia-actividades">
+    <summary>Guía de cada actividad</summary>
+    <ul class="lista-chips">
+      {% for codigo, nombre in form.fields.tipo.choices %}
+        <li><a href="{% url 'catalogo:guia' %}#{{ codigo }}">{{ nombre }}</a></li>
+      {% endfor %}
+    </ul>
+  </details>
+
+  <div class="acciones">
+    <button type="submit">Guardar actividad</button>
+    <a href="{% url 'actividades:inicio_huerto_virtual' huerto.id %}">Cancelar</a>
+    <a class="enlace-derecha" href="{% url 'actividades:historial_actividades' huerto.id %}">Ver historial</a>
+  </div>
+</form>
+{% endblock %}

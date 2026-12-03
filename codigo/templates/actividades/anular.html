@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block titulo %}Anular actividad · {{ huerto.comunidad.nombre }}{% endblock %}
+
+{% block contenido %}
+<p class="volver"><a href="{% url 'actividades:historial_actividades' huerto.id %}"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg>Volver al historial</a></p>
+
+<div class="introduccion">
+  <h1>Anular actividad</h1>
+  <p>Revisa el registro antes de confirmar.</p>
+</div>
+
+<section class="resumen" aria-label="Actividad que se anulará">
+  <dl class="datos-ficha datos-dos-columnas">
+    <div class="dato"><dt>Actividad</dt><dd>{{ actividad.get_tipo_display }}</dd></div>
+    <div class="dato"><dt>Planta</dt><dd>{{ actividad.nombre_planta }}</dd></div>
+    <div class="dato"><dt>Fecha y hora</dt><dd>{{ actividad.fecha|date:"d/m/Y H:i" }}</dd></div>
+    <div class="dato"><dt>Realizó</dt><dd>{{ actividad.actor_original.get_full_name|default:actividad.actor_original.username }}</dd></div>
+    <div class="dato"><dt>Puntos</dt><dd>{{ actividad.puntos }}</dd></div>
+    <div class="dato"><dt>Estado</dt><dd><span class="etiqueta{% if actividad.es_anulada %} etiqueta-acento{% endif %}">{{ actividad.get_estado_display }}</span></dd></div>
+  </dl>
+</section>
+
+<ul class="lista-avisos" aria-label="Qué ocurre al anular">
+  <li>La actividad <strong>no se borra</strong>: queda en el historial como anulada, con tu motivo, tu usuario y la fecha.</li>
+  <li>Sus <strong>{{ actividad.puntos }} puntos dejan de contar</strong>. Quien la realizó sigue figurando como autor.</li>
+  <li>Si el Maestro del huerto queda con menos de 100 puntos, se retira su nombramiento.</li>
+</ul>
+
+{% include "componentes/errores.html" with form=form %}
+
+{% if actividad.es_activa %}
+<form method="post" action="{% url 'actividades:anular_actividad' actividad.id %}" class="formulario">
+  {% csrf_token %}
+  <div class="campo">
+    <label for="{{ form.motivo.id_for_label }}">{{ form.motivo.label }}</label>
+    {{ form.motivo }}
+    <div class="ayuda">{{ form.motivo.help_text }}</div>
+  </div>
+  <div class="acciones">
+    <button type="submit" class="boton-acento">Confirmar anulación</button>
+    <a href="{% url 'actividades:historial_actividades' huerto.id %}">Volver</a>
+  </div>
+</form>
+{% else %}
+<p class="alert alert-info">Esta actividad ya está anulada.</p>
+<p><a href="{% url 'actividades:historial_actividades' huerto.id %}">Volver al historial</a></p>
+{% endif %}
+{% endblock %}
