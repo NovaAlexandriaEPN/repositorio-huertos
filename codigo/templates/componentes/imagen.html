@@ -1,0 +1,25 @@
+{% comment %}
+Imagen subida (foro, evidencia de actividad, foto del catálogo) con texto alternativo. Recibe:
+  imagen              - el campo de imagen del modelo (ImageField), por ejemplo tema.imagen.
+  url                 - (opcional) dirección ya armada, en lugar de imagen; por ejemplo
+                        {% static planta.imagen_ruta %} para las 18 fotos iniciales.
+  descripcion         - texto de 5 a 150 caracteres que describe la imagen. Es el alt.
+  mostrar_descripcion - (opcional) True para mostrarla además como pie de foto. Entonces el
+                        alt queda vacío para que el lector de pantalla no la lea dos veces.
+  credito             - (opcional) autor y licencia, como pie pequeño (fotos del catálogo).
+  clase               - (opcional) clase extra: "imagen-miniatura" o "imagen-ancha".
+Sin imagen ni url no muestra nada, así que se puede incluir siempre.
+Ejemplo:
+  {% include "componentes/imagen.html" with imagen=actividad.evidencia descripcion=actividad.evidencia_descripcion mostrar_descripcion=True %}
+{% endcomment %}
+{% if url or imagen %}
+<figure class="imagen{% if clase %} {{ clase }}{% endif %}">
+  <img src="{% if url %}{{ url }}{% else %}{{ imagen.url }}{% endif %}" alt="{% if not mostrar_descripcion %}{{ descripcion }}{% endif %}" loading="lazy" decoding="async">
+  {% if mostrar_descripcion and descripcion or credito %}
+  <figcaption>
+    {% if mostrar_descripcion and descripcion %}{{ descripcion }}{% endif %}
+    {% if credito %}<span class="imagen-credito">{{ credito }}</span>{% endif %}
+  </figcaption>
+  {% endif %}
+</figure>
+{% endif %}

@@ -1,0 +1,17 @@
+{% comment %}
+Etiqueta de un estado, siempre con texto: el color solo acompaña (RC-05). Recibe:
+  estado - clave del estado. Tienen color propio:
+             huerto:     pendiente, validado, rechazado
+             planta:     planeada, sembrada, creciendo, cosechada, secando, empacada
+             reporte:    pendiente, atendido, descartado
+             actividad:  activa, anulada
+             moderación: oculto
+           Otra clave se muestra con el estilo neutro.
+  texto  - lo que se lee, por ejemplo huerto.get_validacion_estado_display. Si falta,
+           se muestra la clave con mayúscula inicial.
+Los colores están en estilos.css (--estado-<clave> y --estado-<clave>-fondo); el gemelo
+digital y el mapa usan esas mismas variables.
+Ejemplo:
+  {% include "componentes/etiqueta_estado.html" with estado=huerto.validacion_estado texto=huerto.get_validacion_estado_display %}
+{% endcomment %}
+<span class="etiqueta etiqueta-estado estado-{{ estado|default:'neutro' }}">{{ texto|default:estado|capfirst }}</span>

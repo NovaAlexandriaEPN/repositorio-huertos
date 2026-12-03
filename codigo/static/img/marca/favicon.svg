@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Favicon de Huertos: la hoja de V1 en marfil sobre un cuadrado verde bosque. -->
+  <rect width="32" height="32" rx="7" fill="#244c3a"/>
+  <path transform="translate(4 4) scale(.75)" fill="none" stroke="#f7f5ef" stroke-width="2.6"
+        stroke-linecap="round" stroke-linejoin="round"
+        d="M15 29C15 17 19 9 29 3C30 18 24 23 16 22M14 24C5 24 3 18 3 12C12 13 15 17 14 24M16 22Q21.5 17.5 23.5 11.5M14 24Q9 21.8 7 17"/>
+</svg>
