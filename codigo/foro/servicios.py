@@ -1,0 +1,87 @@
+"""Reglas del foro: publicar temas y respuestas, listar y mostrar lo oculto según quién mira."""
+
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Count, Max, Q
+from django.db.models.functions import Coalesce, Greatest
+from django.shortcuts import get_object_or_404
+
+from .models import TEMAS_POR_PAGINA, Respuesta, Tema
+
+
+def _es_msp(usuario):
+    # es_msp llega con B1 (Bryan); mientras tanto ninguna cuenta es MSP.
+    return bool(getattr(usuario, "es_msp", False))
+
+
+def listar_temas(pagina):
+    """Página de temas ordenada por la última actividad visible, con su número de respuestas.
+
+    La actividad de un tema es su fecha o la de su última respuesta visible. Las
+    respuestas ocultas no cuentan ni mueven el tema. Usa una consulta por página.
+    """
+    visibles = Q(respuestas__oculto=False)
+    temas = (
+        Tema.objects.select_related("autor", "planta")
+        .annotate(
+            num_respuestas=Count("respuestas", filter=visibles),
+            ultima_respuesta=Max("respuestas__fecha", filter=visibles),
+        )
+        .annotate(ultima_actividad=Greatest("fecha", Coalesce("ultima_respuesta", "fecha")))
+        .order_by("-ultima_actividad", "-pk")
+    )
+    return Paginator(temas, TEMAS_POR_PAGINA).get_page(pagina)
+
+
+def _vista_publicacion(publicacion, usuario, oculta_por=None):
+    """Qué puede ver el usuario de una publicación: contenido, aviso de moderación o motivo.
+
+    oculta_por es la publicación cuyo ocultamiento se aplica (la propia o el tema).
+    """
+    oculta_por = oculta_por or (publicacion if publicacion.oculto else None)
+    es_autor = publicacion.autor_id is not None and publicacion.autor_id == usuario.pk
+    msp = _es_msp(usuario)
+    return {
+        "publicacion": publicacion,
+        "oculta": oculta_por is not None,
+        "ver_contenido": oculta_por is None or msp,
+        "ver_motivo": oculta_por is not None and (es_autor or msp),
+        "motivo": oculta_por.motivo_moderacion if oculta_por else "",
+        "fecha_ocultamiento": oculta_por.moderado_en if oculta_por else None,
+        "es_msp_autor": bool(publicacion.autor and _es_msp(publicacion.autor)),
+    }
+
+
+def obtener_tema(usuario, tema_id):
+    """Tema con sus respuestas, aplicando las reglas de lo oculto para este usuario.
+
+    Ocultar un tema oculta también sus respuestas. Lanza Http404 si el tema no existe.
+    """
+    tema = get_object_or_404(Tema.objects.select_related("autor", "planta"), pk=tema_id)
+    respuestas = tema.respuestas.select_related("autor")
+    tema_oculto = tema if tema.oculto else None
+    return {
+        "tema": _vista_publicacion(tema, usuario),
+        "respuestas": [
+            _vista_publicacion(r, usuario, oculta_por=r if r.oculto else tema_oculto) for r in respuestas
+        ],
+        "puede_responder": not tema.oculto,
+    }
+
+
+@transaction.atomic
+def crear_tema(usuario, titulo, texto, planta=None):
+    """Publica un tema. Si tiene planta, J5 añade aquí la respuesta automática."""
+    tema = Tema.objects.create(autor=usuario, titulo=titulo, texto=texto, planta=planta)
+    # J5 (Juan): if planta: crear_respuesta_automatica(tema), en esta misma transacción.
+    return tema
+
+
+@transaction.atomic
+def responder(usuario, tema_id, texto):
+    """Publica una respuesta. Un tema oculto no recibe respuestas."""
+    tema = get_object_or_404(Tema, pk=tema_id)
+    if tema.oculto:
+        raise ValidationError("Este tema fue ocultado por moderación del MSP y ya no recibe respuestas.")
+    return Respuesta.objects.create(tema=tema, autor=usuario, texto=texto)

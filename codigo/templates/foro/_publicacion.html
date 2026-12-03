@@ -1,0 +1,23 @@
+{% comment %}
+Contenido de un tema o una respuesta según quién mira. Recibe:
+  item - diccionario de foro.servicios: publicacion, oculta, ver_contenido, ver_motivo,
+         motivo, fecha_ocultamiento y es_msp_autor.
+El texto se muestra escapado y con sus saltos de línea (sin |safe).
+{% endcomment %}
+{% with p=item.publicacion %}
+{% if item.oculta %}
+  <p class="aviso-moderacion">
+    {% include "componentes/etiqueta_estado.html" with estado="oculto" texto="Oculta" %}
+    Publicación ocultada por moderación del MSP{% if item.fecha_ocultamiento %} el {{ item.fecha_ocultamiento|date:"j M Y, H:i" }}{% endif %}.
+  </p>
+  {% if item.ver_motivo %}<p class="ayuda"><strong>Motivo:</strong> {{ item.motivo }}</p>{% endif %}
+{% endif %}
+{% if item.ver_contenido %}
+  <p class="meta-publicacion ayuda">
+    {% if p.autor %}<span class="autor">{{ p.autor.nombre_completo }}</span>{% if item.es_msp_autor %} <span class="etiqueta">MSP</span>{% endif %} · {% endif %}
+    <time datetime="{{ p.fecha|date:'c' }}">{{ p.fecha|date:"j M Y, H:i" }}</time>
+  </p>
+  <div class="texto-publicacion">{{ p.texto|linebreaksbr }}</div>
+{% endif %}
+{# B4 (Bryan): una línea {% include "foro/_moderacion.html" with item=item %} para reportar, ocultar y restaurar #}
+{% endwith %}

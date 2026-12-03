@@ -190,8 +190,8 @@ class MarcaYMenuTests(TestCase):
         html = self.client.get("/catalogo/plantas/").content.decode()
         self.assertEqual(
             self.opciones(html),
-            ["Mi huerto", "Plantas del huerto", "Materiales", "Mi comunidad", "Historial", "Catálogo", "Guías",
-             "Calendario"],
+            ["Mi huerto", "Plantas del huerto", "Materiales", "Mi comunidad", "Historial", "Foro", "Catálogo",
+             "Guías", "Calendario"],
         )
         self.assertIn('aria-current="page"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>'
                       '<span>Catálogo</span>', html)
@@ -202,7 +202,7 @@ class MarcaYMenuTests(TestCase):
         peticion = RequestFactory().get("/catalogo/plantas/")
         peticion.user = self.usuario
         html = render_to_string("base.html", {"user": self.usuario}, request=peticion)
-        self.assertEqual(self.opciones(html), ["Catálogo", "Guías", "Calendario"])
+        self.assertEqual(self.opciones(html), ["Catálogo", "Foro", "Guías", "Calendario"])
         self.assertIn(">Supervisión</p>", html)
         self.assertNotIn("Mi espacio", html)
 
