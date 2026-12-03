@@ -1,0 +1,29 @@
+{% comment %}
+Paginación de una lista (20 elementos por página en el panel MSP y en el foro). Recibe:
+  page_obj - la página de Django: Paginator(consulta, 20).get_page(request.GET.get("page")).
+  nombre   - (opcional) qué se lista, en plural, para el texto de ayuda: "huertos", "temas".
+Conserva los demás parámetros de la dirección (filtros como ?provincia=...&estado=...)
+gracias a {% querystring %}. Con una sola página no muestra nada.
+Ejemplo:
+  {% include "componentes/paginacion.html" with page_obj=page_obj nombre="huertos" %}
+{% endcomment %}
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="paginacion" aria-label="Paginación{% if nombre %} de {{ nombre }}{% endif %}">
+  {% if page_obj.has_previous %}
+    <a class="boton boton-secundario boton-pequeno" href="{% querystring page=page_obj.previous_page_number %}" rel="prev"><svg class="icono icono-atras" aria-hidden="true"><use href="#i-flecha"/></svg>Anterior</a>
+  {% else %}
+    <span class="paginacion-hueco" aria-hidden="true"></span>
+  {% endif %}
+
+  <p class="paginacion-estado">
+    Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+    {% if nombre %}<span class="ayuda">{{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} {{ nombre }}</span>{% endif %}
+  </p>
+
+  {% if page_obj.has_next %}
+    <a class="boton boton-secundario boton-pequeno" href="{% querystring page=page_obj.next_page_number %}" rel="next">Siguiente<svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
+  {% else %}
+    <span class="paginacion-hueco" aria-hidden="true"></span>
+  {% endif %}
+</nav>
+{% endif %}

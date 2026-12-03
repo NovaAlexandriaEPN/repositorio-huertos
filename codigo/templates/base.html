@@ -4,7 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Huertos medicinales{% endblock %}</title>
+  <title>{% block titulo %}Huertos{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
 </head>
@@ -17,7 +18,7 @@
     {% if user.is_authenticated %}
     <aside class="barra-lateral">
       <div class="barra-lateral-cabeza">
-        <span class="marca"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>Huerto</span>
+        <span class="marca"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>Huertos</span>
 
         {# Menú de la cuenta: <details> lo abre y cierra sin JavaScript. #}
         <details class="menu-cuenta">
@@ -37,25 +38,80 @@
         </details>
       </div>
 
+      {% comment %}
+      Menú por perfil. Cada dueño de una función agrega aquí su enlace con UNA línea:
+        {% include "componentes/enlace_menu.html" with ruta="app:vista" texto="..." icono="..." %}
+      en el grupo y el lugar marcados con su tarea. Si necesita un icono nuevo, lo añade
+      en componentes/iconos.html. El MSP no pertenece a una comunidad: su menú no
+      muestra las opciones de huerto, materiales, comunidad ni historial.
+      {% endcomment %}
       <nav class="menu-principal" aria-label="Principal">
-        <p class="etiqueta-menu">Mi espacio</p>
-        <ul class="list-unstyled">
-          {% include "componentes/enlace_menu.html" with ruta="actividades:mi_huerto" texto="Mi huerto" icono="inicio" tambien="actividades:inicio_huerto_virtual actividades:registrar_actividad" %}
-          {% include "componentes/enlace_menu.html" with ruta="comunidades:mi_huerto" texto="Plantas del huerto" icono="brote" tambien="comunidades:configurar_huerto comunidades:elegir_planta comunidades:cambiar_metodo comunidades:retirar_planta" %}
-          {% include "componentes/enlace_menu.html" with ruta="comunidades:materiales" texto="Materiales" icono="check" %}
-          {% include "componentes/enlace_menu.html" with ruta="catalogo:lista_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:detalle_planta" %}
-          {% include "componentes/enlace_menu.html" with ruta="catalogo:guia" texto="Guías" icono="libro" %}
-          {% include "componentes/enlace_menu.html" with ruta="catalogo:calendario" texto="Calendario" icono="calendario" %}
-          {% include "componentes/enlace_menu.html" with ruta="comunidades:mi_comunidad" texto="Mi comunidad" icono="comunidad" tambien="comunidades:crear comunidades:unirse comunidades:editar" %}
-          {% include "componentes/enlace_menu.html" with ruta="actividades:mi_historial" texto="Historial" icono="historial" %}
-        </ul>
+        {% if user.es_msp %}
+        <div class="grupo-menu">
+          <p class="etiqueta-menu" id="menu-supervision">Supervisión</p>
+          <ul class="list-unstyled" aria-labelledby="menu-supervision">
+            {# B2 (Bryan): Panel de huertos #}
+            {# B4 (Bryan): Reportes del foro #}
+            {# M3a (Matthew): cambia esta línea por la gestión del catálogo #}
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:lista_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:detalle_planta" %}
+          </ul>
+        </div>
+
+        <div class="grupo-menu">
+          <p class="etiqueta-menu" id="menu-explorar">Explorar</p>
+          <ul class="list-unstyled" aria-labelledby="menu-explorar">
+            {# F3 (Fernando): Mapa #}
+            {# M1 (Matthew): Foro #}
+            {# G2 (Guillermo): Rankings #}
+          </ul>
+        </div>
+
+        <div class="grupo-menu">
+          <p class="etiqueta-menu" id="menu-consulta">Consulta</p>
+          <ul class="list-unstyled" aria-labelledby="menu-consulta">
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:guia" texto="Guías" icono="libro" %}
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:calendario" texto="Calendario" icono="calendario" %}
+            {# J6 (Juan): Fuentes #}
+          </ul>
+        </div>
+        {% else %}
+        <div class="grupo-menu">
+          <p class="etiqueta-menu" id="menu-mi-espacio">Mi espacio</p>
+          <ul class="list-unstyled" aria-labelledby="menu-mi-espacio">
+            {% include "componentes/enlace_menu.html" with ruta="actividades:mi_huerto" texto="Mi huerto" icono="inicio" tambien="actividades:inicio_huerto_virtual actividades:registrar_actividad" %}
+            {% include "componentes/enlace_menu.html" with ruta="comunidades:mi_huerto" texto="Plantas del huerto" icono="brote" tambien="comunidades:configurar_huerto comunidades:elegir_planta comunidades:cambiar_metodo comunidades:retirar_planta" %}
+            {% include "componentes/enlace_menu.html" with ruta="comunidades:materiales" texto="Materiales" icono="check" %}
+            {% include "componentes/enlace_menu.html" with ruta="comunidades:mi_comunidad" texto="Mi comunidad" icono="comunidad" tambien="comunidades:crear comunidades:unirse comunidades:editar" %}
+            {% include "componentes/enlace_menu.html" with ruta="actividades:mi_historial" texto="Historial" icono="historial" %}
+          </ul>
+        </div>
+
+        <div class="grupo-menu">
+          <p class="etiqueta-menu" id="menu-explorar">Explorar</p>
+          <ul class="list-unstyled" aria-labelledby="menu-explorar">
+            {# F3 (Fernando): Mapa #}
+            {# G2 (Guillermo): Rankings #}
+            {# M1 (Matthew): Foro #}
+          </ul>
+        </div>
+
+        <div class="grupo-menu">
+          <p class="etiqueta-menu" id="menu-aprender">Aprender</p>
+          <ul class="list-unstyled" aria-labelledby="menu-aprender">
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:lista_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:detalle_planta" %}
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:guia" texto="Guías" icono="libro" %}
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:calendario" texto="Calendario" icono="calendario" %}
+            {# J6 (Juan): Fuentes #}
+          </ul>
+        </div>
+        {% endif %}
       </nav>
 
       <p class="pie-lateral">Huertos medicinales comunitarios<br>Nova Alexandria</p>
     </aside>
     {% else %}
     <header class="cabecera-publica">
-      <span class="marca"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>Huerto</span>
+      <span class="marca"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>Huertos</span>
       <nav class="navegacion" aria-label="Cuenta">
         <a href="{% url 'cuentas:login' %}">Iniciar sesión</a>
         <a href="{% url 'cuentas:registro' %}">Crear cuenta</a>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Huertos medicinales comunitarios · estilos propios
+   Huertos · estilos propios
    Se cargan después de Bootstrap 5.3 (local). La guía de estilo está en
    docs/v1/diseno/guia_estilo.md; los colores solo se definen aquí, en :root.
    Sin recursos externos: fuentes del sistema, iconos e ilustraciones en línea.
@@ -24,6 +24,21 @@
   --durazno: #fbe6d6;               /* fondo del acento */
   --error: #a8321f;
   --error-fondo: #fbeae4;
+
+  /* Estados (V2). Cada uno tiene un color de texto o trazo y un fondo, con contraste
+     de al menos 5,4:1 entre ambos y también sobre marfil y blanco. Los usan
+     componentes/etiqueta_estado.html, el gemelo digital y los marcadores del mapa.
+     El estado nunca se indica solo con color: siempre va con su texto. */
+  --estado-pendiente: #8a4b0f;  --estado-pendiente-fondo: #fbecd6;   /* huerto o reporte por revisar */
+  --estado-validado: #1f5a37;   --estado-validado-fondo: #dcebd8;
+  --estado-rechazado: #9e2f1d;  --estado-rechazado-fondo: #fbe3dc;
+  --estado-planeada: #56605c;   --estado-planeada-fondo: #ecebe4;    /* plantas, en orden de avance */
+  --estado-sembrada: #6e4b22;   --estado-sembrada-fondo: #efe3cf;
+  --estado-creciendo: #2e6130;  --estado-creciendo-fondo: #e2eed6;
+  --estado-cosechada: #795006;  --estado-cosechada-fondo: #f7e6b8;
+  --estado-secando: #8c3a19;    --estado-secando-fondo: #fbe6d6;
+  --estado-empacada: #4b4a7a;   --estado-empacada-fondo: #e7e5f2;
+  --estado-oculto: #4a4f4d;     --estado-oculto-fondo: #e2e2dc;     /* moderación y neutros */
 
   --radio: 10px;
   --radio-control: 8px;
@@ -96,6 +111,10 @@ a:hover { color: var(--bosque-oscuro); text-decoration: underline; text-underlin
 
 .etiqueta-menu { margin: 2.5rem .9rem .75rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #6f7773; font-weight: 600; }
 .menu-principal ul { display: flex; flex-direction: column; gap: .3rem; margin: 0; }
+/* Grupos del menú: separación menor entre grupos; un grupo sin opciones (su función aún no
+   está integrada) se oculta con su título. */
+.grupo-menu + .grupo-menu .etiqueta-menu { margin-top: 1.75rem; }
+.grupo-menu:not(:has(li)) { display: none; }
 .opcion-menu {
   display: flex; align-items: center; gap: 1rem; padding: .8rem .9rem; border-radius: 9px;
   color: #4d5c57; font-weight: 500; text-decoration: none;
@@ -583,6 +602,43 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 .lista-miembros { padding-left: 1.2rem; }
 .lista-miembros li { margin-bottom: .5rem; overflow-wrap: anywhere; }
 
+/* --- Componentes V2: confirmación, paginación, imagen y estado --------- */
+
+.confirmacion .formulario { margin-top: 0; }
+.confirmacion .acciones { margin-top: .5rem; }
+
+.paginacion {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .75rem;
+  margin: 1.75rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--linea);
+}
+.paginacion > a:last-child { justify-self: end; }
+.paginacion > a:first-child { justify-self: start; }
+.paginacion-estado { margin: 0; text-align: center; font-weight: 600; }
+.paginacion-estado .ayuda { display: block; margin: .1rem 0 0; font-weight: 400; }
+.icono-atras { transform: scaleX(-1); }
+
+.imagen { margin: 0 0 1rem; }
+.imagen img { display: block; width: 100%; max-height: 520px; object-fit: contain; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--salvia-suave); }
+.imagen figcaption { margin-top: .5rem; font-size: .88rem; color: var(--apagado); }
+.imagen-credito { display: block; font-size: .78rem; }
+.imagen-miniatura { max-width: 240px; }
+.imagen-miniatura img { aspect-ratio: 4 / 3; object-fit: cover; }
+.imagen-ancha img { max-height: none; }
+
+/* Un punto de color antes del texto; el texto es el que informa el estado. */
+.etiqueta-estado { color: var(--estado-color, var(--estado-oculto)); background: var(--estado-fondo, var(--estado-oculto-fondo)); }
+.etiqueta-estado::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.estado-pendiente { --estado-color: var(--estado-pendiente); --estado-fondo: var(--estado-pendiente-fondo); }
+.estado-validado, .estado-atendido, .estado-activa { --estado-color: var(--estado-validado); --estado-fondo: var(--estado-validado-fondo); }
+.estado-rechazado { --estado-color: var(--estado-rechazado); --estado-fondo: var(--estado-rechazado-fondo); }
+.estado-planeada { --estado-color: var(--estado-planeada); --estado-fondo: var(--estado-planeada-fondo); }
+.estado-sembrada { --estado-color: var(--estado-sembrada); --estado-fondo: var(--estado-sembrada-fondo); }
+.estado-creciendo { --estado-color: var(--estado-creciendo); --estado-fondo: var(--estado-creciendo-fondo); }
+.estado-cosechada { --estado-color: var(--estado-cosechada); --estado-fondo: var(--estado-cosechada-fondo); }
+.estado-secando { --estado-color: var(--estado-secando); --estado-fondo: var(--estado-secando-fondo); }
+.estado-empacada { --estado-color: var(--estado-empacada); --estado-fondo: var(--estado-empacada-fondo); }
+.estado-oculto, .estado-descartado, .estado-anulada { --estado-color: var(--estado-oculto); --estado-fondo: var(--estado-oculto-fondo); }
+
 /* --- Tableta y celular -------------------------------------------------- */
 
 @media (max-width: 1000px) {
@@ -608,7 +664,10 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
   .menu-cuenta .usuario { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .menu-cuenta ul { left: auto; right: 0; bottom: auto; top: calc(100% + .35rem); min-width: 12rem; }
   .etiqueta-menu, .pie-lateral { display: none; }
-  .menu-principal ul { flex-direction: row; overflow-x: auto; gap: .25rem; padding: .75rem 0; scrollbar-width: thin; }
+  /* Todos los grupos forman una sola fila desplazable. */
+  .menu-principal { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: thin; }
+  .grupo-menu { flex-shrink: 0; }
+  .menu-principal ul { flex-direction: row; gap: .25rem; padding: .75rem 0; }
   .opcion-menu { gap: .5rem; padding: .55rem .8rem; white-space: nowrap; }
   .opcion-menu .icono { width: 18px; height: 18px; }
   .contenido { padding: 1.75rem 1.25rem 3rem; }
@@ -652,6 +711,9 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
   .resumen-icono { width: 44px; height: 44px; }
   .ficha-secciones { grid-template-columns: minmax(0, 1fr); }
   .datos-dos-columnas { grid-template-columns: minmax(0, 1fr); }
+  /* Paginación en dos filas: estado arriba, botones abajo. */
+  .paginacion { grid-template-columns: 1fr 1fr; }
+  .paginacion-estado { grid-column: 1 / -1; grid-row: 1; }
   .ficha-secciones > section, .guia { padding: 1.15rem; }
 }
 

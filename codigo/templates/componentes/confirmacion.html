@@ -1,0 +1,59 @@
+{% comment %}
+Confirmación de una acción con resumen (RC-02): anular, retirar, validar, rechazar,
+ocultar, restaurar, reactivar... La pantalla pone antes su título (.introduccion con h1)
+y después incluye este componente. Recibe:
+  accion        - URL a la que se envía el POST, por ejemplo con {% url 'app:vista' id as url_accion %}.
+  boton         - texto del botón, con el verbo de la acción: "Confirmar rechazo".
+  volver_url    - URL para salir sin hacer nada.
+  volver_texto  - (opcional) texto del enlace de salida. Por defecto: "Volver sin cambios".
+  resumen       - (opcional) lista de pares (etiqueta, valor) que se muestran antes de
+                  confirmar, por ejemplo [("Huerto", "Barrio La Paz"), ("Decisión", "Rechazar")].
+                  La vista la prepara; los valores se muestran como texto.
+  avisos        - (opcional) lista de textos con lo que ocurrirá al confirmar.
+  form          - (opcional) formulario con los datos de la acción (motivo, campos ocultos
+                  como configuracion_vista). Muestra sus errores, etiquetas y ayudas, y
+                  conserva lo escrito si la vista lo vuelve a mostrar con errores.
+  destructiva   - (opcional) True si la acción quita o rechaza algo: el botón usa el
+                  color de acento (terracota). Por defecto, botón principal.
+Ejemplo:
+  {% url 'supervision:revisar' huerto.id as url_revisar %}
+  {% include "componentes/confirmacion.html" with accion=url_revisar boton="Confirmar rechazo" volver_url=url_ficha resumen=resumen avisos=avisos form=form destructiva=True %}
+{% endcomment %}
+<div class="confirmacion">
+  {% if resumen %}
+  <section class="resumen" aria-label="Resumen de la acción">
+    <dl class="datos-ficha datos-dos-columnas">
+      {% for etiqueta, valor in resumen %}
+      <div class="dato"><dt>{{ etiqueta }}</dt><dd>{{ valor|default:"-" }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% endif %}
+
+  {% if avisos %}
+  <ul class="lista-avisos" aria-label="Qué ocurre al confirmar">
+    {% for aviso in avisos %}<li>{{ aviso }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if form %}{% include "componentes/errores.html" with form=form %}{% endif %}
+
+  <form method="post" action="{{ accion }}" class="formulario" novalidate>
+    {% csrf_token %}
+    {% if form %}
+      {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+      {% for campo in form.visible_fields %}
+      <div class="campo">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <span class="opcional">(opcional)</span>{% endif %}</label>
+        {{ campo }}
+        {% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
+        {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+    {% endif %}
+    <div class="acciones">
+      <button type="submit"{% if destructiva %} class="boton-acento"{% endif %}>{{ boton }}</button>
+      <a href="{{ volver_url }}">{{ volver_texto|default:"Volver sin cambios" }}</a>
+    </div>
+  </form>
+</div>
