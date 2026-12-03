@@ -130,11 +130,15 @@ USE_I18N = True
 USE_TZ = True
 
 
-# --- Archivos estáticos ----------------------------------------------------
+# --- Archivos estáticos y subidos ------------------------------------------
 
 # Bootstrap, estilos e imágenes se sirven localmente (demo sin internet).
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+
+# Fotos subidas al foro, evidencias de actividades y catálogo MSP (V2).
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # --- Mensajes --------------------------------------------------------------
