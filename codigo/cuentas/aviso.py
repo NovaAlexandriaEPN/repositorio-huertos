@@ -288,7 +288,7 @@ REGLAS_FORO_SECCIONES = (
 )
 
 # ---------------------------------------------------------------------------
-# Textos vigentes, para la pantalla de aceptación y el perfil (tarea M3)
+# Textos vigentes, para la pantalla de aceptación y el perfil (tarea J4)
 # ---------------------------------------------------------------------------
 
 TEXTOS_LEGALES = {
