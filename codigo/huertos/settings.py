@@ -1,5 +1,5 @@
 """
-Configuración de Django para el proyecto Huertos medicinales comunitarios (V1).
+Configuración de Django para el proyecto Huertos (V2).
 
 Referencia: https://docs.djangoproject.com/en/5.2/ref/settings/
 """
@@ -26,7 +26,7 @@ if not SECRET_KEY:
 # Desarrollo y demo local: DEBUG activo salvo que se defina DJANGO_DEBUG=0.
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-# Hosts adicionales (por ejemplo, la IP local para probar desde el celular),
+# Hosts adicionales (por ejemplo, el dominio de producción o la IP local),
 # separados por comas en DJANGO_ALLOWED_HOSTS.
 ALLOWED_HOSTS = ['localhost', '127.0.0.1'] + [
     host.strip()
@@ -34,10 +34,25 @@ ALLOWED_HOSTS = ['localhost', '127.0.0.1'] + [
     if host.strip()
 ]
 
+# Orígenes confiables para CSRF en HTTPS, separados por comas.
+CSRF_TRUSTED_ORIGINS = [
+    origen.strip()
+    for origen in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origen.strip()
+]
+
+# Endurecimiento HTTPS solo cuando DEBUG está desactivado (producción).
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_HSTS_SECONDS = 3600 if not DEBUG else 0
+SECURE_SSL_REDIRECT = (not DEBUG) and (os.environ.get('DJANGO_SSL_REDIRECT', '0') == '1')
+if SECURE_SSL_REDIRECT:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 
 # --- Aplicaciones ----------------------------------------------------------
 
-# Sin django.contrib.admin: V1 no tiene panel técnico de administración.
+# Sin django.contrib.admin: no se expone el panel técnico de administración.
 INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -86,7 +101,7 @@ WSGI_APPLICATION = 'huertos.wsgi.application'
 # --- Base de datos ---------------------------------------------------------
 
 # SQLite con transacciones IMMEDIATE y espera breve para serializar escrituras
-# cortas (registro, anulación, nombramiento de maestro).
+# cortas (registro, anulación, nombramiento de maestro, revisiones).
 # https://docs.djangoproject.com/en/5.2/ref/databases/#sqlite-notes
 DATABASES = {
     'default': {
@@ -132,9 +147,10 @@ USE_TZ = True
 
 # --- Archivos estáticos y subidos ------------------------------------------
 
-# Bootstrap, estilos e imágenes se sirven localmente (demo sin internet).
+# Bootstrap, estilos e imágenes se sirven localmente.
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Fotos subidas al foro, evidencias de actividades y catálogo MSP (V2).
 MEDIA_URL = '/media/'
