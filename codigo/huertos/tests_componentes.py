@@ -11,6 +11,7 @@ from django.db.models.fields.files import ImageFieldFile
 from django.forms import CharField, Form, HiddenInput, Textarea
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import resolve
 
 
 def _renderizar(plantilla, contexto=None, ruta="/"):
@@ -173,9 +174,18 @@ class MarcaYMenuTests(TestCase):
     def opciones(self, html):
         return re.findall(r'class="opcion-menu[^"]*"[^>]*>.*?<span>([^<]+)</span>', html)
 
+    def renderizar_pagina(self, plantilla="base.html", contexto=None, es_msp=False, ruta="/catalogo/plantas/"):
+        # Se renderiza la plantilla directamente, con la ruta resuelta para marcar la opción activa,
+        # para que estas pruebas no dependan de los middleware de sesión ni de aceptaciones (J4).
+        # es_msp lo crea B1; aquí se fija en el objeto para probar las dos ramas del menú.
+        self.usuario.es_msp = es_msp
+        peticion = RequestFactory().get(ruta)
+        peticion.user = self.usuario
+        peticion.resolver_match = resolve(ruta)
+        return render_to_string(plantilla, {"user": self.usuario, **(contexto or {})}, request=peticion)
+
     def test_marca_favicon_y_titulo(self):
-        self.client.force_login(self.usuario)
-        html = self.client.get("/catalogo/plantas/").content.decode()
+        html = self.renderizar_pagina("catalogo/lista_plantas.html", {"plantas": [], "total": 0})
         self.assertIn('<use href="#i-hoja"/></svg>Huertos</span>', html)
         self.assertIn("img/marca/favicon.svg", html)
         self.assertIn("<title>Catálogo de plantas · Huertos</title>", html)
@@ -185,26 +195,40 @@ class MarcaYMenuTests(TestCase):
         html = self.client.get("/cuentas/login/").content.decode()
         self.assertEqual(html.count("</svg>Huertos</span>"), 2)
 
+    # Las pruebas del menú no comparan la lista completa de opciones: cada dueño de una
+    # función agrega su enlace en base.html (mapa, foro, rankings, panel...) sin tocar este archivo.
+    # Solo comprueban lo que define D1: qué opciones de V1 ve cada perfil y cuáles nunca ve el MSP.
+    OPCIONES_DE_COMUNIDAD = ("Mi huerto", "Plantas del huerto", "Materiales", "Mi comunidad", "Historial")
+    OPCIONES_DE_CONSULTA = ("Catálogo", "Guías", "Calendario")
+
     def test_menu_del_participante(self):
-        self.client.force_login(self.usuario)
-        html = self.client.get("/catalogo/plantas/").content.decode()
-        self.assertEqual(
-            self.opciones(html),
-            ["Mi huerto", "Plantas del huerto", "Materiales", "Mi comunidad", "Historial", "Catálogo", "Guías",
-             "Calendario"],
-        )
+        html = self.renderizar_pagina()
+        opciones = self.opciones(html)
+        for opcion in self.OPCIONES_DE_COMUNIDAD + self.OPCIONES_DE_CONSULTA:
+            with self.subTest(opcion=opcion):
+                self.assertIn(opcion, opciones)
+        self.assertIn(">Mi espacio</p>", html)
+        self.assertNotIn(">Supervisión</p>", html)
         self.assertIn('aria-current="page"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>'
                       '<span>Catálogo</span>', html)
 
     def test_menu_del_msp_sin_opciones_de_comunidad(self):
-        # es_msp lo crea B1; aquí se simula para comprobar la rama del menú.
-        self.usuario.es_msp = True
-        peticion = RequestFactory().get("/catalogo/plantas/")
-        peticion.user = self.usuario
-        html = render_to_string("base.html", {"user": self.usuario}, request=peticion)
-        self.assertEqual(self.opciones(html), ["Catálogo", "Guías", "Calendario"])
+        html = self.renderizar_pagina(es_msp=True)
+        opciones = self.opciones(html)
+        for opcion in self.OPCIONES_DE_COMUNIDAD:
+            with self.subTest(opcion=opcion):
+                self.assertNotIn(opcion, opciones)
+        for opcion in self.OPCIONES_DE_CONSULTA:
+            with self.subTest(opcion=opcion):
+                self.assertIn(opcion, opciones)
         self.assertIn(">Supervisión</p>", html)
-        self.assertNotIn("Mi espacio", html)
+        self.assertNotIn(">Mi espacio</p>", html)
+
+    def test_ninguna_opcion_se_repite_en_el_menu(self):
+        for es_msp in (False, True):
+            with self.subTest(es_msp=es_msp):
+                opciones = self.opciones(self.renderizar_pagina(es_msp=es_msp))
+                self.assertEqual(len(opciones), len(set(opciones)), opciones)
 
 
 class ArchivosDeMarcaTests(SimpleTestCase):
