@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from .aviso import AVISO_DATOS_SECCIONES, AVISO_DATOS_VERSION
 from .forms import InicioSesionForm, PerfilForm, RegistroForm
+from .permisos import url_inicio_para
 from .servicios import actualizar_perfil, registrar_usuario
 
 
@@ -22,7 +23,7 @@ from .servicios import actualizar_perfil, registrar_usuario
 @require_http_methods(["GET", "POST"])
 def registro(request):
     if request.user.is_authenticated:
-        return redirect(settings.LOGIN_REDIRECT_URL)
+        return redirect(url_inicio_para(request.user))
 
     form = RegistroForm(request.POST if request.method == "POST" else None)
 
@@ -62,7 +63,7 @@ def registro(request):
 @require_http_methods(["GET", "POST"])
 def iniciar_sesion(request):
     if request.user.is_authenticated:
-        return redirect(settings.LOGIN_REDIRECT_URL)
+        return redirect(url_inicio_para(request.user))
 
     form = InicioSesionForm(request.POST if request.method == "POST" else None)
     siguiente = request.POST.get("next", request.GET.get("next", ""))
@@ -84,7 +85,7 @@ def iniciar_sesion(request):
             form.add_error(None, "Usuario o contraseña incorrectos.")
         else:
             auth_login(request, usuario)
-            return redirect(siguiente or settings.LOGIN_REDIRECT_URL)
+            return redirect(siguiente or url_inicio_para(usuario))
 
     return render(request, "cuentas/login.html", {"form": form, "next": siguiente})
 

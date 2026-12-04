@@ -3,13 +3,18 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from catalogo.models import Material
 
 from .forms import (
-    ComunidadForm, ConfirmarRetiroForm, DisponibilidadMaterialForm, ElegirPlantaForm, HuertoForm,
-    MetodoSiembraForm, UnirseComunidadForm,
+    ComunidadForm,
+    ConfirmarRetiroForm,
+    DisponibilidadMaterialForm,
+    ElegirPlantaForm,
+    HuertoForm,
+    MetodoSiembraForm,
+    UnirseComunidadForm,
 )
 from .models import PlantaHuerto
 from .servicios import (
@@ -18,13 +23,14 @@ from .servicios import (
     crear_comunidad,
     editar_comunidad,
     elegir_planta,
-    listar_miembros,
     listar_materiales,
+    listar_miembros,
     marcar_material,
     obtener_comunidad,
     obtener_comunidad_editable,
     obtener_huerto,
     obtener_seleccion_editable,
+    rechazar_si_es_msp,
     recomendacion_bodega,
     retirar_planta,
     unirse_comunidad,
@@ -43,6 +49,7 @@ def _mostrar_errores(form, error):
 @never_cache
 @require_GET
 def mi_comunidad(request):
+    rechazar_si_es_msp(request.user)
     comunidad = obtener_comunidad(actor=request.user)
     return render(request, "comunidades/mi_comunidad.html", {
         "comunidad": comunidad,
@@ -54,6 +61,7 @@ def mi_comunidad(request):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def crear(request):
+    rechazar_si_es_msp(request.user)
     if request.method == "GET" and obtener_comunidad(actor=request.user) is not None:
         return redirect("comunidades:mi_comunidad")
     form = ComunidadForm(request.POST if request.method == "POST" else None)
@@ -77,6 +85,7 @@ def crear(request):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def unirse(request):
+    rechazar_si_es_msp(request.user)
     if request.method == "GET" and obtener_comunidad(actor=request.user) is not None:
         return redirect("comunidades:mi_comunidad")
     form = UnirseComunidadForm(request.POST if request.method == "POST" else None)

@@ -12,8 +12,15 @@ from django.db.models.deletion import ProtectedError
 
 from catalogo.datos.huerto import RECOMENDACION_BODEGA
 from catalogo.models import Material, OpcionHuerto, Planta
+from cuentas.permisos import es_msp
 
 from .models import Comunidad, Huerto, MarcaMaterial, Miembro, PlantaHuerto
+
+
+def rechazar_si_es_msp(actor):
+    """Impedir que una cuenta MSP cree, edite o se una a comunidades."""
+    if es_msp(actor):
+        raise PermissionDenied("Las cuentas del MSP no pertenecen a una comunidad.")
 
 
 def _exigir_actor_activo(actor):
@@ -63,6 +70,7 @@ def obtener_comunidad(*, actor) -> Comunidad | None:
 
 
 def obtener_comunidad_editable(*, actor) -> Comunidad:
+    """Devuelve la comunidad del actor solo si es su responsable."""
     comunidad = obtener_comunidad(actor=actor)
     if comunidad is None or comunidad.responsable_id != actor.pk:
         raise PermissionDenied("Solo el responsable puede editar su comunidad.")
@@ -88,6 +96,7 @@ def crear_comunidad(
     """Crear la comunidad y la pertenencia de su responsable en una operación."""
     with _escritura_atomica():
         _exigir_actor_activo(actor)
+        rechazar_si_es_msp(actor)
         _exigir_sin_comunidad(actor)
         comunidad = Comunidad(
             responsable_id=actor.pk,
@@ -107,8 +116,10 @@ def crear_comunidad(
 
 
 def unirse_comunidad(*, actor, codigo_invitacion: str) -> Miembro:
+    """Unir una cuenta participante a una comunidad mediante código de invitación."""
     with _escritura_atomica():
         _exigir_actor_activo(actor)
+        rechazar_si_es_msp(actor)
         _exigir_sin_comunidad(actor)
         codigo = codigo_invitacion.strip().upper()
         if not re.fullmatch(r"[A-F0-9]{12}", codigo):
@@ -126,6 +137,7 @@ def editar_comunidad(
     *, actor, nombre: str, tipo: str, contacto_nombre: str,
     contacto_telefono: str, contacto_correo: str,
 ) -> Comunidad:
+    """Actualiza los datos generales de la comunidad del responsable."""
     with _escritura_atomica():
         # Se vuelve a consultar: no se guarda una instancia elegida por el navegador.
         comunidad = obtener_comunidad_editable(actor=actor)
@@ -223,12 +235,14 @@ def _huerto_editable(*, actor) -> Huerto:
 
 
 def obtener_seleccion_editable(*, actor, seleccion_id: int) -> PlantaHuerto:
+    """Devuelve una selección de planta del huerto editable del responsable."""
     huerto = _huerto_editable(actor=actor)
     # Un ID válido de otra comunidad tampoco permite consultar ni modificar la selección.
     return PlantaHuerto.objects.select_related("planta").get(pk=seleccion_id, huerto=huerto)
 
 
 def elegir_planta(*, actor, planta: Planta, metodo_siembra: str) -> PlantaHuerto:
+    """Agrega una planta del catálogo al huerto del responsable."""
     with _escritura_atomica():
         huerto = _huerto_editable(actor=actor)
         seleccion = PlantaHuerto(huerto=huerto, planta=planta, metodo_siembra=metodo_siembra)
@@ -238,6 +252,7 @@ def elegir_planta(*, actor, planta: Planta, metodo_siembra: str) -> PlantaHuerto
 
 
 def cambiar_metodo_siembra(*, actor, seleccion_id: int, metodo_siembra: str) -> PlantaHuerto:
+    """Cambia el método de siembra de una planta elegida sin historial."""
     with _escritura_atomica():
         seleccion = obtener_seleccion_editable(actor=actor, seleccion_id=seleccion_id)
         if seleccion.tiene_historial:
@@ -249,6 +264,7 @@ def cambiar_metodo_siembra(*, actor, seleccion_id: int, metodo_siembra: str) -> 
 
 
 def retirar_planta(*, actor, seleccion_id: int) -> None:
+    """Retira una planta del huerto si no tiene actividades registradas."""
     with _escritura_atomica():
         seleccion = obtener_seleccion_editable(actor=actor, seleccion_id=seleccion_id)
         if seleccion.tiene_historial:

@@ -33,6 +33,11 @@ class Usuario(AbstractUser):
     )
     talentos_ancestrales = models.TextField("talentos ancestrales", blank=True)
 
+    # Perfil de supervisión MSP (solo se asigna mediante crear_cuenta_msp).
+    es_msp = models.BooleanField(
+        "es supervisor del MSP", default=False, editable=False
+    )
+
     # El servicio de registro completa ambos datos después de la aceptación.
     consentimiento_fecha = models.DateTimeField(
         "fecha de consentimiento", null=True, blank=True, editable=False
