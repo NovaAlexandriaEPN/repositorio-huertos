@@ -71,17 +71,22 @@ def obtener_tema(usuario, tema_id):
 
 
 @transaction.atomic
-def crear_tema(usuario, titulo, texto, planta=None):
-    """Publica un tema. Si tiene planta, J5 añade aquí la respuesta automática."""
-    tema = Tema.objects.create(autor=usuario, titulo=titulo, texto=texto, planta=planta)
+def crear_tema(usuario, titulo, texto, planta=None, imagen=None, descripcion_imagen=""):
+    """Publica un tema. Si tiene planta, J5 añade aquí la respuesta automática.
+
+    imagen es el archivo ya procesado por procesar_imagen (lo hace el formulario).
+    """
+    tema = Tema.objects.create(autor=usuario, titulo=titulo, texto=texto, planta=planta,
+                               imagen=imagen or "", descripcion_imagen=descripcion_imagen if imagen else "")
     # J5 (Juan): if planta: crear_respuesta_automatica(tema), en esta misma transacción.
     return tema
 
 
 @transaction.atomic
-def responder(usuario, tema_id, texto):
-    """Publica una respuesta. Un tema oculto no recibe respuestas."""
+def responder(usuario, tema_id, texto, imagen=None, descripcion_imagen=""):
+    """Publica una respuesta con imagen opcional. Un tema oculto no recibe respuestas."""
     tema = get_object_or_404(Tema, pk=tema_id)
     if tema.oculto:
         raise ValidationError("Este tema fue ocultado por moderación del MSP y ya no recibe respuestas.")
-    return Respuesta.objects.create(tema=tema, autor=usuario, texto=texto)
+    return Respuesta.objects.create(tema=tema, autor=usuario, texto=texto,
+                                    imagen=imagen or "", descripcion_imagen=descripcion_imagen if imagen else "")

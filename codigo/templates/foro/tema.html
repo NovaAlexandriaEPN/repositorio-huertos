@@ -33,13 +33,15 @@
 <section class="mt-5" aria-labelledby="titulo-responder">
   <h2 id="titulo-responder" class="titulo-seccion">Responder</h2>
   {% include "componentes/errores.html" with form=form %}
-  <form method="post" action="{% url 'foro:responder' t.pk %}" class="formulario" novalidate>
+  <form method="post" action="{% url 'foro:responder' t.pk %}" class="formulario" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
+    {% for campo in form %}
     <div class="campo">
-      <label for="{{ form.texto.id_for_label }}">{{ form.texto.label }}</label>
-      {{ form.texto }}
-      <div class="ayuda" id="{{ form.texto.auto_id }}_helptext">{{ form.texto.help_text }}</div>
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      <div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>
     </div>
+    {% endfor %}
     <div class="acciones"><button type="submit">Publicar respuesta</button></div>
   </form>
 </section>

@@ -20,7 +20,7 @@ def lista(request):
 @require_http_methods(["GET", "POST"])
 def nuevo_tema(request):
     """Formulario para publicar un tema; tras publicar lleva al tema."""
-    form = TemaForm(request.POST if request.method == "POST" else None)
+    form = TemaForm(request.POST, request.FILES) if request.method == "POST" else TemaForm()
     if request.method == "POST" and form.is_valid():
         tema = servicios.crear_tema(request.user, **form.cleaned_data)
         return redirect("foro:tema", tema_id=tema.pk)
@@ -43,10 +43,10 @@ def tema(request, tema_id):
 @require_POST
 def responder(request, tema_id):
     """Publica una respuesta; con errores vuelve a mostrar el tema conservando lo escrito."""
-    form = RespuestaForm(request.POST)
+    form = RespuestaForm(request.POST, request.FILES)
     if form.is_valid():
         try:
-            respuesta = servicios.responder(request.user, tema_id, form.cleaned_data["texto"])
+            respuesta = servicios.responder(request.user, tema_id, **form.cleaned_data)
         except ValidationError as error:
             form.add_error(None, error)
         else:

@@ -2,7 +2,8 @@
 Contenido de un tema o una respuesta según quién mira. Recibe:
   item - diccionario de foro.servicios: publicacion, oculta, ver_contenido, ver_motivo,
          motivo, fecha_ocultamiento y es_msp_autor.
-El texto se muestra escapado y con sus saltos de línea (sin |safe).
+El texto se muestra escapado y con sus saltos de línea (sin |safe). La imagen de lo oculto
+solo la ve el MSP, igual que el texto.
 {% endcomment %}
 {% with p=item.publicacion %}
 {% if item.oculta %}
@@ -18,6 +19,7 @@ El texto se muestra escapado y con sus saltos de línea (sin |safe).
     <time datetime="{{ p.fecha|date:'c' }}">{{ p.fecha|date:"j M Y, H:i" }}</time>
   </p>
   <div class="texto-publicacion">{{ p.texto|linebreaksbr }}</div>
+  {% include "componentes/imagen.html" with imagen=p.imagen descripcion=p.descripcion_imagen %}
 {% endif %}
 {# B4 (Bryan): una línea {% include "foro/_moderacion.html" with item=item %} para reportar, ocultar y restaurar #}
 {% endwith %}

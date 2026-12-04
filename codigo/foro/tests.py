@@ -1,13 +1,19 @@
 """Pruebas de los modelos del foro (M1-01): reglas que garantiza la base de datos."""
 
+import shutil
+import tempfile
 from datetime import date, timedelta
+from io import BytesIO
 
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from catalogo.models import Planta
 from cuentas.models import Usuario
@@ -373,3 +379,105 @@ class TemasYRespuestasTests(TestCase):
         self.msp.es_msp = True  # se simula hasta que B1 cree el campo
         self.assertTrue(servicios._vista_publicacion(del_msp, self.lectora)["es_msp_autor"])
         self.assertFalse(servicios._vista_publicacion(de_participante, self.lectora)["es_msp_autor"])
+
+
+def _archivo_imagen(nombre="foto.jpg", formato="JPEG", tamano=(2400, 1200), tipo="image/jpeg"):
+    salida = BytesIO()
+    Image.new("RGB", tamano, "green").save(salida, formato)
+    return SimpleUploadedFile(nombre, salida.getvalue(), content_type=tipo)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="foro_media_"))
+class ImagenesForoTests(TestCase):
+    """M1-04: una imagen opcional por tema o respuesta, procesada con procesar_imagen (F1)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.autora = crear_usuario("autora_imagen")
+        cls.msp = crear_usuario("msp_imagen")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        self.client.force_login(self.autora)
+
+    def publicar(self, **extra):
+        datos = {"titulo": "Hojas de menta", "texto": "Así se ven después de una semana.", **extra}
+        return self.client.post(reverse("foro:nuevo_tema"), datos)
+
+    def test_tema_con_imagen_procesada_y_descripcion_como_alt(self):
+        respuesta = self.publicar(imagen=_archivo_imagen("IMG_1234 GPS.jpg"), descripcion_imagen="Hojas de menta secas")
+        tema = Tema.objects.get()
+        self.assertRedirects(respuesta, reverse("foro:tema", args=[tema.pk]))
+        self.assertRegex(tema.imagen.name, r"^foro/\d{4}/\d{2}/[0-9a-f]{32}\.jpg$")
+        with Image.open(tema.imagen.path) as guardada:
+            self.assertEqual(guardada.size, (1600, 800))
+        detalle = self.client.get(reverse("foro:tema", args=[tema.pk]))
+        self.assertContains(detalle, f'src="{tema.imagen.url}"')
+        self.assertContains(detalle, 'alt="Hojas de menta secas"')
+
+    def test_png_tambien_se_acepta(self):
+        self.publicar(imagen=_archivo_imagen("planta.png", "PNG", (300, 300), "image/png"),
+                      descripcion_imagen="Brote de ruda")
+        self.assertTrue(Tema.objects.get().imagen.name.endswith(".png"))
+
+    def test_sin_imagen_sigue_funcionando(self):
+        self.publicar()
+        tema = Tema.objects.get()
+        self.assertEqual((tema.imagen.name, tema.descripcion_imagen), ("", ""))
+
+    def test_imagen_sin_descripcion_o_descripcion_sin_imagen(self):
+        casos = {
+            "sin descripción": {"imagen": _archivo_imagen()},
+            "descripción corta": {"imagen": _archivo_imagen(), "descripcion_imagen": "Hoja"},
+            "descripción larga": {"imagen": _archivo_imagen(), "descripcion_imagen": "x" * 151},
+            "descripción sin imagen": {"descripcion_imagen": "Hojas de menta"},
+        }
+        for nombre, extra in casos.items():
+            with self.subTest(nombre):
+                respuesta = self.publicar(**extra)
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertContains(respuesta, "Revisa estos datos")
+        self.assertFalse(Tema.objects.exists())
+
+    def test_archivos_no_validos(self):
+        texto_disfrazado = SimpleUploadedFile("foto.jpg", b"no soy una imagen", content_type="image/jpeg")
+        gif = _archivo_imagen("animada.gif", "GIF", (50, 50), "image/gif")
+        enorme = _archivo_imagen("enorme.png", "PNG", (4001, 10), "image/png")
+        pesada = SimpleUploadedFile("pesada.jpg", b"0" * (2 * 1024 * 1024 + 1), content_type="image/jpeg")
+        esperado = {
+            "texto renombrado": (texto_disfrazado, "no es una imagen válida"),
+            "gif": (gif, "Solo se permiten imágenes en formato JPG o PNG"),
+            "más de 4000 px": (enorme, "4000 × 4000"),
+            "más de 2 MB": (pesada, "2 MB"),
+        }
+        for nombre, (archivo, mensaje) in esperado.items():
+            with self.subTest(nombre):
+                respuesta = self.publicar(imagen=archivo, descripcion_imagen="Descripción válida")
+                self.assertContains(respuesta, mensaje)
+        self.assertFalse(Tema.objects.exists())
+
+    def test_respuesta_con_imagen(self):
+        tema = Tema.objects.create(autor=self.autora, titulo="Riego", texto="Texto suficiente")
+        self.client.post(reverse("foro:responder", args=[tema.pk]),
+                         {"texto": "Así quedó", "imagen": _archivo_imagen(), "descripcion_imagen": "Maceta regada"})
+        respuesta = Respuesta.objects.get()
+        self.assertTrue(respuesta.imagen.name.startswith("foro/"))
+        self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), 'alt="Maceta regada"')
+
+    def test_imagen_de_lo_oculto_no_se_muestra(self):
+        self.publicar(imagen=_archivo_imagen(), descripcion_imagen="Foto con datos")
+        tema = Tema.objects.get()
+        Tema.objects.filter(pk=tema.pk).update(
+            oculto=True, motivo_moderacion="Datos personales", moderado_por=self.msp, moderado_en=timezone.now())
+        detalle = self.client.get(reverse("foro:tema", args=[tema.pk]))
+        self.assertNotContains(detalle, tema.imagen.url)
+        self.assertNotContains(detalle, "Foto con datos")
+
+    def test_formularios_envian_archivos(self):
+        self.assertContains(self.client.get(reverse("foro:nuevo_tema")), 'enctype="multipart/form-data"')
+        tema = Tema.objects.create(autor=self.autora, titulo="Riego", texto="Texto suficiente")
+        self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), 'enctype="multipart/form-data"')
