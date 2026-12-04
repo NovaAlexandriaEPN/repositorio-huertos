@@ -5,8 +5,16 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from catalogo.models import MetodoSiembra, OpcionHuerto
+
+from .provincias import Provincia
+
+LATITUD_MIN_ECUADOR = Decimal("-5.1")
+LATITUD_MAX_ECUADOR = Decimal("1.7")
+LONGITUD_MIN_ECUADOR = Decimal("-92.1")
+LONGITUD_MAX_ECUADOR = Decimal("-75.1")
 
 
 def generar_codigo_invitacion() -> str:
@@ -62,6 +70,9 @@ class Comunidad(models.Model):
             ),
         ]
 
+    def __str__(self) -> str:
+        return self.nombre
+
     def clean(self):
         super().clean()
         errores = {}
@@ -75,9 +86,6 @@ class Comunidad(models.Model):
             errores["responsable"] = "El responsable ya pertenece a otra comunidad."
         if errores:
             raise ValidationError(errores)
-
-    def __str__(self) -> str:
-        return self.nombre
 
 
 class Miembro(models.Model):
@@ -94,6 +102,9 @@ class Miembro(models.Model):
 
     class Meta:
         verbose_name = "miembro"
+
+    def __str__(self) -> str:
+        return f"Miembro {self.usuario_id} de comunidad {self.comunidad_id}"
 
     @property
     def es_responsable(self) -> bool:
@@ -118,24 +129,46 @@ class Miembro(models.Model):
         if errores:
             raise ValidationError(errores)
 
-    def __str__(self) -> str:
-        return f"Miembro {self.usuario_id} de comunidad {self.comunidad_id}"
-
 
 class Huerto(models.Model):
     """Configuración del huerto y constancia de su maestro vigente, si lo hay."""
 
+    class EstadoValidacion(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        VALIDADO = "validado", "Validado"
+        RECHAZADO = "rechazado", "Rechazado"
+
     comunidad = models.OneToOneField(
         Comunidad, on_delete=models.PROTECT, related_name="huerto"
     )
-    provincia = models.CharField("provincia", max_length=100)
+    provincia = models.CharField(
+        "provincia", max_length=100, choices=Provincia.choices
+    )
     parroquia = models.CharField("parroquia", max_length=100)
     direccion = models.CharField("dirección", max_length=255)
+    latitud = models.DecimalField(
+        "latitud", max_digits=9, decimal_places=6, null=True, blank=True
+    )
+    longitud = models.DecimalField(
+        "longitud", max_digits=9, decimal_places=6, null=True, blank=True
+    )
     area_m2 = models.DecimalField(
         "área en m²",
         max_digits=10,
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    validacion_estado = models.CharField(
+        "estado de validación",
+        max_length=15,
+        choices=EstadoValidacion.choices,
+        default=EstadoValidacion.PENDIENTE,
+        editable=False,
+    )
+    configuracion_actualizada = models.DateTimeField(
+        "configuración actualizada",
+        default=timezone.now,
+        editable=False,
     )
     disenos = models.ManyToManyField(
         OpcionHuerto,
@@ -212,11 +245,51 @@ class Huerto(models.Model):
                 ),
                 violation_error_message="El maestro y la constancia de su nombramiento deben guardarse juntos.",
             ),
+            models.CheckConstraint(
+                name="huerto_coordenadas_ecuador",
+                condition=(
+                    models.Q(latitud__isnull=True, longitud__isnull=True)
+                    | models.Q(
+                        latitud__isnull=False,
+                        longitud__isnull=False,
+                        latitud__gte=LATITUD_MIN_ECUADOR,
+                        latitud__lte=LATITUD_MAX_ECUADOR,
+                        longitud__gte=LONGITUD_MIN_ECUADOR,
+                        longitud__lte=LONGITUD_MAX_ECUADOR,
+                    )
+                ),
+                violation_error_message=(
+                    "La latitud y la longitud deben informarse juntas y estar dentro del Ecuador."
+                ),
+            ),
+            models.CheckConstraint(
+                name="huerto_validacion_estado_valido",
+                condition=models.Q(
+                    validacion_estado__in=["pendiente", "validado", "rechazado"]
+                ),
+                violation_error_message="El estado de validación del huerto no es válido.",
+            ),
         ]
+
+    def __str__(self) -> str:
+        return f"Huerto de comunidad {self.comunidad_id}"
 
     def clean(self):
         super().clean()
         errores = {}
+        if (self.latitud is None) != (self.longitud is None):
+            mensaje = "Informa tanto la latitud como la longitud, o deja ambas vacías."
+            errores["latitud"] = mensaje
+            errores["longitud"] = mensaje
+        elif self.latitud is not None and self.longitud is not None:
+            if not (LATITUD_MIN_ECUADOR <= self.latitud <= LATITUD_MAX_ECUADOR):
+                errores["latitud"] = (
+                    "La latitud debe estar entre -5,1 y 1,7 (rango del Ecuador)."
+                )
+            if not (LONGITUD_MIN_ECUADOR <= self.longitud <= LONGITUD_MAX_ECUADOR):
+                errores["longitud"] = (
+                    "La longitud debe estar entre -92,1 y -75,1 (rango del Ecuador)."
+                )
         for campo, categoria in (
             ("cerca", OpcionHuerto.Categoria.CERCA),
             ("suelo", OpcionHuerto.Categoria.SUELO),
@@ -246,8 +319,62 @@ class Huerto(models.Model):
         if errores:
             raise ValidationError(errores)
 
+
+class RevisionHuerto(models.Model):
+    """Historial inmutable de revisiones y cambios de estado de validación de un huerto."""
+
+    huerto = models.ForeignKey(
+        Huerto, on_delete=models.PROTECT, related_name="revisiones"
+    )
+    estado_resultante = models.CharField(
+        "estado resultante",
+        max_length=15,
+        choices=Huerto.EstadoValidacion.choices,
+    )
+    motivo = models.TextField("motivo", blank=True)
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="revisiones_huerto",
+    )
+    fecha = models.DateTimeField("fecha", default=timezone.now)
+
+    class Meta:
+        verbose_name = "revisión de huerto"
+        verbose_name_plural = "revisiones de huertos"
+        ordering = ["-fecha", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                name="revision_huerto_estado_valido",
+                condition=models.Q(
+                    estado_resultante__in=["pendiente", "validado", "rechazado"]
+                ),
+                violation_error_message="El estado resultante de la revisión no es válido.",
+            ),
+            models.CheckConstraint(
+                name="revision_huerto_motivo_si_rechazado",
+                condition=(
+                    ~models.Q(estado_resultante="rechazado") | ~models.Q(motivo="")
+                ),
+                violation_error_message="El motivo es obligatorio cuando la revisión rechaza el huerto.",
+            ),
+        ]
+
     def __str__(self) -> str:
-        return f"Huerto de comunidad {self.comunidad_id}"
+        return f"Revisión {self.estado_resultante} de huerto {self.huerto_id}"
+
+    def clean(self):
+        super().clean()
+        errores = {}
+        if self.pk:
+            errores["__all__"] = "Las revisiones de huertos no se editan."
+        if (
+            self.estado_resultante == Huerto.EstadoValidacion.RECHAZADO
+            and not self.motivo.strip()
+        ):
+            errores["motivo"] = "Explica el motivo del rechazo."
+        if errores:
+            raise ValidationError(errores)
 
 
 class PlantaHuerto(models.Model):
@@ -276,6 +403,9 @@ class PlantaHuerto(models.Model):
                 violation_error_message="El método de siembra no es válido.",
             ),
         ]
+
+    def __str__(self) -> str:
+        return f"Planta {self.planta_id} en huerto {self.huerto_id}"
 
     @property
     def tiene_historial(self) -> bool:
@@ -309,9 +439,6 @@ class PlantaHuerto(models.Model):
         if errores:
             raise ValidationError(errores)
 
-    def __str__(self) -> str:
-        return f"Planta {self.planta_id} en huerto {self.huerto_id}"
-
 
 class MarcaMaterial(models.Model):
     """Disponibilidad compartida de un material en un huerto concreto."""
@@ -333,6 +460,9 @@ class MarcaMaterial(models.Model):
             ),
         ]
 
+    def __str__(self) -> str:
+        return f"Material {self.material_id} en huerto {self.huerto_id}"
+
     def clean(self):
         super().clean()
         if self.pk:
@@ -346,6 +476,3 @@ class MarcaMaterial(models.Model):
                         errores[campo] = "La marca conserva su huerto y su material."
                 if errores:
                     raise ValidationError(errores)
-
-    def __str__(self) -> str:
-        return f"Material {self.material_id} en huerto {self.huerto_id}"
