@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'catalogo.apps.CatalogoConfig',
     'comunidades.apps.ComunidadesConfig',
     'actividades.apps.ActividadesConfig',
+    'foro.apps.ForoConfig',
 ]
 
 MIDDLEWARE = [
