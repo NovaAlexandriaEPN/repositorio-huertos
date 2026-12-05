@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from io import BytesIO
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
@@ -112,13 +113,51 @@ class ModelosForoTests(TestCase):
             oculto=False, motivo_restauracion="Corregido", restaurado_por=self.msp,
             restaurado_en=ahora - timedelta(days=1)))
 
-    def test_historial_conserva_todos_los_ciclos(self):
+    def test_ocultar_y_restaurar_registran_cada_ciclo(self):
         otra_msp = crear_usuario("msp_historial")
-        pasos = [("ocultar", "Primero", self.msp), ("restaurar", "R1", self.msp),
-                 ("ocultar", "Segundo", otra_msp), ("restaurar", "R2", otra_msp)]
-        for accion, motivo, autor in pasos:
-            Moderacion.objects.create(tema=self.tema, accion=accion, motivo=motivo, autor=autor)
-        self.assertEqual([(m.accion, m.motivo, m.autor) for m in self.tema.moderaciones.all()], pasos)
+        self.tema.ocultar(self.msp, "Primero")
+        self.tema.restaurar(self.msp, "R1")
+        self.tema.ocultar(otra_msp, "Segundo")
+        self.tema.restaurar(otra_msp, "R2")
+        historial = [(m.accion, m.motivo, m.autor) for m in self.tema.moderaciones.all()]
+        self.assertEqual(historial, [("ocultar", "Primero", self.msp), ("restaurar", "R1", self.msp),
+                                     ("ocultar", "Segundo", otra_msp), ("restaurar", "R2", otra_msp)])
+        self.tema.refresh_from_db()
+        self.assertFalse(self.tema.oculto)
+
+    def test_estado_y_historial_coinciden(self):
+        respuesta = Respuesta.objects.create(tema=self.tema, autor=self.otra, texto="Ok")
+        respuesta.ocultar(self.msp, "  Datos personales  ")
+        respuesta.refresh_from_db()
+        fila = respuesta.moderaciones.get()
+        self.assertEqual((respuesta.motivo_ocultamiento, respuesta.ocultado_por, respuesta.ocultado_en),
+                         (fila.motivo, fila.autor, fila.fecha))
+        self.assertEqual(fila.motivo, "Datos personales")
+
+    def test_volver_a_ocultar_actualiza_autor_y_motivo(self):
+        otra_msp = crear_usuario("msp_reocultar")
+        self.tema.ocultar(self.msp, "Primero")
+        self.tema.restaurar(self.msp, "Corregido")
+        self.tema.ocultar(otra_msp, "Otra vez")
+        self.tema.refresh_from_db()
+        self.assertEqual((self.tema.oculto, self.tema.motivo_ocultamiento, self.tema.ocultado_por),
+                         (True, "Otra vez", otra_msp))
+        self.assertEqual((self.tema.motivo_restauracion, self.tema.restaurado_por), ("Corregido", self.msp))
+
+    def test_moderacion_que_no_procede(self):
+        casos = [
+            ("motivo vacío", lambda: self.tema.ocultar(self.msp, "   ")),
+            ("restaurar lo visible", lambda: self.tema.restaurar(self.msp, "Sin ocultar")),
+        ]
+        for nombre, accion in casos:
+            with self.subTest(nombre), self.assertRaises(ValidationError):
+                accion()
+        self.tema.ocultar(self.msp, "Dosis")
+        with self.assertRaises(ValidationError):
+            self.tema.ocultar(self.msp, "Otra vez")
+        with self.assertRaises(ValidationError):
+            self.tema.restaurar(self.msp, "")
+        self.assertEqual(self.tema.moderaciones.count(), 1)
 
     def test_historial_exige_objetivo_accion_y_motivo(self):
         respuesta = Respuesta.objects.create(tema=self.tema, autor=self.otra, texto="Ok")
@@ -229,8 +268,7 @@ class TemasYRespuestasTests(TestCase):
         return Tema.objects.create(autor=autor or self.autora, titulo=titulo, texto="Texto suficiente", **extra)
 
     def ocultar(self, publicacion, motivo="Contiene una dosis"):
-        type(publicacion).objects.filter(pk=publicacion.pk).update(
-            oculto=True, motivo_ocultamiento=motivo, ocultado_por=self.msp, ocultado_en=timezone.now())
+        publicacion.ocultar(self.msp, motivo)
 
     # --- Acceso -------------------------------------------------------------
 

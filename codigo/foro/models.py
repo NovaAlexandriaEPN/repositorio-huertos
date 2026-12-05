@@ -10,10 +10,14 @@ Moderación (alcance §4, RC-10):
 - Moderacion es el historial completo: cada vez que el MSP oculta o restaura se
   crea una fila con la acción, el motivo, el autor y la fecha. Así ningún ciclo
   de ocultar y restaurar se pierde, haya o no reportes.
+- ocultar() y restaurar() son el único camino para moderar: actualizan el estado
+  y crean la fila del historial en la misma transacción, con el mismo autor,
+  motivo y fecha. La moderación (B4) los usa en lugar de escribir los campos.
 """
 
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -71,6 +75,41 @@ class Publicacion(models.Model):
                 | (_CON_OCULTAMIENTO & Q(oculto=True, restaurado_en__lt=models.F("ocultado_en"))))),
             models.CheckConstraint(name="%(class)s_descripcion_con_imagen", condition=_IMAGEN_COHERENTE),
         ]
+
+
+    # --- Moderación: único camino para ocultar y restaurar -------------------
+
+    def _registrar(self, accion, autor, motivo, fecha):
+        objetivo = {"tema": self} if isinstance(self, Tema) else {"respuesta": self}
+        Moderacion.objects.create(accion=accion, motivo=motivo, autor=autor, fecha=fecha, **objetivo)
+
+    @transaction.atomic
+    def ocultar(self, autor, motivo):
+        """Oculta la publicación y lo registra en el historial. Lanza ValidationError si no procede."""
+        motivo = (motivo or "").strip()
+        if not motivo:
+            raise ValidationError("Indica el motivo del ocultamiento.")
+        actual = type(self).objects.select_for_update().get(pk=self.pk)
+        if actual.oculto:
+            raise ValidationError("Esta publicación ya está oculta.")
+        ahora = timezone.now()
+        self.oculto, self.motivo_ocultamiento, self.ocultado_por, self.ocultado_en = True, motivo, autor, ahora
+        self.save(update_fields=["oculto", "motivo_ocultamiento", "ocultado_por", "ocultado_en"])
+        self._registrar(Moderacion.Accion.OCULTAR, autor, motivo, ahora)
+
+    @transaction.atomic
+    def restaurar(self, autor, motivo):
+        """Vuelve a mostrar una publicación oculta y lo registra en el historial."""
+        motivo = (motivo or "").strip()
+        if not motivo:
+            raise ValidationError("Indica el motivo de la restauración.")
+        actual = type(self).objects.select_for_update().get(pk=self.pk)
+        if not actual.oculto:
+            raise ValidationError("Esta publicación no está oculta.")
+        ahora = timezone.now()
+        self.oculto, self.motivo_restauracion, self.restaurado_por, self.restaurado_en = False, motivo, autor, ahora
+        self.save(update_fields=["oculto", "motivo_restauracion", "restaurado_por", "restaurado_en"])
+        self._registrar(Moderacion.Accion.RESTAURAR, autor, motivo, ahora)
 
 
 class Tema(Publicacion):
