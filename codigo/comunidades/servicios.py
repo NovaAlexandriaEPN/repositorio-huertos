@@ -15,6 +15,7 @@ from catalogo.models import Material, OpcionHuerto, Planta
 from cuentas.permisos import es_msp
 
 from .models import Comunidad, Huerto, MarcaMaterial, Miembro, PlantaHuerto
+from .ubicacion import validar_coordenadas
 
 
 def rechazar_si_es_msp(actor):
@@ -193,10 +194,12 @@ def configurar_huerto(
     *, actor, provincia: str, parroquia: str, direccion: str, area_m2: Decimal,
     disenos: Iterable[OpcionHuerto], cerca: OpcionHuerto, suelo: OpcionHuerto,
     fuente_agua: OpcionHuerto, abonos: Iterable[OpcionHuerto],
+    latitud: Decimal | None = None, longitud: Decimal | None = None,
 ) -> Huerto:
     """Crear o actualizar la configuración y sus relaciones como una sola operación."""
     with _escritura_atomica():
         comunidad = obtener_comunidad_editable(actor=actor)
+        latitud_valida, longitud_valida = validar_coordenadas(latitud, longitud)
         disenos_validos = _opciones_multiples_validas(
             disenos, categoria=OpcionHuerto.Categoria.DISENO, campo="disenos"
         )
@@ -209,6 +212,8 @@ def configurar_huerto(
         huerto.provincia = provincia.strip()
         huerto.parroquia = parroquia.strip()
         huerto.direccion = direccion.strip()
+        huerto.latitud = latitud_valida
+        huerto.longitud = longitud_valida
         huerto.area_m2 = area_m2
         huerto.cerca = cerca
         huerto.suelo = suelo
@@ -216,8 +221,8 @@ def configurar_huerto(
         huerto.full_clean()
         if huerto.pk:
             huerto.save(update_fields=[
-                "provincia", "parroquia", "direccion", "area_m2",
-                "cerca", "suelo", "fuente_agua",
+                "provincia", "parroquia", "direccion", "latitud", "longitud",
+                "area_m2", "cerca", "suelo", "fuente_agua",
             ])
         else:
             huerto.save()

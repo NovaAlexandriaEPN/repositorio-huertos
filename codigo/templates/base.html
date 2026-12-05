@@ -8,6 +8,7 @@
   <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
   {% include "componentes/iconos.html" %}
@@ -126,5 +127,6 @@
     </main>
   </div>
   {% endblock %}
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>
