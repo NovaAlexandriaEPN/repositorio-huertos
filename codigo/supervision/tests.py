@@ -309,3 +309,170 @@ class SupervisionPanelYFichaTests(SupervisionBaseTestCase):
             respuesta_10 = self.client.get(reverse("supervision:panel"))
         self.assertEqual(respuesta_10.status_code, 200)
         self.assertEqual(len(respuesta_10.context["page_obj"].object_list), 10)
+
+
+
+class SupervisionValidacionYVueltaPendienteTests(SupervisionBaseTestCase):
+    """Pruebas de B3: validar, rechazar, revisión desactualizada y vuelta a pendiente."""
+
+    def setUp(self):
+        self.huerto = self._crear_comunidad_y_huerto(
+            "b3",
+            nombre_comunidad="Huerto Validación",
+            provincia=Provincia.PICHINCHA,
+            responsable=self.responsable,
+        )
+        Miembro.objects.create(usuario=self.participante, comunidad=self.huerto.comunidad)
+
+    def test_otros_perfiles_reciben_403_en_revisar(self):
+        url = reverse("supervision:revisar", args=[self.huerto.pk])
+        for usuario in (self.participante, self.responsable):
+            self.client.force_login(usuario)
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url, {"decision": "validado"}).status_code, 403)
+
+    def test_msp_valida_y_rechaza_con_confirmacion_y_motivo(self):
+        self.client.force_login(self.msp)
+        url_revisar = reverse("supervision:revisar", args=[self.huerto.pk])
+
+        # GET muestra pantalla de confirmación antes de guardar.
+        pantalla = self.client.get(url_revisar, {"decision": "validado"})
+        self.assertEqual(pantalla.status_code, 200)
+        self.assertContains(pantalla, "Confirmar validación")
+
+        # POST valida con observación opcional y guarda revisión.
+        marca = servicios.marca_configuracion(self.huerto)
+        resp_val = self.client.post(
+            url_revisar,
+            {
+                "decision": Huerto.EstadoValidacion.VALIDADO,
+                "motivo": "Documentación completa",
+                "configuracion_vista": marca,
+            },
+        )
+        self.assertRedirects(resp_val, reverse("supervision:ficha_huerto", args=[self.huerto.pk]))
+        self.huerto.refresh_from_db()
+        self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.VALIDADO)
+        self.assertEqual(self.huerto.revisiones.count(), 1)
+
+        # Rechazar sin motivo falla y conserva estado validado.
+        resp_err = self.client.post(
+            url_revisar,
+            {
+                "decision": Huerto.EstadoValidacion.RECHAZADO,
+                "motivo": "   ",
+                "configuracion_vista": marca,
+            },
+        )
+        self.assertEqual(resp_err.status_code, 200)
+        self.assertContains(resp_err, "Explica el motivo del rechazo.")
+        self.huerto.refresh_from_db()
+        self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.VALIDADO)
+
+        # Rechazar con motivo sí actualiza el estado y agrega al historial.
+        resp_rec = self.client.post(
+            url_revisar,
+            {
+                "decision": Huerto.EstadoValidacion.RECHAZADO,
+                "motivo": "Corregir coordenadas del predio",
+                "configuracion_vista": marca,
+            },
+        )
+        self.assertRedirects(resp_rec, reverse("supervision:ficha_huerto", args=[self.huerto.pk]))
+        self.huerto.refresh_from_db()
+        self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.RECHAZADO)
+        self.assertEqual(self.huerto.revisiones.count(), 2)
+
+        # El responsable ve el estado y el último motivo en Mi huerto.
+        self.client.force_login(self.responsable)
+        mi_huerto = self.client.get(reverse("actividades:inicio_huerto_virtual", args=[self.huerto.pk]))
+        self.assertContains(mi_huerto, "Rechazado")
+        self.assertContains(mi_huerto, "Corregir coordenadas del predio")
+
+    def test_revision_desactualizada_se_rechaza_si_el_huerto_cambio(self):
+        from comunidades.servicios import configurar_huerto
+
+        marca_vieja = servicios.marca_configuracion(self.huerto)
+        configurar_huerto(
+            actor=self.responsable,
+            provincia=self.huerto.provincia,
+            parroquia=self.huerto.parroquia,
+            direccion="Nueva dirección real 456",
+            area_m2=self.huerto.area_m2,
+            disenos=list(self.huerto.disenos.all()),
+            cerca=self.huerto.cerca,
+            suelo=self.huerto.suelo,
+            fuente_agua=self.huerto.fuente_agua,
+            abonos=list(self.huerto.abonos.all()),
+        )
+
+        self.client.force_login(self.msp)
+        respuesta = self.client.post(
+            reverse("supervision:revisar", args=[self.huerto.pk]),
+            {
+                "decision": Huerto.EstadoValidacion.VALIDADO,
+                "motivo": "",
+                "configuracion_vista": marca_vieja,
+            },
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "El huerto cambió mientras lo revisabas; vuelve a cargar la ficha.")
+        self.huerto.refresh_from_db()
+        self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.PENDIENTE)
+
+    def test_vuelta_a_pendiente_solo_con_cambio_real_y_aviso_en_configurador(self):
+        from comunidades.servicios import configurar_huerto
+
+        servicios.revisar_huerto(
+            self.msp,
+            self.huerto.pk,
+            decision=Huerto.EstadoValidacion.VALIDADO,
+            motivo="Validado inicial",
+            configuracion_vista=servicios.marca_configuracion(self.huerto),
+        )
+        self.huerto.refresh_from_db()
+        marca_antes = self.huerto.configuracion_actualizada
+
+        # El configurador avisa antes de guardar mientras el huerto esté validado.
+        self.client.force_login(self.responsable)
+        pagina_conf = self.client.get(reverse("comunidades:configurar_huerto"))
+        self.assertContains(pagina_conf, "volverá a estado pendiente de validación")
+
+        # Guardar sin cambios reales (solo espacios) NO devuelve a pendiente ni crea revisión.
+        configurar_huerto(
+            actor=self.responsable,
+            provincia=f" {self.huerto.provincia} ",
+            parroquia=f" {self.huerto.parroquia} ",
+            direccion=f" {self.huerto.direccion} ",
+            area_m2=self.huerto.area_m2,
+            disenos=list(self.huerto.disenos.all()),
+            cerca=self.huerto.cerca,
+            suelo=self.huerto.suelo,
+            fuente_agua=self.huerto.fuente_agua,
+            abonos=list(self.huerto.abonos.all()),
+        )
+        self.huerto.refresh_from_db()
+        self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.VALIDADO)
+        self.assertEqual(self.huerto.configuracion_actualizada, marca_antes)
+        self.assertEqual(self.huerto.revisiones.count(), 1)
+
+        # Un cambio real sí devuelve a pendiente y registra revisión con el responsable.
+        configurar_huerto(
+            actor=self.responsable,
+            provincia=self.huerto.provincia,
+            parroquia=self.huerto.parroquia,
+            direccion=self.huerto.direccion,
+            area_m2=Decimal("30.00"),
+            disenos=list(self.huerto.disenos.all()),
+            cerca=self.huerto.cerca,
+            suelo=self.huerto.suelo,
+            fuente_agua=self.huerto.fuente_agua,
+            abonos=list(self.huerto.abonos.all()),
+        )
+        self.huerto.refresh_from_db()
+        self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.PENDIENTE)
+        self.assertGreater(self.huerto.configuracion_actualizada, marca_antes)
+        ultima = self.huerto.revisiones.first()
+        self.assertEqual(ultima.estado_resultante, Huerto.EstadoValidacion.PENDIENTE)
+        self.assertEqual(ultima.motivo, "Cambio de configuración por el responsable")
+        self.assertEqual(ultima.autor, self.responsable)
