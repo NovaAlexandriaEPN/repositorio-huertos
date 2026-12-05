@@ -5,8 +5,18 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .aviso import AVISO_DATOS_VERSION
+from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from .models import Usuario
+
+
+def _exigir_aceptacion(*, campo: str, acepta: bool, version: str, vigente: str, nombre: str) -> None:
+    """Rechaza una aceptación ausente o hecha sobre una versión que ya no está vigente."""
+    if acepta is not True:
+        raise ValidationError({campo: f"Para crear tu cuenta debes aceptar {nombre}."})
+    if version != vigente:
+        raise ValidationError(
+            f"Cambió el texto de {nombre}. Vuelve a cargar la página y revísalo."
+        )
 
 
 def registrar_usuario(
@@ -15,29 +25,40 @@ def registrar_usuario(
     password: str,
     nombre_completo: str,
     fecha_nacimiento: date,
+    acepta_terminos: bool,
+    terminos_version: str,
     acepta_aviso: bool,
     aviso_version: str,
+    acepta_reglas_foro: bool,
+    reglas_foro_version: str,
     genero: str = "",
     talentos_ancestrales: str = "",
 ) -> Usuario:
-    """Valida y guarda una cuenta con la constancia del aviso aceptado."""
-    if acepta_aviso is not True:
-        raise ValidationError(
-            {"acepta_aviso": "Para crear tu cuenta debes aceptar el aviso de datos."}
-        )
-    if aviso_version != AVISO_DATOS_VERSION:
-        raise ValidationError(
-            "El aviso de datos cambió. Vuelve a cargar la página y revísalo."
-        )
+    """Valida y guarda una cuenta con la constancia de las tres aceptaciones.
 
+    Exige aceptar los términos y condiciones, el aviso de datos y las reglas del
+    foro en su versión vigente. Las tres se guardan con la misma fecha y hora.
+    """
+    _exigir_aceptacion(campo="acepta_terminos", acepta=acepta_terminos, version=terminos_version,
+                       vigente=TERMINOS_VERSION, nombre="los términos y condiciones")
+    _exigir_aceptacion(campo="acepta_aviso", acepta=acepta_aviso, version=aviso_version,
+                       vigente=AVISO_DATOS_VERSION, nombre="el aviso de datos")
+    _exigir_aceptacion(campo="acepta_reglas_foro", acepta=acepta_reglas_foro, version=reglas_foro_version,
+                       vigente=REGLAS_FORO_VERSION, nombre="las reglas del foro")
+
+    ahora = timezone.now()
     usuario = Usuario(
         username=username.strip(),
         nombre_completo=nombre_completo.strip(),
         fecha_nacimiento=fecha_nacimiento,
         genero=genero,
         talentos_ancestrales=talentos_ancestrales.strip(),
-        consentimiento_fecha=timezone.now(),
+        terminos_fecha=ahora,
+        terminos_version=TERMINOS_VERSION,
+        consentimiento_fecha=ahora,
         consentimiento_version=AVISO_DATOS_VERSION,
+        reglas_foro_fecha=ahora,
+        reglas_foro_version=REGLAS_FORO_VERSION,
     )
     usuario.full_clean(exclude=["password"])
 

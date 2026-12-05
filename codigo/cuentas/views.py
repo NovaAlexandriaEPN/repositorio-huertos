@@ -11,7 +11,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .aviso import AVISO_DATOS_SECCIONES, AVISO_DATOS_VERSION
+from .aviso import AVISO_DATOS_SECCIONES, AVISO_DATOS_VERSION, TEXTOS_LEGALES
 from .forms import InicioSesionForm, PerfilForm, RegistroForm
 from .permisos import url_inicio_para
 from .servicios import actualizar_perfil, registrar_usuario
@@ -37,8 +37,12 @@ def registro(request):
                 fecha_nacimiento=datos["fecha_nacimiento"],
                 genero=datos["genero"],
                 talentos_ancestrales=datos["talentos_ancestrales"],
+                acepta_terminos=datos["acepta_terminos"],
+                terminos_version=datos["terminos_version"],
                 acepta_aviso=datos["acepta_aviso"],
                 aviso_version=datos["aviso_version"],
+                acepta_reglas_foro=datos["acepta_reglas_foro"],
+                reglas_foro_version=datos["reglas_foro_version"],
             )
         except ValidationError as error:
             form.add_error(None, error)
@@ -53,6 +57,8 @@ def registro(request):
             "form": form,
             "aviso_secciones": AVISO_DATOS_SECCIONES,
             "aviso_version": AVISO_DATOS_VERSION,
+            "terminos": TEXTOS_LEGALES["terminos"],
+            "reglas_foro": TEXTOS_LEGALES["reglas_foro"],
         },
     )
 

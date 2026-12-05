@@ -1,8 +1,15 @@
 from django import forms
 from django.contrib.auth.password_validation import password_validators_help_text_html
 
-from .aviso import AVISO_DATOS_VERSION
+from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from .models import Usuario
+
+# Campo oculto de versión, versión vigente y texto que cambió, para cada aceptación.
+VERSIONES_VIGENTES = (
+    ("terminos_version", TERMINOS_VERSION, "Los términos y condiciones cambiaron."),
+    ("aviso_version", AVISO_DATOS_VERSION, "El aviso de datos cambió."),
+    ("reglas_foro_version", REGLAS_FORO_VERSION, "Las reglas del foro cambiaron."),
+)
 
 
 class RegistroForm(forms.ModelForm):
@@ -19,13 +26,27 @@ class RegistroForm(forms.ModelForm):
         strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
+    acepta_terminos = forms.BooleanField(
+        label="He leído y acepto los términos y condiciones de uso.",
+        error_messages={
+            "required": "Para crear tu cuenta debes aceptar los términos y condiciones.",
+        },
+    )
     acepta_aviso = forms.BooleanField(
         label="He leído el aviso y acepto el uso de mis datos para este proyecto.",
         error_messages={
             "required": "Para crear tu cuenta debes aceptar el aviso de datos.",
         },
     )
+    acepta_reglas_foro = forms.BooleanField(
+        label="He leído y acepto las reglas de participación en el foro.",
+        error_messages={
+            "required": "Para crear tu cuenta debes aceptar las reglas del foro.",
+        },
+    )
+    terminos_version = forms.CharField(widget=forms.HiddenInput)
     aviso_version = forms.CharField(widget=forms.HiddenInput)
+    reglas_foro_version = forms.CharField(widget=forms.HiddenInput)
 
     class Meta:
         model = Usuario
@@ -54,7 +75,8 @@ class RegistroForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["aviso_version"].initial = AVISO_DATOS_VERSION
+        for campo, version, _ in VERSIONES_VIGENTES:
+            self.fields[campo].initial = version
 
     def clean(self):
         datos = super().clean()
@@ -64,12 +86,13 @@ class RegistroForm(forms.ModelForm):
         if password1 and password2 and password1 != password2:
             self.add_error("password2", "Las contraseñas no coinciden.")
 
-        if datos.get("aviso_version") not in (None, AVISO_DATOS_VERSION):
-            self.add_error(
-                None,
-                "El aviso de datos cambió. Vuelve a cargar la página, "
-                "revísalo y acepta la versión actual.",
-            )
+        # Un formulario abierto antes de un cambio de texto no acepta la versión nueva sin leerla.
+        for campo, version, cambio in VERSIONES_VIGENTES:
+            if datos.get(campo) not in (None, version):
+                self.add_error(
+                    None,
+                    f"{cambio} Vuelve a cargar la página, revisa el texto y acepta la versión actual.",
+                )
 
         return datos
 
