@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% comment %}
+Acceso sin permiso (por ejemplo, una vista con msp_requerido). Django la usa sola
+cuando DEBUG está desactivado. No muestra el mensaje de la excepción ni detalles técnicos.
+{% endcomment %}
+
+{% block titulo %}Sin permiso · Huertos{% endblock %}
+
+{% block contenido %}
+<section class="pagina-error" aria-labelledby="titulo-error">
+  <svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>
+  <p class="pagina-error-codigo">Error 403</p>
+  <h1 id="titulo-error">No tienes permiso para ver esta página</h1>
+  <p>Tu cuenta no puede entrar a esta sección o hacer esta acción. Vuelve al inicio para seguir con lo tuyo.</p>
+  <div class="acciones">
+    <a class="boton" href="{% url 'inicio' %}">Volver al inicio</a>
+  </div>
+</section>
+{% endblock %}
