@@ -51,7 +51,7 @@
         <div class="grupo-menu">
           <p class="etiqueta-menu" id="menu-supervision">Supervisión</p>
           <ul class="list-unstyled" aria-labelledby="menu-supervision">
-            {# B2 (Bryan): Panel de huertos #}
+            {% include "componentes/enlace_menu.html" with ruta="supervision:panel" texto="Panel de huertos" icono="inicio" tambien="supervision:ficha_huerto" %}
             {# B4 (Bryan): Reportes del foro #}
             {# M3a (Matthew): cambia esta línea por la gestión del catálogo #}
             {% include "componentes/enlace_menu.html" with ruta="catalogo:lista_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:detalle_planta" %}
