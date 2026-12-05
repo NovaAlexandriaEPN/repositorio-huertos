@@ -19,7 +19,9 @@
 
 <form method="post" action="{% url 'cuentas:registro' %}" class="formulario-acceso">
   {% csrf_token %}
+  {{ form.terminos_version }}
   {{ form.aviso_version }}
+  {{ form.reglas_foro_version }}
 
   <fieldset>
     <legend>Tu perfil</legend>
@@ -64,12 +66,28 @@
     <div class="ayuda" id="id_password1_helptext">{{ form.password1.help_text }}</div>
   </fieldset>
 
-  {% include "componentes/aviso_datos.html" %}
+  <fieldset>
+    <legend>Condiciones para participar</legend>
+    <p class="ayuda">Las tres aceptaciones son obligatorias. Puedes leer cada texto completo antes de marcarlo y consultarlo después desde tu perfil.</p>
 
-  <div class="aceptacion">
-    {{ form.acepta_aviso }}
-    <label for="{{ form.acepta_aviso.id_for_label }}">{{ form.acepta_aviso.label }}</label>
-  </div>
+    {% include "componentes/texto_legal.html" with texto=terminos %}
+    <div class="aceptacion">
+      {{ form.acepta_terminos }}
+      <label for="{{ form.acepta_terminos.id_for_label }}">{{ form.acepta_terminos.label }}</label>
+    </div>
+
+    {% include "componentes/aviso_datos.html" %}
+    <div class="aceptacion">
+      {{ form.acepta_aviso }}
+      <label for="{{ form.acepta_aviso.id_for_label }}">{{ form.acepta_aviso.label }}</label>
+    </div>
+
+    {% include "componentes/texto_legal.html" with texto=reglas_foro %}
+    <div class="aceptacion">
+      {{ form.acepta_reglas_foro }}
+      <label for="{{ form.acepta_reglas_foro.id_for_label }}">{{ form.acepta_reglas_foro.label }}</label>
+    </div>
+  </fieldset>
   <button type="submit" class="boton-ancho">Crear cuenta <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></button>
   <p class="ayuda centrado"><a href="{% url 'cuentas:registro' %}">Volver a cargar el formulario</a></p>
 </form>

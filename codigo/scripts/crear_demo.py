@@ -11,12 +11,12 @@ La creación de los datos se realiza dentro de una transacción. La copia de
 seguridad se genera después de confirmar la transacción.
 """
 
-from contextlib import closing
-from datetime import date, timedelta
-from pathlib import Path
 import os
 import sqlite3
 import tempfile
+from contextlib import closing
+from datetime import date, timedelta
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -25,19 +25,6 @@ from django.db import connections, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
-from cuentas.aviso import AVISO_DATOS_VERSION
-from cuentas.servicios import registrar_usuario
-
-from catalogo.models import Material, OpcionHuerto, Planta
-from comunidades.models import Comunidad, Huerto, Miembro
-from comunidades.servicios import (
-    crear_comunidad,
-    configurar_huerto,
-    elegir_planta,
-    marcar_material,
-    unirse_comunidad,
-)
-
 from actividades.models import Actividad
 from actividades.servicios import (
     anular_actividad,
@@ -45,7 +32,17 @@ from actividades.servicios import (
     puntos_de_usuario,
     registrar_actividad,
 )
-
+from catalogo.models import Material, OpcionHuerto, Planta
+from comunidades.models import Comunidad, Huerto, Miembro
+from comunidades.servicios import (
+    configurar_huerto,
+    crear_comunidad,
+    elegir_planta,
+    marcar_material,
+    unirse_comunidad,
+)
+from cuentas.aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
+from cuentas.servicios import registrar_usuario
 
 # ============================================================
 # 1. CONFIGURACIÓN DEL ESCENARIO
@@ -242,8 +239,12 @@ def crear_cuenta(datos):
         password=datos["password"],
         nombre_completo=datos["nombre"],
         fecha_nacimiento=datos["nacimiento"],
+        acepta_terminos=True,
+        terminos_version=TERMINOS_VERSION,
         acepta_aviso=True,
         aviso_version=AVISO_DATOS_VERSION,
+        acepta_reglas_foro=True,
+        reglas_foro_version=REGLAS_FORO_VERSION,
     )
 
 

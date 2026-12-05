@@ -11,10 +11,28 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .aviso import AVISO_DATOS_SECCIONES, AVISO_DATOS_VERSION
-from .forms import InicioSesionForm, PerfilForm, RegistroForm
+from .aviso import AVISO_DATOS_SECCIONES, AVISO_DATOS_VERSION, TEXTOS_LEGALES
+from .forms import AceptacionForm, InicioSesionForm, PerfilForm, RegistroForm
 from .permisos import url_inicio_para
-from .servicios import actualizar_perfil, registrar_usuario
+from .servicios import (
+    aceptaciones_pendientes,
+    aceptar_condiciones,
+    actualizar_perfil,
+    estado_aceptaciones,
+    registrar_usuario,
+)
+
+
+def _siguiente_seguro(request) -> str:
+    """Dirección «next» de la petición, solo si apunta a este mismo sitio."""
+    siguiente = request.POST.get("next", request.GET.get("next", ""))
+    if url_has_allowed_host_and_scheme(
+        siguiente,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return siguiente
+    return ""
 
 
 @login_not_required
@@ -37,8 +55,12 @@ def registro(request):
                 fecha_nacimiento=datos["fecha_nacimiento"],
                 genero=datos["genero"],
                 talentos_ancestrales=datos["talentos_ancestrales"],
+                acepta_terminos=datos["acepta_terminos"],
+                terminos_version=datos["terminos_version"],
                 acepta_aviso=datos["acepta_aviso"],
                 aviso_version=datos["aviso_version"],
+                acepta_reglas_foro=datos["acepta_reglas_foro"],
+                reglas_foro_version=datos["reglas_foro_version"],
             )
         except ValidationError as error:
             form.add_error(None, error)
@@ -53,6 +75,8 @@ def registro(request):
             "form": form,
             "aviso_secciones": AVISO_DATOS_SECCIONES,
             "aviso_version": AVISO_DATOS_VERSION,
+            "terminos": TEXTOS_LEGALES["terminos"],
+            "reglas_foro": TEXTOS_LEGALES["reglas_foro"],
         },
     )
 
@@ -66,13 +90,7 @@ def iniciar_sesion(request):
         return redirect(url_inicio_para(request.user))
 
     form = InicioSesionForm(request.POST if request.method == "POST" else None)
-    siguiente = request.POST.get("next", request.GET.get("next", ""))
-    if not url_has_allowed_host_and_scheme(
-        siguiente,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
-        siguiente = ""
+    siguiente = _siguiente_seguro(request)
 
     if request.method == "POST" and form.is_valid():
         usuario = authenticate(
@@ -88,6 +106,40 @@ def iniciar_sesion(request):
             return redirect(siguiente or url_inicio_para(usuario))
 
     return render(request, "cuentas/login.html", {"form": form, "next": siguiente})
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def aceptar_condiciones_pendientes(request):
+    """Pantalla a la que el middleware envía una cuenta con textos legales sin aceptar.
+
+    Muestra solo los textos pendientes. Al aceptarlos, la persona sigue a la
+    página que intentaba abrir o a su inicio.
+    """
+    siguiente = _siguiente_seguro(request)
+    pendientes = aceptaciones_pendientes(request.user)
+    if not pendientes:
+        return redirect(siguiente or url_inicio_para(request.user))
+
+    form = AceptacionForm(request.POST if request.method == "POST" else None, pendientes=pendientes)
+    if request.method == "POST" and form.is_valid():
+        try:
+            aceptar_condiciones(actor=request.user, aceptadas=form.aceptadas())
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, "Gracias. Ya puedes seguir usando Huertos.")
+            return redirect(siguiente or url_inicio_para(request.user))
+
+    textos = [
+        {"texto": TEXTOS_LEGALES[clave], "casilla": form[f"acepta_{clave}"], "version": form[f"version_{clave}"]}
+        for clave in pendientes
+    ]
+    return render(
+        request,
+        "cuentas/aceptar_condiciones.html",
+        {"form": form, "textos": textos, "next": siguiente},
+    )
 
 
 @never_cache
@@ -128,7 +180,6 @@ def perfil(request):
         "cuentas/perfil.html",
         {
             "form": form,
-            "aviso_secciones": AVISO_DATOS_SECCIONES,
-            "aviso_version": AVISO_DATOS_VERSION,
+            "aceptaciones": estado_aceptaciones(request.user),
         },
     )

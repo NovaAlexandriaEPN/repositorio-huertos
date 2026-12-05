@@ -17,14 +17,15 @@ from PIL import Image
 
 from catalogo.models import Planta
 from cuentas.models import Usuario
+from cuentas.pruebas import con_aceptaciones_vigentes
 
 from . import servicios
 from .models import Reporte, Respuesta, Tema
 
 
 def crear_usuario(username):
-    return Usuario.objects.create_user(
-        username=username, nombre_completo=username, fecha_nacimiento=date(2000, 1, 1))
+    return con_aceptaciones_vigentes(Usuario.objects.create_user(
+        username=username, nombre_completo=username, fecha_nacimiento=date(2000, 1, 1)))
 
 
 class ModelosForoTests(TestCase):

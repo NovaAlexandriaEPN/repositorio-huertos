@@ -16,6 +16,7 @@ from comunidades.servicios import crear_comunidad, rechazar_si_es_msp, unirse_co
 from cuentas.aviso import AVISO_DATOS_VERSION
 from cuentas.forms import RegistroForm
 from cuentas.permisos import es_msp, msp_requerido, url_inicio_para
+from cuentas.pruebas import con_aceptaciones_vigentes
 
 Usuario = get_user_model()
 
@@ -39,6 +40,8 @@ class PerfilMSPPermisosTests(TestCase):
             consentimiento_fecha=timezone.now(),
             consentimiento_version=AVISO_DATOS_VERSION,
         )
+        con_aceptaciones_vigentes(self.participante)
+        con_aceptaciones_vigentes(self.msp)
 
     def test_usuario_por_defecto_no_es_msp_y_no_se_expone_en_registro(self):
         self.assertFalse(self.participante.es_msp)

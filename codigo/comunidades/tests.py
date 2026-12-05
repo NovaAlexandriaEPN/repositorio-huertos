@@ -12,8 +12,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from catalogo.models import Material, MetodoSiembra, OpcionHuerto, Planta
-from cuentas.aviso import AVISO_DATOS_VERSION
+from cuentas.aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from cuentas.models import Usuario
+from cuentas.pruebas import con_aceptaciones_vigentes
 
 from .models import (
     Comunidad,
@@ -41,11 +42,11 @@ from .servicios import (
 
 
 def crear_usuario(username):
-    return Usuario.objects.create_user(
+    return con_aceptaciones_vigentes(Usuario.objects.create_user(
         username=username,
         nombre_completo=username,
         fecha_nacimiento=date(2000, 1, 1),
-    )
+    ))
 
 
 def datos_comunidad(responsable, **cambios):
@@ -1145,6 +1146,8 @@ class RecorridoInicialIntegradoTests(TestCase):
             "talentos_ancestrales": "", "password1": clave_prueba,
             "password2": clave_prueba, "acepta_aviso": "on",
             "aviso_version": AVISO_DATOS_VERSION,
+            "acepta_terminos": "on", "terminos_version": TERMINOS_VERSION,
+            "acepta_reglas_foro": "on", "reglas_foro_version": REGLAS_FORO_VERSION,
         })
         self.assertRedirects(response, reverse("cuentas:login"))
         response = self.enviar(cliente, reverse("cuentas:login"), {
@@ -1475,12 +1478,12 @@ class HuertoValidacionYRevisionTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         preparar_datos_configurador(cls)
-        cls.msp = Usuario.objects.create_user(
+        cls.msp = con_aceptaciones_vigentes(Usuario.objects.create_user(
             username="msp_revisor",
             nombre_completo="Supervisor MSP",
             fecha_nacimiento=date(1990, 5, 10),
             es_msp=True,
-        )
+        ))
 
     def crear_huerto(self, **cambios):
         datos = {

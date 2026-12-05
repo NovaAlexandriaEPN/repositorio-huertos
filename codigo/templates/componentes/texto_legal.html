@@ -1,0 +1,15 @@
+{% comment %}
+Texto legal completo y plegable. Recibe «texto» con titulo, version y secciones
+(tuplas de título y párrafo), como las de cuentas/aviso.py.
+{% endcomment %}
+<details class="consulta-aviso">
+  <summary>Leer {{ texto.titulo|lower }} (versión {{ texto.version }})</summary>
+  <section class="aviso" aria-label="{{ texto.titulo }}">
+    <h2>{{ texto.titulo }}</h2>
+    <p class="version">Versión {{ texto.version }}</p>
+    {% for titulo, parrafo in texto.secciones %}
+      <h3>{{ titulo }}</h3>
+      <p>{{ parrafo }}</p>
+    {% endfor %}
+  </section>
+</details>

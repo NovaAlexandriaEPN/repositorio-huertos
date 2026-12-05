@@ -8,8 +8,9 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .aviso import AVISO_DATOS_VERSION
+from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from .models import Usuario
+from .pruebas import con_aceptaciones_vigentes
 from .servicios import actualizar_perfil, registrar_usuario
 
 
@@ -108,8 +109,12 @@ class RegistroTests(TestCase):
             "talentos_ancestrales": "Cuidado de plantas",
             "password1": "Rama!Rio42Cobre",
             "password2": "Rama!Rio42Cobre",
+            "acepta_terminos": "on",
+            "terminos_version": TERMINOS_VERSION,
             "acepta_aviso": "on",
             "aviso_version": AVISO_DATOS_VERSION,
+            "acepta_reglas_foro": "on",
+            "reglas_foro_version": REGLAS_FORO_VERSION,
         }
         datos.update(cambios)
         return datos
@@ -284,8 +289,12 @@ class RegistroTests(TestCase):
                     "password": "Rama!Rio42Cobre",
                     "nombre_completo": "Bryan Ayala",
                     "fecha_nacimiento": timezone.localdate(),
+                    "acepta_terminos": True,
+                    "terminos_version": TERMINOS_VERSION,
                     "acepta_aviso": True,
                     "aviso_version": AVISO_DATOS_VERSION,
+                    "acepta_reglas_foro": True,
+                    "reglas_foro_version": REGLAS_FORO_VERSION,
                     **cambios,
                 }
 
@@ -300,12 +309,12 @@ class SesionesTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.usuario = Usuario.objects.create_user(
+        cls.usuario = con_aceptaciones_vigentes(Usuario.objects.create_user(
             username="sesion_prueba",
             password=cls.password,
             nombre_completo="Persona de prueba",
             fecha_nacimiento=timezone.localdate() - timedelta(days=365 * 20),
-        )
+        ))
         cls.inactivo = Usuario.objects.create_user(
             username="cuenta_inactiva",
             password=cls.password,
@@ -487,6 +496,7 @@ class PerfilTests(TestCase):
             consentimiento_fecha=timezone.now(),
             consentimiento_version=AVISO_DATOS_VERSION,
         )
+        con_aceptaciones_vigentes(cls.usuario)
         cls.otra_persona = Usuario.objects.create_user(
             username="otra_persona",
             password=cls.password,

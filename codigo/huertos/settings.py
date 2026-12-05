@@ -75,6 +75,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     # Todas las vistas requieren sesión salvo las marcadas con login_not_required.
     'django.contrib.auth.middleware.LoginRequiredMiddleware',
+    # Con sesión iniciada, exige las versiones vigentes de los textos legales (J4).
+    'cuentas.middleware.AceptacionesPendientesMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

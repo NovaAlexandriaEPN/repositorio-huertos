@@ -2,6 +2,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
+from cuentas.pruebas import con_aceptaciones_vigentes
+
 from .models import Material, MetodoSiembra, Planta
 
 
@@ -139,9 +141,9 @@ class CargaIntegradaTests(TestCase):
         # Dato ficticio UTC al inicio del 1 de octubre = 30 de septiembre en Ecuador.
         EventoLunar.objects.create(codigo="evento-ficticio", tipo="llena",
             instante=datetime(2026, 10, 1, 2, tzinfo=utc.utc), fuente="https://example.com/ficticio")
-        self.assertEqual(calendario_local(9, date(2026, 9, 30))["eventos"].count(), 1)
-        self.assertEqual(calendario_local(10, date(2026, 10, 1))["eventos"].count(), 0)
-        fuera = calendario_local(8, date(2026, 8, 1))
+        self.assertEqual(calendario_local(2026, 9, date(2026, 9, 30))["eventos"].count(), 1)
+        self.assertEqual(calendario_local(2026, 10, date(2026, 10, 1))["eventos"].count(), 0)
+        fuera = calendario_local(2026, 8, date(2026, 8, 1))
         self.assertFalse(fuera["dentro_periodo"])
         self.assertIsNone(fuera["anterior"]); self.assertIsNone(fuera["siguiente"])
 
@@ -213,9 +215,9 @@ class PantallasCatalogoTests(TestCase):
         from django.contrib.auth import get_user_model
         from django.core.management import call_command
         call_command("cargar_catalogo", stdout=StringIO())
-        cls.usuario = get_user_model().objects.create_user(
+        cls.usuario = con_aceptaciones_vigentes(get_user_model().objects.create_user(
             username="lectora", password="clave-segura-123",
-            nombre_completo="Lectora", fecha_nacimiento=date(2000, 1, 1))
+            nombre_completo="Lectora", fecha_nacimiento=date(2000, 1, 1)))
 
     def setUp(self):
         self.client.force_login(self.usuario)
@@ -350,9 +352,9 @@ class SegundaCargaTests(TestCase):
         call_command("cargar_catalogo", stdout=StringIO())
 
         def cuenta(nombre):
-            return Usuario.objects.create_user(
+            return con_aceptaciones_vigentes(Usuario.objects.create_user(
                 username=nombre, password="ClaveDePrueba_2026!", nombre_completo=nombre,
-                fecha_nacimiento=timezone.localdate() - timedelta(days=7000))
+                fecha_nacimiento=timezone.localdate() - timedelta(days=7000)))
 
         # Base ficticia: comunidad con huerto, planta, material marcado, historial y maestro.
         responsable = cuenta("responsable_j2")

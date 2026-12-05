@@ -15,6 +15,7 @@ from comunidades.models import Miembro, PlantaHuerto
 from comunidades.servicios import (crear_comunidad, unirse_comunidad, configurar_huerto,
     elegir_planta, cambiar_metodo_siembra, retirar_planta)
 from cuentas.models import Usuario
+from cuentas.pruebas import con_aceptaciones_vigentes
 from . import servicios
 from .forms import RegistroActividadForm
 from .models import Actividad
@@ -65,8 +66,9 @@ class ActividadesIntegradasTests(TestCase):
     def setUpTestData(cls):
         call_command("cargar_catalogo", stdout=StringIO())
         def cuenta(nombre):
-            return Usuario.objects.create_user(username=nombre, password="ClaveDePrueba_2026!",
-                nombre_completo=nombre, fecha_nacimiento=timezone.localdate() - timedelta(days=7000))
+            return con_aceptaciones_vigentes(Usuario.objects.create_user(
+                username=nombre, password="ClaveDePrueba_2026!",
+                nombre_completo=nombre, fecha_nacimiento=timezone.localdate() - timedelta(days=7000)))
         cls.responsable = cuenta("responsable_prueba")
         cls.participante = cuenta("participante_prueba")
         cls.ajeno = cuenta("ajeno_prueba")

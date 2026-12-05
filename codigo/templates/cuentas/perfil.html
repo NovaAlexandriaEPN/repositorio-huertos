@@ -41,17 +41,19 @@
   </div>
 </form>
 
-<section class="constancia" aria-labelledby="titulo-consentimiento">
-  <h2 id="titulo-consentimiento">Consentimiento de datos</h2>
-  {% if user.consentimiento_fecha %}
-    <p>Aceptaste la versión {{ user.consentimiento_version }} el
-      {{ user.consentimiento_fecha|date:"d/m/Y H:i" }} (hora de Guayaquil).</p>
-  {% else %}
-    <p>No consta una aceptación registrada para esta cuenta.</p>
-  {% endif %}
-  <details class="consulta-aviso">
-    <summary>Consultar el aviso de datos actual</summary>
-    {% include "componentes/aviso_datos.html" %}
-  </details>
+<section class="constancia" aria-labelledby="titulo-condiciones">
+  <h2 id="titulo-condiciones">Condiciones aceptadas</h2>
+  <p class="ayuda">Versiones que aceptaste y textos vigentes que puedes leer en cualquier momento. Las fechas están en hora de Guayaquil.</p>
+  {% for item in aceptaciones %}
+    <div class="constancia-texto">
+      <h3>{{ item.texto.titulo }}</h3>
+      {% if item.fecha %}
+        <p>Aceptaste la versión {{ item.version_aceptada }} el {{ item.fecha|date:"d/m/Y H:i" }}.</p>
+      {% else %}
+        <p>No consta una aceptación registrada para esta cuenta.</p>
+      {% endif %}
+      {% include "componentes/texto_legal.html" with texto=item.texto %}
+    </div>
+  {% endfor %}
 </section>
 {% endblock %}

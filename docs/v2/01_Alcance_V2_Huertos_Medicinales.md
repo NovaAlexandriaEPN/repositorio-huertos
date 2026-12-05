@@ -259,6 +259,7 @@ Seis insignias personales. Se calculan desde las actividades activas que registr
 
   Cada fuente enlaza a su ficha o guía.
 - Los eventos lunares se amplían hasta el 31 de marzo de 2027, para que el calendario tenga datos durante la evaluación.
+- El calendario se navega por mes y año. Su período se deduce de los eventos cargados (de septiembre de 2026 a marzo de 2027), sin años fijos en el código: añadir eventos amplía el período. Fuera de él se indica el período disponible y no se muestran fases cercanas, como en V1.
 
 ## 10 Lo que se conserva de V1
 
@@ -337,7 +338,7 @@ Las historias de usuario y sus criterios de aceptación se redactan en el docume
 
 | ID | Historia | Sección del alcance |
 | --- | --- | --- |
-| HU-001 a HU-012 | Las de V1. Se actualizan HU-001 (aceptaciones), HU-004 (provincias, ubicación, plantas activas y vuelta a pendiente) y HU-005 (plantas activas y retiradas). | 1, 3, 5 y 10 |
+| HU-001 a HU-012 | Las de V1. Se actualizan HU-001 (aceptaciones), HU-004 (provincias, ubicación, plantas activas y vuelta a pendiente) y HU-005 (plantas activas y retiradas) y HU-007 (calendario por mes y año hasta marzo de 2027). | 1, 3, 5, 9 y 10 |
 | HU-013 | Cuenta de supervisor MSP | 1 |
 | HU-014 | Panel y ficha de solo lectura de los huertos | 2 |
 | HU-015 | Validación y rechazo de huertos | 2 |

@@ -20,6 +20,7 @@ from comunidades.ubicacion import (
     LONGITUD_MINIMA,
     validar_coordenadas,
 )
+from cuentas.pruebas import con_aceptaciones_vigentes
 
 
 class ValidarCoordenadasTests(SimpleTestCase):
@@ -136,6 +137,8 @@ class ConfigurarUbicacionHuertoTests(TestCase):
             fecha_nacimiento=date(1990, 3, 15),
             es_msp=True,
         )
+        con_aceptaciones_vigentes(cls.responsable)
+        con_aceptaciones_vigentes(cls.msp)
         cls.comunidad = crear_comunidad(
             actor=cls.responsable,
             nombre='Comunidad Andina',
