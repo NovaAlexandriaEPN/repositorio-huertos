@@ -1,4 +1,4 @@
-"""Pruebas de los modelos del foro (M1-01): reglas que garantiza la base de datos."""
+"""Pruebas del foro (M1): modelos, temas, respuestas, imágenes y reglas de lo oculto."""
 
 import shutil
 import tempfile
@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from io import BytesIO
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
@@ -13,6 +14,7 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from PIL import Image
 
 from catalogo.models import Planta
@@ -20,7 +22,7 @@ from cuentas.models import Usuario
 from cuentas.pruebas import con_aceptaciones_vigentes
 
 from . import servicios
-from .models import Reporte, Respuesta, Tema
+from .models import Moderacion, Reporte, Respuesta, Tema
 
 
 def crear_usuario(username):
@@ -62,17 +64,115 @@ class ModelosForoTests(TestCase):
         Tema.objects.create(autor=self.autora, titulo="Foto", texto="Texto suficiente",
                             imagen="foro/2026/12/a.jpg", descripcion_imagen="Hojas de menta")
 
-    def test_moderacion_guarda_motivo_autor_y_fecha_juntos(self):
+    def test_ocultar_guarda_motivo_autor_y_fecha_juntos(self):
         ahora = timezone.now()
         self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(oculto=True))
         self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(
-            oculto=True, motivo_moderacion="Dosis peligrosa", moderado_por=self.msp))
+            oculto=True, motivo_ocultamiento="Dosis peligrosa", ocultado_por=self.msp))
         Tema.objects.filter(pk=self.tema.pk).update(
-            oculto=True, motivo_moderacion="Dosis peligrosa", moderado_por=self.msp, moderado_en=ahora)
-        # Restaurar deja el motivo de la restauración, con su autor y fecha.
-        Tema.objects.filter(pk=self.tema.pk).update(oculto=False, motivo_moderacion="Se corrigió la dosis")
+            oculto=True, motivo_ocultamiento="Dosis peligrosa", ocultado_por=self.msp, ocultado_en=ahora)
+
+    def test_restaurar_conserva_el_ocultamiento_y_guarda_el_suyo(self):
+        ocultado = timezone.now() - timedelta(hours=1)
+        Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=True, motivo_ocultamiento="Dosis peligrosa", ocultado_por=self.msp, ocultado_en=ocultado)
+        otra_msp = crear_usuario("otra_msp_modelo")
+        # La restauración exige su propio motivo, autor y fecha.
+        self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=False, motivo_restauracion="Se corrigió la dosis"))
+        Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=False, motivo_restauracion="Se corrigió la dosis", restaurado_por=otra_msp,
+            restaurado_en=timezone.now())
+        self.tema.refresh_from_db()
+        self.assertEqual((self.tema.motivo_ocultamiento, self.tema.ocultado_por, self.tema.ocultado_en),
+                         ("Dosis peligrosa", self.msp, ocultado))
+        self.assertEqual((self.tema.motivo_restauracion, self.tema.restaurado_por), ("Se corrigió la dosis", otra_msp))
+
+    def test_solo_se_restaura_lo_ocultado(self):
+        self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(
+            motivo_restauracion="Sin ocultar antes", restaurado_por=self.msp, restaurado_en=timezone.now()))
+
+    def test_volver_a_ocultar_tras_restaurar(self):
+        antes = timezone.now() - timedelta(hours=2)
+        Tema.objects.filter(pk=self.tema.pk).update(
+            motivo_ocultamiento="Primero", ocultado_por=self.msp, ocultado_en=antes,
+            motivo_restauracion="Corregido", restaurado_por=self.msp, restaurado_en=antes + timedelta(hours=1))
+        # Una restauración posterior al ocultamiento no puede dejar el tema oculto.
+        self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(oculto=True))
+        otra_msp = crear_usuario("msp_segundo_ocultamiento")
+        Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=True, motivo_ocultamiento="Otra vez", ocultado_por=otra_msp, ocultado_en=timezone.now())
+        self.tema.refresh_from_db()
+        self.assertEqual((self.tema.motivo_ocultamiento, self.tema.ocultado_por), ("Otra vez", otra_msp))
+
+    def test_no_se_restaura_antes_de_ocultar(self):
+        ahora = timezone.now()
+        Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=True, motivo_ocultamiento="Dosis", ocultado_por=self.msp, ocultado_en=ahora)
+        self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=False, motivo_restauracion="Corregido", restaurado_por=self.msp,
+            restaurado_en=ahora - timedelta(days=1)))
+
+    def test_ocultar_y_restaurar_registran_cada_ciclo(self):
+        otra_msp = crear_usuario("msp_historial")
+        self.tema.ocultar(self.msp, "Primero")
+        self.tema.restaurar(self.msp, "R1")
+        self.tema.ocultar(otra_msp, "Segundo")
+        self.tema.restaurar(otra_msp, "R2")
+        historial = [(m.accion, m.motivo, m.autor) for m in self.tema.moderaciones.all()]
+        self.assertEqual(historial, [("ocultar", "Primero", self.msp), ("restaurar", "R1", self.msp),
+                                     ("ocultar", "Segundo", otra_msp), ("restaurar", "R2", otra_msp)])
         self.tema.refresh_from_db()
         self.assertFalse(self.tema.oculto)
+
+    def test_estado_y_historial_coinciden(self):
+        respuesta = Respuesta.objects.create(tema=self.tema, autor=self.otra, texto="Ok")
+        respuesta.ocultar(self.msp, "  Datos personales  ")
+        respuesta.refresh_from_db()
+        fila = respuesta.moderaciones.get()
+        self.assertEqual((respuesta.motivo_ocultamiento, respuesta.ocultado_por, respuesta.ocultado_en),
+                         (fila.motivo, fila.autor, fila.fecha))
+        self.assertEqual(fila.motivo, "Datos personales")
+
+    def test_volver_a_ocultar_actualiza_autor_y_motivo(self):
+        otra_msp = crear_usuario("msp_reocultar")
+        self.tema.ocultar(self.msp, "Primero")
+        self.tema.restaurar(self.msp, "Corregido")
+        self.tema.ocultar(otra_msp, "Otra vez")
+        self.tema.refresh_from_db()
+        self.assertEqual((self.tema.oculto, self.tema.motivo_ocultamiento, self.tema.ocultado_por),
+                         (True, "Otra vez", otra_msp))
+        self.assertEqual((self.tema.motivo_restauracion, self.tema.restaurado_por), ("Corregido", self.msp))
+
+    def test_moderacion_que_no_procede(self):
+        casos = [
+            ("motivo vacío", lambda: self.tema.ocultar(self.msp, "   ")),
+            ("restaurar lo visible", lambda: self.tema.restaurar(self.msp, "Sin ocultar")),
+        ]
+        for nombre, accion in casos:
+            with self.subTest(nombre), self.assertRaises(ValidationError):
+                accion()
+        self.tema.ocultar(self.msp, "Dosis")
+        with self.assertRaises(ValidationError):
+            self.tema.ocultar(self.msp, "Otra vez")
+        with self.assertRaises(ValidationError):
+            self.tema.restaurar(self.msp, "")
+        self.assertEqual(self.tema.moderaciones.count(), 1)
+
+    def test_historial_exige_objetivo_accion_y_motivo(self):
+        respuesta = Respuesta.objects.create(tema=self.tema, autor=self.otra, texto="Ok")
+        self.assert_rechaza(lambda: Moderacion.objects.create(accion="ocultar", motivo="Sin objetivo", autor=self.msp))
+        self.assert_rechaza(lambda: Moderacion.objects.create(
+            tema=self.tema, respuesta=respuesta, accion="ocultar", motivo="Dos objetivos", autor=self.msp))
+        self.assert_rechaza(lambda: Moderacion.objects.create(
+            tema=self.tema, accion="borrar", motivo="Acción inválida", autor=self.msp))
+        self.assert_rechaza(lambda: Moderacion.objects.create(
+            tema=self.tema, accion="ocultar", motivo="", autor=self.msp))
+        moderacion = Moderacion.objects.create(respuesta=respuesta, accion="ocultar", motivo="Spam", autor=self.msp)
+        self.assertEqual(moderacion.publicacion, respuesta)
+        self.assertTrue(str(moderacion).startswith("Ocultar"))
+        with self.assertRaises(ProtectedError):
+            respuesta.delete()
 
     def test_autor_protegido(self):
         with self.assertRaises(ProtectedError):
@@ -97,7 +197,7 @@ class ModelosForoTests(TestCase):
         automatica = Respuesta.objects.create(tema=self.tema, automatica=True)
         Reporte.objects.create(cuenta=self.otra, respuesta=automatica, motivo="falsa_peligrosa")
         Respuesta.objects.filter(pk=automatica.pk).update(
-            oculto=True, motivo_moderacion="Ficha en revisión", moderado_por=self.msp, moderado_en=timezone.now())
+            oculto=True, motivo_ocultamiento="Ficha en revisión", ocultado_por=self.msp, ocultado_en=timezone.now())
         automatica.refresh_from_db()
         self.assertTrue(automatica.oculto)
 
@@ -168,8 +268,7 @@ class TemasYRespuestasTests(TestCase):
         return Tema.objects.create(autor=autor or self.autora, titulo=titulo, texto="Texto suficiente", **extra)
 
     def ocultar(self, publicacion, motivo="Contiene una dosis"):
-        type(publicacion).objects.filter(pk=publicacion.pk).update(
-            oculto=True, motivo_moderacion=motivo, moderado_por=self.msp, moderado_en=timezone.now())
+        publicacion.ocultar(self.msp, motivo)
 
     # --- Acceso -------------------------------------------------------------
 
@@ -363,23 +462,146 @@ class TemasYRespuestasTests(TestCase):
         self.assertEqual(consultas_lista(), pocas_lista)
         self.assertEqual(consultas_tema(tema), pocas_tema)
 
-    def test_msp_ve_contenido_y_motivo_de_lo_oculto(self):
-        # es_msp llega con B1; se simula en la cuenta para comprobar la regla del servicio.
-        tema = self.crear_tema(titulo="Dosis de ruda")
-        self.ocultar(tema)
-        self.msp.es_msp = True
-        vista = servicios.obtener_tema(self.msp, tema.pk)["tema"]
-        self.assertTrue(vista["oculta"] and vista["ver_contenido"] and vista["ver_motivo"])
-        self.assertEqual(vista["motivo"], "Contiene una dosis")
-        lectora = servicios.obtener_tema(self.lectora, tema.pk)["tema"]
-        self.assertFalse(lectora["ver_contenido"] or lectora["ver_motivo"])
+    # --- Perfiles y rutas (arquitectura: «Permisos por perfil») -------------
 
-    def test_etiqueta_msp_en_publicaciones_del_msp(self):
-        del_msp = self.crear_tema(autor=self.msp)
-        de_participante = self.crear_tema()
-        self.msp.es_msp = True  # se simula hasta que B1 cree el campo
-        self.assertTrue(servicios._vista_publicacion(del_msp, self.lectora)["es_msp_autor"])
-        self.assertFalse(servicios._vista_publicacion(de_participante, self.lectora)["es_msp_autor"])
+    def hacer_msp(self):
+        Usuario.objects.filter(pk=self.msp.pk).update(es_msp=True)
+        self.msp.refresh_from_db()
+        return self.msp
+
+    def rutas(self, tema):
+        return [("get", reverse("foro:lista")), ("get", reverse("foro:nuevo_tema")),
+                ("get", reverse("foro:tema", args=[tema.pk])),
+                ("post", reverse("foro:responder", args=[tema.pk]))]
+
+    def test_todas_las_rutas_requieren_sesion(self):
+        tema = self.crear_tema()
+        self.client.logout()
+        for metodo, url in self.rutas(tema):
+            with self.subTest(url):
+                respuesta = getattr(self.client, metodo)(url, {"texto": "Hola"} if metodo == "post" else None)
+                self.assertEqual(respuesta.status_code, 302)
+                self.assertIn(reverse("cuentas:login"), respuesta["Location"])
+        self.assertFalse(Respuesta.objects.exists())
+
+    def test_sin_reglas_aceptadas_va_a_la_pantalla_de_aceptacion(self):
+        tema = self.crear_tema()
+        sin_aceptar = Usuario.objects.create_user(
+            username="sin_reglas", nombre_completo="Sin reglas", fecha_nacimiento=date(2000, 1, 1))
+        self.client.force_login(sin_aceptar)
+        for metodo, url in self.rutas(tema):
+            with self.subTest(url):
+                respuesta = getattr(self.client, metodo)(url, {"texto": "Hola"} if metodo == "post" else None)
+                self.assertEqual(respuesta.status_code, 302)
+                self.assertTrue(respuesta["Location"].startswith(reverse("cuentas:aceptar_condiciones")))
+        self.assertFalse(Respuesta.objects.exists())
+
+    def test_el_msp_usa_el_foro(self):
+        self.client.force_login(self.hacer_msp())
+        tema = self.crear_tema()
+        for _metodo, url in self.rutas(tema)[:3]:
+            with self.subTest(url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(reverse("foro:responder", args=[tema.pk]), {"texto": "Respuesta del MSP"})
+        self.assertEqual(Respuesta.objects.get().autor, self.msp)
+
+    def test_etiqueta_msp_en_la_lista_y_en_el_tema(self):
+        msp = self.hacer_msp()
+        del_msp = self.crear_tema("Aviso del MSP", autor=msp)
+        self.crear_tema("Tema de una comunidad")
+        lista = self.client.get(reverse("foro:lista")).content.decode()
+        self.assertEqual(lista.count('<span class="etiqueta">MSP</span>'), 1)
+        detalle = self.client.get(reverse("foro:tema", args=[del_msp.pk]))
+        self.assertContains(detalle, '<span class="etiqueta">MSP</span>', count=1)
+
+    def test_etiqueta_msp_aunque_la_cuenta_se_desactive(self):
+        msp = self.hacer_msp()
+        tema = self.crear_tema("Aviso oficial", autor=msp)
+        Usuario.objects.filter(pk=msp.pk).update(is_active=False)
+        self.assertContains(self.client.get(reverse("foro:lista")), '<span class="etiqueta">MSP</span>', count=1)
+        self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), '<span class="etiqueta">MSP</span>')
+
+    def test_mismo_numero_de_respuestas_para_el_msp_en_un_tema_oculto(self):
+        tema = self.crear_tema()
+        Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Primera")
+        Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Segunda")
+        self.ocultar(tema)
+        self.client.force_login(self.hacer_msp())
+        self.assertContains(self.client.get(reverse("foro:lista")), "2 respuestas")
+        self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), "Respuestas (2)")
+
+    def test_el_msp_ve_lo_oculto_con_su_motivo(self):
+        tema = self.crear_tema(titulo="Dosis de ruda")
+        respuesta_oculta = Respuesta.objects.create(tema=self.crear_tema("Otro"), autor=self.autora, texto="Mi número")
+        self.ocultar(tema)
+        self.ocultar(respuesta_oculta, motivo="Datos personales")
+        self.client.force_login(self.hacer_msp())
+        detalle = self.client.get(reverse("foro:tema", args=[tema.pk]))
+        self.assertContains(detalle, "Dosis de ruda")
+        self.assertContains(detalle, "Contiene una dosis")
+        self.assertContains(detalle, "Publicación ocultada por moderación del MSP")
+        otro = self.client.get(reverse("foro:tema", args=[respuesta_oculta.tema_id]))
+        self.assertContains(otro, "Mi número")
+        self.assertContains(otro, "Datos personales")
+        lista = self.client.get(reverse("foro:lista"))
+        self.assertContains(lista, "Dosis de ruda")
+
+    # --- Reglas de lo oculto (alcance §4) -----------------------------------
+
+    def test_quien_respondio_no_ve_el_motivo_del_tema_ajeno(self):
+        tema = self.crear_tema()
+        Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Mi respuesta")
+        self.ocultar(tema, motivo="Motivo del tema")
+        respuesta = self.client.get(reverse("foro:tema", args=[tema.pk]))
+        self.assertNotContains(respuesta, "Motivo del tema")
+        self.assertNotContains(respuesta, "Mi respuesta")
+
+    def test_el_autor_de_una_respuesta_oculta_ve_su_motivo(self):
+        tema = self.crear_tema()
+        propia = Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Compra aquí")
+        self.ocultar(propia, motivo="Publicidad")
+        respuesta = self.client.get(reverse("foro:tema", args=[tema.pk]))
+        self.assertContains(respuesta, "Publicidad")
+        self.assertNotContains(respuesta, "Compra aquí")
+
+    def test_lista_muestra_la_fecha_del_ocultamiento(self):
+        tema = self.crear_tema()
+        self.ocultar(tema)
+        tema.refresh_from_db()
+        respuesta = self.client.get(reverse("foro:lista"))
+        fecha = date_format(timezone.localtime(tema.ocultado_en), "j M Y, H:i")
+        self.assertContains(respuesta, f"moderación del MSP el {fecha}")
+
+    def test_mismo_numero_de_respuestas_en_lista_y_tema(self):
+        tema = self.crear_tema()
+        Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Visible")
+        oculta = Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Oculta")
+        self.ocultar(oculta)
+        self.assertEqual(servicios.listar_temas(1)[0].num_respuestas, 1)
+        self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), "Respuestas (1)")
+
+    # --- Formularios ---------------------------------------------------------
+
+    def test_error_junto_al_campo(self):
+        respuesta = self.client.post(reverse("foro:nuevo_tema"), {"titulo": "Ruda", "texto": "Texto suficiente"})
+        self.assertContains(respuesta, '<p class="error-campo">Escribe al menos 5 caracteres (ahora tiene 4).</p>')
+        tema = self.crear_tema()
+        respuesta = self.client.post(reverse("foro:responder", args=[tema.pk]), {"texto": "x"})
+        self.assertContains(respuesta, '<p class="error-campo">', status_code=400)
+
+    def test_saltos_de_linea_cuentan_como_un_caracter(self):
+        texto = "\r\n".join(["x" * 99] * 30)  # 2970 visibles + 29 saltos = 2999
+        self.client.post(reverse("foro:nuevo_tema"), {"titulo": "Texto largo", "texto": texto})
+        tema = Tema.objects.get()
+        self.assertEqual(len(tema.texto), 2999)
+        self.assertNotIn("\r", tema.texto)
+        respuesta = self.client.post(reverse("foro:responder", args=[tema.pk]), {"texto": "y" * 3000})
+        self.assertEqual(respuesta.status_code, 302)
+
+    def test_responder_con_errores_conserva_lo_escrito(self):
+        tema = self.crear_tema()
+        respuesta = self.client.post(reverse("foro:responder", args=[tema.pk]), {"texto": "x" * 3001})
+        self.assertContains(respuesta, "x" * 3001, status_code=400)
 
 
 def _archivo_imagen(nombre="foto.jpg", formato="JPEG", tamano=(2400, 1200), tipo="image/jpeg"):
@@ -469,11 +691,21 @@ class ImagenesForoTests(TestCase):
         self.assertTrue(respuesta.imagen.name.startswith("foro/"))
         self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), 'alt="Maceta regada"')
 
+    def test_respuesta_con_imagen_no_valida_o_sin_descripcion(self):
+        tema = Tema.objects.create(autor=self.autora, titulo="Riego", texto="Texto suficiente")
+        url = reverse("foro:responder", args=[tema.pk])
+        falsa = SimpleUploadedFile("foto.jpg", b"no soy una imagen", content_type="image/jpeg")
+        respuesta = self.client.post(url, {"texto": "Así quedó", "imagen": falsa, "descripcion_imagen": "Maceta"})
+        self.assertContains(respuesta, "no es una imagen válida", status_code=400)
+        respuesta = self.client.post(url, {"texto": "Así quedó", "imagen": _archivo_imagen()})
+        self.assertContains(respuesta, "Describe la imagen", status_code=400)
+        self.assertFalse(Respuesta.objects.exists())
+
     def test_imagen_de_lo_oculto_no_se_muestra(self):
         self.publicar(imagen=_archivo_imagen(), descripcion_imagen="Foto con datos")
         tema = Tema.objects.get()
         Tema.objects.filter(pk=tema.pk).update(
-            oculto=True, motivo_moderacion="Datos personales", moderado_por=self.msp, moderado_en=timezone.now())
+            oculto=True, motivo_ocultamiento="Datos personales", ocultado_por=self.msp, ocultado_en=timezone.now())
         detalle = self.client.get(reverse("foro:tema", args=[tema.pk]))
         self.assertNotContains(detalle, tema.imagen.url)
         self.assertNotContains(detalle, "Foto con datos")

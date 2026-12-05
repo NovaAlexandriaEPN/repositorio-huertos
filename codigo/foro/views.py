@@ -4,6 +4,8 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from cuentas.permisos import es_msp
+
 from . import servicios
 from .forms import RespuestaForm, TemaForm
 
@@ -13,7 +15,7 @@ from .forms import RespuestaForm, TemaForm
 def lista(request):
     """Lista de temas, 20 por página, por última actividad visible."""
     page_obj = servicios.listar_temas(request.GET.get("page"))
-    return render(request, "foro/lista.html", {"page_obj": page_obj})
+    return render(request, "foro/lista.html", {"page_obj": page_obj, "usuario_es_msp": es_msp(request.user)})
 
 
 @never_cache

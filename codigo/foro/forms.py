@@ -23,6 +23,18 @@ LONGITUD = {
 }
 
 
+class TextoField(forms.CharField):
+    """Texto de varias líneas que cuenta cada salto como un carácter.
+
+    El navegador envía los saltos de línea como \\r\\n; sin normalizarlos, un texto de
+    3000 caracteres visibles se rechazaría por «tener» más (RC-03).
+    """
+
+    def to_python(self, value):
+        valor = super().to_python(value)
+        return valor.replace("\r\n", "\n").replace("\r", "\n")
+
+
 class ImagenOpcionalMixin(forms.Form):
     """Una imagen opcional por publicación, con su descripción obligatoria (M1-04).
 
@@ -61,7 +73,7 @@ class TemaForm(ImagenOpcionalMixin, forms.Form):
     titulo = forms.CharField(
         label="Título", min_length=TITULO_MIN, max_length=TITULO_MAX, error_messages=LONGITUD,
         help_text=f"De {TITULO_MIN} a {TITULO_MAX} caracteres.")
-    texto = forms.CharField(
+    texto = TextoField(
         label="Texto", min_length=TEXTO_TEMA_MIN, max_length=TEXTO_MAX, error_messages=LONGITUD,
         widget=forms.Textarea(attrs={"rows": 8}),
         help_text=f"De {TEXTO_TEMA_MIN} a {TEXTO_MAX} caracteres. Sin formato: los saltos de línea se conservan.")
@@ -75,7 +87,7 @@ class TemaForm(ImagenOpcionalMixin, forms.Form):
 class RespuestaForm(ImagenOpcionalMixin, forms.Form):
     field_order = ["texto", "imagen", "descripcion_imagen"]
 
-    texto = forms.CharField(
+    texto = TextoField(
         label="Tu respuesta", min_length=TEXTO_RESPUESTA_MIN, max_length=TEXTO_MAX, error_messages=LONGITUD,
         widget=forms.Textarea(attrs={"rows": 5}),
         help_text=f"De {TEXTO_RESPUESTA_MIN} a {TEXTO_MAX} caracteres. Sin formato: los saltos de línea se conservan.")
