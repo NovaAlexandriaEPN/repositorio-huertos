@@ -1,7 +1,7 @@
 """Pruebas automáticas para el procesamiento compartido de imágenes y media."""
 
-from io import BytesIO
 import re
+from io import BytesIO
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
