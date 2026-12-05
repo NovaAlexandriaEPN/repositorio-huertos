@@ -15,6 +15,7 @@
   <div class="campo">
     <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
     {{ campo }}
+    {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
     <div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>
   </div>
   {% endfor %}

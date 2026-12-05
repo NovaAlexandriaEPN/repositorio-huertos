@@ -7,12 +7,9 @@ from django.db.models import Count, Max, Q
 from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404
 
+from cuentas.permisos import es_msp
+
 from .models import TEMAS_POR_PAGINA, Respuesta, Tema
-
-
-def _es_msp(usuario):
-    # es_msp llega con B1 (Bryan); mientras tanto ninguna cuenta es MSP.
-    return bool(getattr(usuario, "es_msp", False))
 
 
 def listar_temas(pagina):
@@ -31,25 +28,30 @@ def listar_temas(pagina):
         .annotate(ultima_actividad=Greatest("fecha", Coalesce("ultima_respuesta", "fecha")))
         .order_by("-ultima_actividad", "-pk")
     )
-    return Paginator(temas, TEMAS_POR_PAGINA).get_page(pagina)
+    pagina = Paginator(temas, TEMAS_POR_PAGINA).get_page(pagina)
+    for tema in pagina:
+        # Mismo criterio que en el tema: es_msp de cuentas.permisos (B1).
+        tema.autor_es_msp = es_msp(tema.autor)
+    return pagina
 
 
 def _vista_publicacion(publicacion, usuario, oculta_por=None):
     """Qué puede ver el usuario de una publicación: contenido, aviso de moderación o motivo.
 
-    oculta_por es la publicación cuyo ocultamiento se aplica (la propia o el tema).
+    oculta_por es la publicación cuyo ocultamiento se aplica (la propia o su tema). El motivo
+    solo lo ven el autor de esa publicación oculta y el MSP (alcance §4).
     """
     oculta_por = oculta_por or (publicacion if publicacion.oculto else None)
-    es_autor = publicacion.autor_id is not None and publicacion.autor_id == usuario.pk
-    msp = _es_msp(usuario)
+    msp = es_msp(usuario)
+    autor_de_lo_oculto = oculta_por is not None and oculta_por.autor_id == usuario.pk
     return {
         "publicacion": publicacion,
         "oculta": oculta_por is not None,
         "ver_contenido": oculta_por is None or msp,
-        "ver_motivo": oculta_por is not None and (es_autor or msp),
-        "motivo": oculta_por.motivo_moderacion if oculta_por else "",
-        "fecha_ocultamiento": oculta_por.moderado_en if oculta_por else None,
-        "es_msp_autor": bool(publicacion.autor and _es_msp(publicacion.autor)),
+        "ver_motivo": oculta_por is not None and (autor_de_lo_oculto or msp),
+        "motivo": oculta_por.motivo_ocultamiento if oculta_por else "",
+        "fecha_ocultamiento": oculta_por.ocultado_en if oculta_por else None,
+        "es_msp_autor": es_msp(publicacion.autor),
     }
 
 
@@ -61,11 +63,12 @@ def obtener_tema(usuario, tema_id):
     tema = get_object_or_404(Tema.objects.select_related("autor", "planta"), pk=tema_id)
     respuestas = tema.respuestas.select_related("autor")
     tema_oculto = tema if tema.oculto else None
+    vistas = [_vista_publicacion(r, usuario, oculta_por=r if r.oculto else tema_oculto) for r in respuestas]
     return {
         "tema": _vista_publicacion(tema, usuario),
-        "respuestas": [
-            _vista_publicacion(r, usuario, oculta_por=r if r.oculto else tema_oculto) for r in respuestas
-        ],
+        "respuestas": vistas,
+        # Mismo criterio que la lista: solo cuentan las respuestas visibles.
+        "num_respuestas_visibles": sum(not v["oculta"] for v in vistas),
         "puede_responder": not tema.oculto,
     }
 

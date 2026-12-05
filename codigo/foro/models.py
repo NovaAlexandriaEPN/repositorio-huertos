@@ -2,7 +2,9 @@
 
 Los campos de moderación ya están aquí para que la respuesta automática (Juan)
 y la moderación (Bryan) no necesiten migraciones propias. Nada se borra: las
-referencias a cuentas usan PROTECT para no perder la historia.
+referencias a cuentas usan PROTECT para no perder la historia. El último
+ocultamiento y la última restauración se guardan por separado; si un contenido
+se oculta varias veces, los reportes atendidos conservan el resto de la historia.
 """
 
 from django.conf import settings
@@ -16,9 +18,11 @@ TEXTO_TEMA_MIN, TEXTO_RESPUESTA_MIN, TEXTO_MAX = 10, 2, 3000
 DESCRIPCION_IMAGEN_MIN, DESCRIPCION_IMAGEN_MAX = 5, 150
 TEMAS_POR_PAGINA = 20
 
-# Motivo, autor y fecha de la última acción de moderación van juntos o vacíos.
-_SIN_MODERACION = Q(motivo_moderacion="", moderado_por__isnull=True, moderado_en__isnull=True)
-_CON_MODERACION = ~Q(motivo_moderacion="") & Q(moderado_por__isnull=False, moderado_en__isnull=False)
+# Ocultar y restaurar guardan cada uno su motivo, autor y fecha (alcance §4, RC-10).
+_SIN_OCULTAMIENTO = Q(motivo_ocultamiento="", ocultado_por__isnull=True, ocultado_en__isnull=True)
+_CON_OCULTAMIENTO = ~Q(motivo_ocultamiento="") & Q(ocultado_por__isnull=False, ocultado_en__isnull=False)
+_SIN_RESTAURACION = Q(motivo_restauracion="", restaurado_por__isnull=True, restaurado_en__isnull=True)
+_CON_RESTAURACION = ~Q(motivo_restauracion="") & Q(restaurado_por__isnull=False, restaurado_en__isnull=False)
 _IMAGEN_COHERENTE = Q(imagen="", descripcion_imagen="") | (~Q(imagen="") & ~Q(descripcion_imagen=""))
 
 
@@ -33,19 +37,31 @@ class Publicacion(models.Model):
     # procesar_imagen ya entrega el nombre final foro/AAAA/MM/<uuid4>.<ext>.
     imagen = models.ImageField(upload_to="", max_length=200, blank=True)
     descripcion_imagen = models.CharField("descripción de la imagen", max_length=DESCRIPCION_IMAGEN_MAX, blank=True)
-    # Ocultar y restaurar guardan aquí su motivo, autor y fecha (moderación de Bryan).
+    # Último ocultamiento y última restauración, cada uno con motivo, autor y fecha (B4 los escribe).
     oculto = models.BooleanField(default=False, editable=False)
-    motivo_moderacion = models.TextField("motivo de la moderación", blank=True, editable=False)
-    moderado_por = models.ForeignKey(
+    motivo_ocultamiento = models.TextField("motivo del ocultamiento", blank=True, editable=False)
+    ocultado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+",
         null=True, blank=True, editable=False)
-    moderado_en = models.DateTimeField(null=True, blank=True, editable=False)
+    ocultado_en = models.DateTimeField(null=True, blank=True, editable=False)
+    motivo_restauracion = models.TextField("motivo de la restauración", blank=True, editable=False)
+    restaurado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+",
+        null=True, blank=True, editable=False)
+    restaurado_en = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         abstract = True
         constraints = [
-            models.CheckConstraint(name="%(class)s_moderacion_completa", condition=_SIN_MODERACION | _CON_MODERACION),
-            models.CheckConstraint(name="%(class)s_oculto_con_motivo", condition=Q(oculto=False) | _CON_MODERACION),
+            models.CheckConstraint(name="%(class)s_ocultamiento_completo",
+                                   condition=_SIN_OCULTAMIENTO | _CON_OCULTAMIENTO),
+            models.CheckConstraint(name="%(class)s_restauracion_completa",
+                                   condition=_SIN_RESTAURACION | _CON_RESTAURACION),
+            models.CheckConstraint(name="%(class)s_oculto_con_motivo", condition=Q(oculto=False) | _CON_OCULTAMIENTO),
+            # Solo se restaura lo que se ocultó, y lo restaurado vuelve a estar visible.
+            models.CheckConstraint(name="%(class)s_restauracion_tras_ocultamiento",
+                                   condition=_SIN_RESTAURACION | (_CON_OCULTAMIENTO & Q(oculto=False))
+                                   | (_CON_OCULTAMIENTO & Q(oculto=True, restaurado_en__lt=models.F("ocultado_en")))),
             models.CheckConstraint(name="%(class)s_descripcion_con_imagen", condition=_IMAGEN_COHERENTE),
         ]
 
