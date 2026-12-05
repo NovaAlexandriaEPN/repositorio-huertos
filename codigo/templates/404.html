@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% comment %}
+Página no encontrada. Django la usa sola cuando DEBUG está desactivado.
+Sirve igual para una dirección mal escrita que para un objeto de otra comunidad,
+para no revelar si existe. No muestra la ruta pedida ni detalles técnicos.
+{% endcomment %}
+
+{% block titulo %}Página no encontrada · Huertos{% endblock %}
+
+{% block contenido %}
+<section class="pagina-error" aria-labelledby="titulo-error">
+  <svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>
+  <p class="pagina-error-codigo">Error 404</p>
+  <h1 id="titulo-error">No encontramos esta página</h1>
+  <p>Puede que la dirección esté mal escrita o que la página ya no esté disponible.</p>
+  <div class="acciones">
+    <a class="boton" href="{% url 'inicio' %}">Volver al inicio</a>
+  </div>
+</section>
+{% endblock %}

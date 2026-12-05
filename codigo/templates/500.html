@@ -1,0 +1,29 @@
+{% load static %}{% comment %}
+Error del servidor. Django la usa sola cuando DEBUG está desactivado y la dibuja sin contexto.
+No extiende base.html ni usa el menú, la sesión, {% url %} ni consultas: así se muestra
+aunque falle la base de datos. Solo carga los estilos y los iconos, que son archivos fijos.
+{% endcomment %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Algo salió mal · Huertos</title>
+  <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+</head>
+<body>
+  {% include "componentes/iconos.html" %}
+  <main id="contenido" class="error-servidor">
+    <span class="marca"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>Huertos</span>
+    <section class="pagina-error" aria-labelledby="titulo-error">
+      <p class="pagina-error-codigo">Error 500</p>
+      <h1 id="titulo-error">Algo salió mal</h1>
+      <p>Tuvimos un problema al cargar esta página. Intenta de nuevo en unos minutos.</p>
+      <div class="acciones">
+        <a class="boton" href="/">Volver al inicio</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -639,6 +639,16 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 .estado-empacada { --estado-color: var(--estado-empacada); --estado-fondo: var(--estado-empacada-fondo); }
 .estado-oculto, .estado-descartado, .estado-anulada { --estado-color: var(--estado-oculto); --estado-fondo: var(--estado-oculto-fondo); }
 
+/* --- Páginas de error (D2): 403, 404 y 500 ---------------------------- */
+.pagina-error { max-width: 34rem; margin: 3rem auto; text-align: center; }
+.pagina-error > .icono { width: 56px; height: 56px; stroke-width: 1.2; color: var(--bosque); }
+.pagina-error-codigo { margin: 1rem 0 .4rem; font-size: .8rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--apagado); }
+.pagina-error h1 + p { color: var(--apagado); font-size: 1.05rem; }
+.pagina-error .acciones { justify-content: center; }
+/* 500.html no usa base.html: centra la marca y el mensaje en la pantalla. */
+.error-servidor { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem 1.25rem; }
+.error-servidor .pagina-error { margin: 2rem auto 0; }
+
 /* --- Tableta y celular -------------------------------------------------- */
 
 @media (max-width: 1000px) {
