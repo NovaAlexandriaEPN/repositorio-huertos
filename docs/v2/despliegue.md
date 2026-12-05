@@ -64,6 +64,8 @@ Guardar las variables en `~/.virtualenvs/huertos/bin/postactivate`, que se carga
 export DJANGO_SECRET_KEY='<clave generada>'
 export DJANGO_DEBUG='0'
 export DJANGO_ALLOWED_HOSTS='huertosnova.pythonanywhere.com'
+export DJANGO_CSRF_TRUSTED_ORIGINS='https://huertosnova.pythonanywhere.com'
+export DJANGO_SSL_REDIRECT='0'
 ```
 
 Comprobar sin imprimir la clave:
@@ -95,12 +97,12 @@ En la pestaña **Web**:
 
    | URL | Directory |
    | --- | --- |
-   | `/static/` | `/home/huertosnova/repositorio-huertos/codigo/static` |
+   | `/static/` | `/home/huertosnova/repositorio-huertos/codigo/staticfiles` |
    | `/media/` | `/home/huertosnova/repositorio-huertos/codigo/media` |
 
    Cuando `settings.py` tenga `STATIC_ROOT` (tarea B1), el mapeo `/static/` cambia a `/home/huertosnova/repositorio-huertos/codigo/staticfiles` y cada redespliegue ejecuta `collectstatic` (sección 5).
 5. **Security**: activar **Force HTTPS**.
-6. Pulsar **Reload** y después **Run until 3 months from today**.
+6. Pulsar **Reload** y después **Run until 1 months from today**.
 
 ### 3.5 Archivo WSGI
 
@@ -119,6 +121,9 @@ os.environ['DJANGO_SECRET_KEY'] = '<clave generada>'
 os.environ['DJANGO_DEBUG'] = '0'
 os.environ['DJANGO_ALLOWED_HOSTS'] = 'huertosnova.pythonanywhere.com'
 
+os.environ['DJANGO_CSRF_TRUSTED_ORIGINS'] = 'https://huertosnova.pythonanywhere.com'
+os.environ['DJANGO_SSL_REDIRECT'] = '0'
+
 from django.core.wsgi import get_wsgi_application
 application = get_wsgi_application()
 ```
@@ -135,8 +140,8 @@ Solo los nombres; los valores secretos están únicamente en el servidor.
 | `DJANGO_SECRET_KEY` | Clave propia del servidor | WSGI y `postactivate` (la misma) |
 | `DJANGO_DEBUG` | `0` | WSGI y `postactivate` |
 | `DJANGO_ALLOWED_HOSTS` | `huertosnova.pythonanywhere.com` | WSGI y `postactivate` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://huertosnova.pythonanywhere.com` | Se añade cuando exista en `settings.py` (B1) |
-| `DJANGO_SSL_REDIRECT` | `0` (verificado en B1, sección 9) | Se añade cuando exista en `settings.py` (B1) |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://huertosnova.pythonanywhere.com` |  En `settings.py` (B1) |
+| `DJANGO_SSL_REDIRECT` | `0` (verificado en B1, sección 9) | En `settings.py` (B1) |
 | `DEMO_PASSWORD` | Contraseña de las cuentas ficticias | Solo en la consola, al ejecutar `crear_demo.py` (J9) |
 
 Si se cambia una variable, se cambia en los dos lugares y se pulsa **Reload**.
@@ -153,12 +158,8 @@ git pull --ff-only
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py cargar_catalogo
-```
-
-Desde que exista `STATIC_ROOT` (B1), añadir antes de recargar:
-
-```bash
 python manage.py collectstatic --noinput
+python manage.py check --deploy
 ```
 
 Después pulsar **Reload** en la pestaña **Web** y hacer la prueba de humo (sección 7). Anotar cada redespliegue en el registro de la sección 10.
@@ -240,6 +241,7 @@ Advertencias que se esperan por el dominio compartido `pythonanywhere.com`:
 | Fecha y hora | Hito | Commit | Quién | Respaldo previo | Prueba de humo |
 | --- | --- | --- | --- | --- | --- |
 | 30/11/2026 | V1 en `codigo/` (J2) | 933e807 | Juan | No aplica (base nueva) | Aprobada |
+| 4/12/2026 | H1 de V2 en `codigo/` (JH-01) | 0e65af7 | Juan | No aplica (todavía no existe la base de datos de la V2) | Aprobada |
 
 ## 11. Problemas frecuentes
 
@@ -253,12 +255,12 @@ Lo primero es revisar **Web** → **Log files** → **Error log** (al final del 
 | Página sin estilos | El mapeo `/static/` está mal escrito o, desde B1, faltó `collectstatic`. | Revisar la sección 3.4 o ejecutar `collectstatic`. |
 | `no such table` | Faltó `migrate` en `codigo/` o la base está en otra carpeta. | `cd ~/repositorio-huertos/codigo` y `python manage.py migrate`. |
 | Imágenes del foro no se ven | Falta el mapeo `/media/` o la carpeta `media/`. | Revisar la sección 3.4 y ejecutar `mkdir -p media`. |
-| La aplicación dejó de responder después de tres meses | Venció la vigencia del plan gratuito. | Pulsar **Run until 3 months from today** en la pestaña **Web**. |
+| La aplicación dejó de responder después de tres meses | Venció la vigencia del plan gratuito. | Pulsar **Run until 1 months from today** en la pestaña **Web**. |
 
 ## 12. Límites del plan gratuito
 
 - 512 MB de disco: por eso las imágenes del foro se reducen y se borran los respaldos antiguos.
 - Una sola aplicación web y CPU diaria limitada; suficiente para la evaluación del curso.
-- La aplicación debe renovarse cada tres meses desde la pestaña **Web**.
+- La aplicación debe renovarse cada mes desde la pestaña **Web**.
 - Los archivos de `/media/` son públicos para quien conozca su dirección.
 - SQLite y un solo proceso: sirve para la demostración y la evaluación, no para un uso nacional real (ver el límite de escalabilidad en el alcance).
