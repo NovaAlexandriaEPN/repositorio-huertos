@@ -134,6 +134,44 @@ def ranking_nacional():
         })
     return filas
 
+def ranking_de_comunidad(usuario):
+    """Miembros de la comunidad de la cuenta con sus puntos y su nivel, o None si no pertenece a una.
+
+    Suma los puntos de las actividades activas que cada miembro registró en el huerto de su
+    comunidad, en una sola consulta; una anulación actualiza el ranking. Quienes empatan
+    comparten puesto y se ordenan por nombre. Solo muestra a la propia comunidad.
+    """
+    _exigir_cuenta_activa(usuario)
+    propio = Miembro.objects.filter(usuario_id=usuario.pk).select_related("comunidad").first()
+    if propio is None:
+        return None
+    comunidad = propio.comunidad
+    huerto = Huerto.objects.filter(comunidad_id=comunidad.pk).first()
+    maestro_id = huerto.maestro_id if huerto else None
+    realizadas = "usuario__actividades_realizadas"
+    miembros = (
+        Miembro.objects.filter(comunidad_id=comunidad.pk)
+        .select_related("usuario")
+        .annotate(total=Coalesce(
+            Sum(f"{realizadas}__puntos", filter=Q(**{
+                f"{realizadas}__estado": ACTIVA, f"{realizadas}__huerto__comunidad_id": comunidad.pk})),
+            0, output_field=IntegerField()))
+        .order_by("-total", "usuario__nombre_completo", "pk")
+    )
+    filas = []
+    for indice, miembro in enumerate(miembros, start=1):
+        empatado = bool(filas) and filas[-1]["puntos"] == miembro.total
+        filas.append({
+            "puesto": filas[-1]["puesto"] if empatado else indice,
+            "nombre": miembro.usuario.get_full_name() or miembro.usuario.username,
+            "puntos": miembro.total,
+            "nivel": calcular_nivel(miembro.total, miembro.pk == maestro_id),
+            "es_maestro": miembro.pk == maestro_id,
+            "es_responsable": miembro.usuario_id == comunidad.responsable_id,
+            "es_usuario": miembro.usuario_id == usuario.pk,
+        })
+    return {"comunidad": comunidad, "huerto": huerto, "filas": filas}
+
 def _estado(actividades):
     estado = "planeada"
     for actividad in actividades:
