@@ -12,18 +12,26 @@ from django.urls import reverse
 from django.utils import timezone
 
 from catalogo.models import Material, MetodoSiembra, OpcionHuerto, Planta
-from cuentas.models import Usuario
 from cuentas.aviso import AVISO_DATOS_VERSION
+from cuentas.models import Usuario
 
-from .models import Comunidad, Huerto, MarcaMaterial, Miembro, PlantaHuerto
+from .models import (
+    Comunidad,
+    Huerto,
+    MarcaMaterial,
+    Miembro,
+    PlantaHuerto,
+    RevisionHuerto,
+)
+from .provincias import PROVINCIAS, Provincia
 from .servicios import (
     cambiar_metodo_siembra,
     configurar_huerto,
     crear_comunidad,
     editar_comunidad,
     elegir_planta,
-    listar_miembros,
     listar_materiales,
+    listar_miembros,
     marcar_material,
     obtener_comunidad,
     obtener_huerto,
@@ -583,7 +591,11 @@ class PantallasComunidadTests(TestCase):
     def test_codigo_inexistente_muestra_error_junto_al_formulario(self):
         self.client.force_login(self.libre)
         response = self.client.post(reverse("comunidades:unirse"), {"codigo_invitacion": "F" * 12})
-        self.assertFormError(response.context["form"], "codigo_invitacion", "No se encontró una comunidad con ese código.")
+        self.assertFormError(
+            response.context["form"],
+            "codigo_invitacion",
+            "No se encontró una comunidad con ese código.",
+        )
         self.assertContains(response, "No se encontró una comunidad con ese código.")
         self.assertFalse(Miembro.objects.filter(usuario=self.libre).exists())
 
@@ -729,7 +741,7 @@ def preparar_datos_configurador(destino):
 
 def datos_configuracion(opciones, **cambios):
     datos = {
-        "provincia": "Provincia de prueba", "parroquia": "Parroquia de prueba",
+        "provincia": "Pichincha", "parroquia": "Parroquia de prueba",
         "direccion": "Dirección ficticia", "area_m2": Decimal("12.50"),
         "disenos": opciones["diseno"], "abonos": opciones["abono"],
         "cerca": opciones["cerca"][0], "suelo": opciones["suelo"][0],
@@ -903,7 +915,7 @@ class ConfiguracionSeleccionPantallasTests(TestCase):
         huerto = Huerto.objects.get(comunidad=self.comunidad)
         self.assertIsNone(huerto.maestro)
         form = self.client.get(url).context["form"]
-        self.assertEqual(form["provincia"].value(), "Provincia de prueba")
+        self.assertEqual(form["provincia"].value(), "Pichincha")
         self.assertEqual(Decimal(form["area_m2"].value()), Decimal("12.50"))
         for campo in ("disenos", "abonos"):
             self.assertEqual(set(form[campo].value()), set(self.datos_post()[campo]))
@@ -1016,6 +1028,7 @@ class ContratoHistorialSeleccionTests(TransactionTestCase):
     def test_registros_reales_incluidos_anulados_bloquean_cambio_y_retiro(self):
         """Una tabla temporal prueba el contrato sin crear el modelo de Fernando."""
         from django.db.models.options import Options
+
         from .checks import comprobar_contrato_actividades
 
         preparar_datos_configurador(self)
@@ -1041,6 +1054,9 @@ class ContratoHistorialSeleccionTests(TransactionTestCase):
             class Meta:
                 app_label = "comunidades"
                 db_table = "prueba_temporal_historial_b2"
+
+            def __str__(self) -> str:
+                return f"Registro {self.planta_id}"
 
         try:
             with connection.schema_editor() as editor:
@@ -1156,7 +1172,7 @@ class RecorridoInicialIntegradoTests(TestCase):
         self.assertContains(sin_configurar, "El huerto aún no está configurado.")
         self.assertContains(sin_configurar, reverse("comunidades:configurar_huerto"))
         response = self.enviar(responsable, reverse("comunidades:configurar_huerto"), {
-            "provincia": "Provincia de prueba", "parroquia": "Parroquia de prueba",
+            "provincia": "Pichincha", "parroquia": "Parroquia de prueba",
             "direccion": "Dirección ficticia", "area_m2": "12.50",
             "disenos": [self.opciones["diseno"].pk], "abonos": [self.opciones["abono"].pk],
             "cerca": self.opciones["cerca"].pk, "suelo": self.opciones["suelo"].pk,
@@ -1387,6 +1403,7 @@ class MaterialesRecomendadosCatalogoTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         from io import StringIO
+
         from django.core.management import call_command
         call_command("cargar_catalogo", stdout=StringIO())
         preparar_datos_configurador(cls)
@@ -1449,3 +1466,170 @@ class MaterialesRecomendadosCatalogoTests(TestCase):
         ajeno.post(url, {})
         self.assertEqual(self.estado_en_pantalla(self.responsable, pala.nombre), "Disponible")
         self.assertEqual(MarcaMaterial.objects.filter(material=pala).count(), 2)
+
+
+
+class HuertoValidacionYRevisionTests(TestCase):
+    """Pruebas de B1-04: provincias, coordenadas, estado de validación y RevisionHuerto."""
+
+    @classmethod
+    def setUpTestData(cls):
+        preparar_datos_configurador(cls)
+        cls.msp = Usuario.objects.create_user(
+            username="msp_revisor",
+            nombre_completo="Supervisor MSP",
+            fecha_nacimiento=date(1990, 5, 10),
+            es_msp=True,
+        )
+
+    def crear_huerto(self, **cambios):
+        datos = {
+            "comunidad": self.comunidad,
+            "provincia": Provincia.PICHINCHA,
+            "parroquia": "Iñaquito",
+            "direccion": "Av. Amazonas y Naciones Unidas",
+            "area_m2": Decimal("15.00"),
+            "cerca": self.opciones["cerca"][0],
+            "suelo": self.opciones["suelo"][0],
+            "fuente_agua": self.opciones["agua"][0],
+        }
+        datos.update(cambios)
+        return Huerto.objects.create(**datos)
+
+    def test_catalogo_tiene_las_24_provincias_del_ecuador(self):
+        self.assertEqual(len(Provincia.choices), 24)
+        self.assertEqual(len(PROVINCIAS), 24)
+        self.assertIn(Provincia.PICHINCHA, Provincia.values)
+        self.assertIn(Provincia.GALAPAGOS, Provincia.values)
+        self.assertIn(Provincia.SANTO_DOMINGO, Provincia.values)
+
+        huerto = Huerto(
+            comunidad=self.comunidad,
+            provincia="Provincia Inventada",
+            parroquia="Prueba",
+            direccion="Prueba",
+            area_m2=Decimal("10.00"),
+            cerca=self.opciones["cerca"][0],
+            suelo=self.opciones["suelo"][0],
+            fuente_agua=self.opciones["agua"][0],
+        )
+        with self.assertRaises(ValidationError) as error:
+            huerto.full_clean()
+        self.assertIn("provincia", error.exception.message_dict)
+
+    def test_huerto_inicia_pendiente_sin_coordenadas_y_con_marca_de_tiempo(self):
+        huerto = self.crear_huerto()
+        self.assertEqual(huerto.validacion_estado, Huerto.EstadoValidacion.PENDIENTE)
+        self.assertIsNone(huerto.latitud)
+        self.assertIsNone(huerto.longitud)
+        self.assertIsNotNone(huerto.configuracion_actualizada)
+
+    def test_huerto_acepta_coordenadas_validas_dentro_del_ecuador(self):
+        for lat, lon in (
+            (Decimal("-0.180653"), Decimal("-78.467834")),
+            (Decimal("-0.953769"), Decimal("-90.965602")),
+            (Decimal("-5.100000"), Decimal("-92.100000")),
+            (Decimal("1.700000"), Decimal("-75.100000")),
+        ):
+            with self.subTest(lat=lat, lon=lon):
+                huerto = Huerto(
+                    comunidad=self.comunidad,
+                    provincia=Provincia.PICHINCHA,
+                    parroquia="Prueba",
+                    direccion="Prueba",
+                    area_m2=Decimal("10.00"),
+                    cerca=self.opciones["cerca"][0],
+                    suelo=self.opciones["suelo"][0],
+                    fuente_agua=self.opciones["agua"][0],
+                    latitud=lat,
+                    longitud=lon,
+                )
+                huerto.full_clean()
+
+    def test_huerto_rechaza_coordenadas_incompletas_o_fuera_de_ecuador(self):
+        casos_invalidos = (
+            (Decimal("-0.180653"), None),
+            (None, Decimal("-78.467834")),
+            (Decimal("-5.100001"), Decimal("-78.467834")),
+            (Decimal("1.700001"), Decimal("-78.467834")),
+            (Decimal("-0.180653"), Decimal("-92.100001")),
+            (Decimal("-0.180653"), Decimal("-75.099999")),
+        )
+        for lat, lon in casos_invalidos:
+            with self.subTest(lat=lat, lon=lon):
+                huerto = Huerto(
+                    comunidad=self.comunidad,
+                    provincia=Provincia.PICHINCHA,
+                    parroquia="Prueba",
+                    direccion="Prueba",
+                    area_m2=Decimal("10.00"),
+                    cerca=self.opciones["cerca"][0],
+                    suelo=self.opciones["suelo"][0],
+                    fuente_agua=self.opciones["agua"][0],
+                    latitud=lat,
+                    longitud=lon,
+                )
+                with self.assertRaises(ValidationError):
+                    huerto.full_clean()
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    self.crear_huerto(latitud=lat, longitud=lon)
+
+    def test_huerto_rechaza_estado_de_validacion_invalido_en_base(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.crear_huerto(validacion_estado="aprobado_inventado")
+
+    def test_revision_huerto_reglas_de_motivo_estado_inmutabilidad_y_protect(self):
+        huerto = self.crear_huerto()
+
+        valida = RevisionHuerto(
+            huerto=huerto,
+            estado_resultante=Huerto.EstadoValidacion.VALIDADO,
+            motivo="",
+            autor=self.msp,
+        )
+        valida.full_clean()
+        valida.save()
+        self.assertIsNotNone(valida.fecha)
+
+        # No se puede editar una revisión ya guardada.
+        valida.motivo = "Intento de cambio"
+        with self.assertRaises(ValidationError):
+            valida.full_clean()
+
+        # Rechazado exige motivo tanto en clean() como en CheckConstraint.
+        rechazo_sin_motivo = RevisionHuerto(
+            huerto=huerto,
+            estado_resultante=Huerto.EstadoValidacion.RECHAZADO,
+            motivo="",
+            autor=self.msp,
+        )
+        with self.assertRaises(ValidationError) as error:
+            rechazo_sin_motivo.full_clean()
+        self.assertIn("motivo", error.exception.message_dict)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            rechazo_sin_motivo.save()
+
+        # Rechazado con motivo sí pasa.
+        rechazo_valido = RevisionHuerto(
+            huerto=huerto,
+            estado_resultante=Huerto.EstadoValidacion.RECHAZADO,
+            motivo="Falta confirmar el área real del terreno.",
+            autor=self.msp,
+        )
+        rechazo_valido.full_clean()
+        rechazo_valido.save()
+
+        # Estado inválido rechazado por la base.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            RevisionHuerto.objects.create(
+                huerto=huerto,
+                estado_resultante="otro",
+                motivo="Motivo",
+                autor=self.msp,
+            )
+
+        # PROTECT impide borrar el huerto o el autor de la revisión.
+        with self.assertRaises(ProtectedError):
+            huerto.delete()
+        with self.assertRaises(ProtectedError):
+            self.msp.delete()

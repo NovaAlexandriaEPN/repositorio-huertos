@@ -136,7 +136,7 @@ Solo los nombres; los valores secretos están únicamente en el servidor.
 | `DJANGO_DEBUG` | `0` | WSGI y `postactivate` |
 | `DJANGO_ALLOWED_HOSTS` | `huertosnova.pythonanywhere.com` | WSGI y `postactivate` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://huertosnova.pythonanywhere.com` | Se añade cuando exista en `settings.py` (B1) |
-| `DJANGO_SSL_REDIRECT` | `0` o `1`, según la sección 9 | Se añade cuando exista en `settings.py` (B1) |
+| `DJANGO_SSL_REDIRECT` | `0` (verificado en B1, sección 9) | Se añade cuando exista en `settings.py` (B1) |
 | `DEMO_PASSWORD` | Contraseña de las cuentas ficticias | Solo en la consola, al ejecutar `crear_demo.py` (J9) |
 
 Si se cambia una variable, se cambia en los dos lugares y se pulsa **Reload**.
@@ -220,8 +220,8 @@ cd ~/repositorio-huertos/codigo
 python manage.py check --deploy
 ```
 
-- **HTTPS:** lo fuerza la opción *Force HTTPS* de PythonAnywhere.
-- **Cabecera `X-Forwarded-Proto`:** [COMPLETAR: resultado de la comprobación de Bryan en B1. Si PythonAnywhere la envía, `DJANGO_SSL_REDIRECT=1`; si no, `0` y la redirección queda a cargo de la plataforma].
+- **HTTPS:** lo fuerza la opción *Force HTTPS* de PythonAnywhere (las peticiones a `http://huertosnova.pythonanywhere.com` devuelven `302` hacia `https://`).
+- **Cabecera `X-Forwarded-Proto`:** Comprobado en `huertosnova.pythonanywhere.com` el 4 de diciembre de 2026 (B1-02): PythonAnywhere **no** envía `HTTP_X_FORWARDED_PROTO` (`None`), aunque sí informa el protocolo por WSGI (`wsgi.url_scheme = 'https'` y `HTTPS = 'on'`). Por tanto, en producción se configura `DJANGO_SSL_REDIRECT=0` (sin `SECURE_PROXY_SSL_HEADER`, evitando bucles de redirección) y la redirección HTTP → HTTPS queda a cargo de *Force HTTPS* de la plataforma.
 
 Advertencias que se aceptan y por qué (las completa Bryan en B4):
 
