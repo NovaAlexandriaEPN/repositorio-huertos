@@ -21,7 +21,7 @@ from cuentas.models import Usuario
 from cuentas.pruebas import con_aceptaciones_vigentes
 
 from . import servicios
-from .models import Reporte, Respuesta, Tema
+from .models import Moderacion, Reporte, Respuesta, Tema
 
 
 def crear_usuario(username):
@@ -98,8 +98,42 @@ class ModelosForoTests(TestCase):
             motivo_restauracion="Corregido", restaurado_por=self.msp, restaurado_en=antes + timedelta(hours=1))
         # Una restauración posterior al ocultamiento no puede dejar el tema oculto.
         self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(oculto=True))
+        otra_msp = crear_usuario("msp_segundo_ocultamiento")
         Tema.objects.filter(pk=self.tema.pk).update(
-            oculto=True, motivo_ocultamiento="Otra vez", ocultado_en=timezone.now())
+            oculto=True, motivo_ocultamiento="Otra vez", ocultado_por=otra_msp, ocultado_en=timezone.now())
+        self.tema.refresh_from_db()
+        self.assertEqual((self.tema.motivo_ocultamiento, self.tema.ocultado_por), ("Otra vez", otra_msp))
+
+    def test_no_se_restaura_antes_de_ocultar(self):
+        ahora = timezone.now()
+        Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=True, motivo_ocultamiento="Dosis", ocultado_por=self.msp, ocultado_en=ahora)
+        self.assert_rechaza(lambda: Tema.objects.filter(pk=self.tema.pk).update(
+            oculto=False, motivo_restauracion="Corregido", restaurado_por=self.msp,
+            restaurado_en=ahora - timedelta(days=1)))
+
+    def test_historial_conserva_todos_los_ciclos(self):
+        otra_msp = crear_usuario("msp_historial")
+        pasos = [("ocultar", "Primero", self.msp), ("restaurar", "R1", self.msp),
+                 ("ocultar", "Segundo", otra_msp), ("restaurar", "R2", otra_msp)]
+        for accion, motivo, autor in pasos:
+            Moderacion.objects.create(tema=self.tema, accion=accion, motivo=motivo, autor=autor)
+        self.assertEqual([(m.accion, m.motivo, m.autor) for m in self.tema.moderaciones.all()], pasos)
+
+    def test_historial_exige_objetivo_accion_y_motivo(self):
+        respuesta = Respuesta.objects.create(tema=self.tema, autor=self.otra, texto="Ok")
+        self.assert_rechaza(lambda: Moderacion.objects.create(accion="ocultar", motivo="Sin objetivo", autor=self.msp))
+        self.assert_rechaza(lambda: Moderacion.objects.create(
+            tema=self.tema, respuesta=respuesta, accion="ocultar", motivo="Dos objetivos", autor=self.msp))
+        self.assert_rechaza(lambda: Moderacion.objects.create(
+            tema=self.tema, accion="borrar", motivo="Acción inválida", autor=self.msp))
+        self.assert_rechaza(lambda: Moderacion.objects.create(
+            tema=self.tema, accion="ocultar", motivo="", autor=self.msp))
+        moderacion = Moderacion.objects.create(respuesta=respuesta, accion="ocultar", motivo="Spam", autor=self.msp)
+        self.assertEqual(moderacion.publicacion, respuesta)
+        self.assertTrue(str(moderacion).startswith("Ocultar"))
+        with self.assertRaises(ProtectedError):
+            respuesta.delete()
 
     def test_autor_protegido(self):
         with self.assertRaises(ProtectedError):
@@ -441,6 +475,22 @@ class TemasYRespuestasTests(TestCase):
         self.assertEqual(lista.count('<span class="etiqueta">MSP</span>'), 1)
         detalle = self.client.get(reverse("foro:tema", args=[del_msp.pk]))
         self.assertContains(detalle, '<span class="etiqueta">MSP</span>', count=1)
+
+    def test_etiqueta_msp_aunque_la_cuenta_se_desactive(self):
+        msp = self.hacer_msp()
+        tema = self.crear_tema("Aviso oficial", autor=msp)
+        Usuario.objects.filter(pk=msp.pk).update(is_active=False)
+        self.assertContains(self.client.get(reverse("foro:lista")), '<span class="etiqueta">MSP</span>', count=1)
+        self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), '<span class="etiqueta">MSP</span>')
+
+    def test_mismo_numero_de_respuestas_para_el_msp_en_un_tema_oculto(self):
+        tema = self.crear_tema()
+        Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Primera")
+        Respuesta.objects.create(tema=tema, autor=self.lectora, texto="Segunda")
+        self.ocultar(tema)
+        self.client.force_login(self.hacer_msp())
+        self.assertContains(self.client.get(reverse("foro:lista")), "2 respuestas")
+        self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), "Respuestas (2)")
 
     def test_el_msp_ve_lo_oculto_con_su_motivo(self):
         tema = self.crear_tema(titulo="Dosis de ruda")

@@ -2,9 +2,14 @@
 
 Los campos de moderación ya están aquí para que la respuesta automática (Juan)
 y la moderación (Bryan) no necesiten migraciones propias. Nada se borra: las
-referencias a cuentas usan PROTECT para no perder la historia. El último
-ocultamiento y la última restauración se guardan por separado; si un contenido
-se oculta varias veces, los reportes atendidos conservan el resto de la historia.
+referencias a cuentas usan PROTECT para no perder la historia.
+
+Moderación (alcance §4, RC-10):
+- En Tema y Respuesta, `oculto` y los campos del último ocultamiento y de la
+  última restauración son el estado actual que muestran las pantallas.
+- Moderacion es el historial completo: cada vez que el MSP oculta o restaura se
+  crea una fila con la acción, el motivo, el autor y la fecha. Así ningún ciclo
+  de ocultar y restaurar se pierde, haya o no reportes.
 """
 
 from django.conf import settings
@@ -58,10 +63,12 @@ class Publicacion(models.Model):
             models.CheckConstraint(name="%(class)s_restauracion_completa",
                                    condition=_SIN_RESTAURACION | _CON_RESTAURACION),
             models.CheckConstraint(name="%(class)s_oculto_con_motivo", condition=Q(oculto=False) | _CON_OCULTAMIENTO),
-            # Solo se restaura lo que se ocultó, y lo restaurado vuelve a estar visible.
-            models.CheckConstraint(name="%(class)s_restauracion_tras_ocultamiento",
-                                   condition=_SIN_RESTAURACION | (_CON_OCULTAMIENTO & Q(oculto=False))
-                                   | (_CON_OCULTAMIENTO & Q(oculto=True, restaurado_en__lt=models.F("ocultado_en")))),
+            # Solo se restaura lo que se ocultó y después de ocultarlo. Si vuelve a estar
+            # oculto, el nuevo ocultamiento es posterior a la última restauración.
+            models.CheckConstraint(name="%(class)s_restauracion_coherente", condition=(
+                _SIN_RESTAURACION
+                | (_CON_OCULTAMIENTO & Q(oculto=False, restaurado_en__gte=models.F("ocultado_en")))
+                | (_CON_OCULTAMIENTO & Q(oculto=True, restaurado_en__lt=models.F("ocultado_en"))))),
             models.CheckConstraint(name="%(class)s_descripcion_con_imagen", condition=_IMAGEN_COHERENTE),
         ]
 
@@ -160,3 +167,40 @@ class Reporte(models.Model):
     def publicacion(self):
         """Tema o respuesta reportada."""
         return self.tema or self.respuesta
+
+
+class Moderacion(models.Model):
+    """Historial de moderación: cada vez que el MSP oculta o restaura un tema o una respuesta.
+
+    B4 crea una fila por acción en la misma transacción en que actualiza la publicación.
+    """
+
+    class Accion(models.TextChoices):
+        OCULTAR = "ocultar", "Ocultar"
+        RESTAURAR = "restaurar", "Restaurar"
+
+    tema = models.ForeignKey(Tema, on_delete=models.PROTECT, related_name="moderaciones", null=True, blank=True)
+    respuesta = models.ForeignKey(
+        Respuesta, on_delete=models.PROTECT, related_name="moderaciones", null=True, blank=True)
+    accion = models.CharField(max_length=10, choices=Accion.choices)
+    motivo = models.TextField()
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    fecha = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(name="moderacion_un_solo_objetivo", condition=(
+                Q(tema__isnull=False, respuesta__isnull=True) | Q(tema__isnull=True, respuesta__isnull=False))),
+            models.CheckConstraint(name="moderacion_accion_valida", condition=Q(accion__in=["ocultar", "restaurar"])),
+            models.CheckConstraint(name="moderacion_con_motivo", condition=~Q(motivo="")),
+        ]
+        ordering = ["fecha", "pk"]
+
+    def __str__(self):
+        return f"{self.get_accion_display()} ({self.fecha:%Y-%m-%d %H:%M})"
+
+    @property
+    def publicacion(self):
+        """Tema o respuesta moderada."""
+        return self.tema or self.respuesta
+

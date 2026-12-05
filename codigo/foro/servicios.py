@@ -30,8 +30,8 @@ def listar_temas(pagina):
     )
     pagina = Paginator(temas, TEMAS_POR_PAGINA).get_page(pagina)
     for tema in pagina:
-        # Mismo criterio que en el tema: es_msp de cuentas.permisos (B1).
-        tema.autor_es_msp = es_msp(tema.autor)
+        # Etiqueta «MSP» por el perfil del autor, igual que en el tema.
+        tema.autor_es_msp = tema.autor.es_msp
     return pagina
 
 
@@ -51,7 +51,8 @@ def _vista_publicacion(publicacion, usuario, oculta_por=None):
         "ver_motivo": oculta_por is not None and (autor_de_lo_oculto or msp),
         "motivo": oculta_por.motivo_ocultamiento if oculta_por else "",
         "fecha_ocultamiento": oculta_por.ocultado_en if oculta_por else None,
-        "es_msp_autor": es_msp(publicacion.autor),
+        # La etiqueta depende del perfil del autor, no de que su cuenta siga activa (alcance §4).
+        "es_msp_autor": bool(publicacion.autor and publicacion.autor.es_msp),
     }
 
 
@@ -67,8 +68,8 @@ def obtener_tema(usuario, tema_id):
     return {
         "tema": _vista_publicacion(tema, usuario),
         "respuestas": vistas,
-        # Mismo criterio que la lista: solo cuentan las respuestas visibles.
-        "num_respuestas_visibles": sum(not v["oculta"] for v in vistas),
+        # Mismo criterio que la lista: no cuentan las respuestas ocultadas por sí mismas.
+        "num_respuestas_visibles": sum(not r.oculto for r in respuestas),
         "puede_responder": not tema.oculto,
     }
 

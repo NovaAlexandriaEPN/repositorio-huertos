@@ -5,6 +5,11 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+# Los campos de moderación de 0001 pasan a ser los del ocultamiento. Antes de 0002
+# no existían pantallas de moderación (B4), así que ninguna fila pudo quedar
+# restaurada con el modelo anterior y no hace falta convertir datos.
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
