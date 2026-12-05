@@ -10,9 +10,6 @@ from django.utils import timezone
 
 register = template.Library()
 
-# El período cargado del calendario lunar es de 2026 (datos de Matthew).
-ANIO_CALENDARIO = 2026
-
 MESES = ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
          "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
 
@@ -52,15 +49,25 @@ def nombre_mes(numero):
 
 
 @register.filter
-def cuadricula_mes(filas, mes):
-    """Semanas del mes (lunes a domingo) con los eventos que ya entregó la vista.
+def texto_periodo(periodo):
+    """«septiembre de 2026 a marzo de 2027» a partir del período del calendario; vacío sin período."""
+    if not periodo:
+        return ""
+    inicio, fin = periodo["inicio"], periodo["fin"]
+    return (f"{nombre_mes(inicio.month).lower()} de {inicio.year} "
+            f"a {nombre_mes(fin.month).lower()} de {fin.year}")
+
+
+@register.filter
+def cuadricula_mes(filas, clave_mes):
+    """Semanas del mes «AAAA-MM» (lunes a domingo) con los eventos que ya entregó la vista.
 
     Cada día es {"dia": número o None, "eventos": [filas de ese día]}. El día de
     cada evento se toma en la hora local (America/Guayaquil). Los días sin evento
     quedan vacíos: no se deduce la fase de ningún día.
     """
     try:
-        mes = int(mes)
+        anio, mes = (int(parte) for parte in str(clave_mes).split("-"))
     except (TypeError, ValueError):
         return []
     if not 1 <= mes <= 12:
@@ -68,8 +75,8 @@ def cuadricula_mes(filas, mes):
     por_dia = {}
     for fila in filas or []:
         local = timezone.localtime(fila["evento"].instante)
-        if local.year == ANIO_CALENDARIO and local.month == mes:
+        if local.year == anio and local.month == mes:
             por_dia.setdefault(local.day, []).append(fila)
-    semanas = calendar.Calendar(firstweekday=0).monthdayscalendar(ANIO_CALENDARIO, mes)
+    semanas = calendar.Calendar(firstweekday=0).monthdayscalendar(anio, mes)
     return [[{"dia": dia or None, "eventos": por_dia.get(dia, [])} for dia in semana]
             for semana in semanas]

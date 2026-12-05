@@ -139,9 +139,9 @@ class CargaIntegradaTests(TestCase):
         # Dato ficticio UTC al inicio del 1 de octubre = 30 de septiembre en Ecuador.
         EventoLunar.objects.create(codigo="evento-ficticio", tipo="llena",
             instante=datetime(2026, 10, 1, 2, tzinfo=utc.utc), fuente="https://example.com/ficticio")
-        self.assertEqual(calendario_local(9, date(2026, 9, 30))["eventos"].count(), 1)
-        self.assertEqual(calendario_local(10, date(2026, 10, 1))["eventos"].count(), 0)
-        fuera = calendario_local(8, date(2026, 8, 1))
+        self.assertEqual(calendario_local(2026, 9, date(2026, 9, 30))["eventos"].count(), 1)
+        self.assertEqual(calendario_local(2026, 10, date(2026, 10, 1))["eventos"].count(), 0)
+        fuera = calendario_local(2026, 8, date(2026, 8, 1))
         self.assertFalse(fuera["dentro_periodo"])
         self.assertIsNone(fuera["anterior"]); self.assertIsNone(fuera["siguiente"])
 

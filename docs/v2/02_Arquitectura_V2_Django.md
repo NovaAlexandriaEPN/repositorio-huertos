@@ -117,7 +117,7 @@ Los demás modelos de V1 (TipoActividad, Material, OpcionHuerto, EventoLunar, Co
 
 Se conserva el enfoque de V1. Estos son los cambios:
 
-- `catalogo/datos/luna.py` añade los eventos principales de USNO de enero a marzo de 2027 (J6). `cargar_catalogo` los crea por código estable sin tocar lo existente.
+- `catalogo/datos/luna.py` añade los eventos principales de USNO de enero a marzo de 2027 (J7b). `cargar_catalogo` los crea por código estable sin tocar lo existente. El calendario no tiene años fijos: `periodo_calendario()` deduce el período de los eventos cargados y la vista recibe `?anio=&mes=` (J7a).
 - `comunidades/provincias.py` define las 24 provincias como opciones de Django, con código y nombre. Las usan el huerto y el formulario de plantas del MSP.
 - `cuentas/aviso.py` reúne los tres textos legales con su versión: aviso de datos 2.0, términos 1.0 y reglas del foro 1.0. Cambiar un texto exige subir su versión, lo que obliga a aceptarlo de nuevo.
 - **Plantas:** los archivos de `catalogo/datos/` siguen siendo la carga inicial. Después, el MSP es la fuente de verdad. `cargar_catalogo` nunca sobrescribe una planta existente: informa las editadas como «con contenido distinto» y no toca las creadas por el MSP.

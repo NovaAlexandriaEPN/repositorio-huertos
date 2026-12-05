@@ -30,14 +30,14 @@ Las horas sirven para detectar sobrecarga; no son cuotas ni un registro.
 
 | Integrante y rol | Desarrollo (1–13 dic) | Pruebas y cierre (14–21 dic) | Total |
 | --- | --- | --- | --- |
-| Juan, gestor | 23 h | 10 h | 33 h |
+| Juan, gestor | 25 h | 10 h | 35 h |
 | Matthew, analista | 31 h | 5,5 h | 36,5 h |
 | Doménica, diseñadora | 21 h | 10,5 h | 31,5 h |
 | Bryan, programador 1 | 25 h | 5,5 h | 30,5 h |
 | Fernando, programador 2 | 22 h | 8,5 h | 30,5 h |
 | Guillermo, tester | 22 h | 10 h | 32 h |
 
-En total son unas 194 horas en 21 días: alrededor de 1 h 30 min diarios por persona. Los fines de semana pesan más que los días laborables.
+En total son unas 196 horas en 21 días: alrededor de 1 h 30 min diarios por persona. Los fines de semana pesan más que los días laborables.
 
 ## Reglas para trabajar sin depender de otros
 
@@ -74,9 +74,9 @@ Juan integra las PR que estén listas, ejecuta las pruebas y, desde H2, redespli
 | Hito | Se integra |
 | --- | --- |
 | H1<br>jue 3 dic, 22:00 | F1 imágenes, G1 herramientas de calidad, B1 configuración y perfil MSP, D1 identidad y componentes |
-| H2<br>dom 6 dic, 22:00 | M1 foro, D2 páginas de error, F2 ubicación, G2 rankings, B2 panel y ficha, J4 aceptaciones |
+| H2<br>dom 6 dic, 22:00 | M1 foro, D2 páginas de error, F2 ubicación, G2 rankings, B2 panel y ficha, J4 aceptaciones, J7a calendario por mes y año |
 | H3<br>mié 9 dic, 22:00 | J5 respuesta automática, B3 validación, F3 mapa, M3a catálogo (crear y editar) |
-| H4<br>sáb 12 dic, 22:00 | D3 gemelo, G4 insignias, J6 fuentes, J7 calendario 2027, J8 README, B4 moderación, M3b catálogo (foto, retiro y reactivación), F4 evidencias |
+| H4<br>sáb 12 dic, 22:00 | D3 gemelo, G4 insignias, J6 fuentes, J7b eventos lunares 2027, J8 README, B4 moderación, M3b catálogo (foto, retiro y reactivación), F4 evidencias |
 | H5<br>dom 13 dic, 23:59 | G5 escenario de demostración, D4 accesibilidad y diseño. **Congelación y despliegue final.** |
 
 **Corte único:** si las insignias (G4) no están integradas el sábado 12 a las 22:00, quedan fuera de V2 y se declara en el informe. Las demás funciones no se recortan; si alguien se atrasa, Juan reasigna la función completa a quien tenga menos carga.
@@ -88,14 +88,14 @@ Juan integra las PR que estén listas, ejecuta las pruebas y, desde H2, redespli
 | mar 1 | J3 textos legales | M0 historias; M1 modelos del foro | D1 logotipo y base | B1 configuración | F1 imágenes | G1 herramientas |
 | mié 2 | J3 textos legales | M0 historias; M1 temas y respuestas | D1 componentes | B1 perfil MSP | F1 PR 20:00 | G1 PR 20:00 |
 | jue 3 | Integra H1 22:00 | M0 historias; M1 temas y respuestas | D1 PR 18:00 | B1 migraciones; PR 18:00 | F2 coordenadas | G2 rankings |
-| vie 4 | J4 aceptaciones | M0 entrega 20:00; M1 imágenes del foro | D2 páginas de error | B2 panel | F2 formulario | G2 rankings |
-| sáb 5 | J4 aceptaciones | M1 PR 20:00 | D3 gemelo | B2 ficha | F2 `ubicacion.js`; PR 20:00 | G2 PR 20:00 |
+| vie 4 | J4 aceptaciones; J7a calendario | M0 entrega 20:00; M1 imágenes del foro | D2 páginas de error | B2 panel | F2 formulario | G2 rankings |
+| sáb 5 | J4 aceptaciones; J7a PR 20:00 | M1 PR 20:00 | D3 gemelo | B2 ficha | F2 `ubicacion.js`; PR 20:00 | G2 PR 20:00 |
 | dom 6 | J4 PR 17:00; integra H2 22:00 | — | D3 gemelo | B2 PR 17:00 | F3 mapa | G3 casos CP-01 a CP-10 |
 | lun 7 | J5 respuesta automática | M3a catálogo | D3 gemelo | B3 validación | F3 mapa | G3 casos CP-11 a CP-16 |
 | mar 8 | J5 PR 20:00 | M3a catálogo | D3 gemelo | B3 vuelta a pendiente | F3 `mapa.js` | G3 casos CP-17 a CP-23; G4 insignias |
 | mié 9 | J6 fuentes; integra H3 22:00 | M3a PR 20:00 | D3 gemelo | B3 PR 20:00 | F3 PR 20:00 | G4 insignias |
 | jue 10 | J6 PR 20:00 | M3b foto del catálogo | D3 PR 20:00 | B4 moderación | F4 evidencias | G4 PR 20:00 |
-| vie 11 | J7 calendario 2027; J8 README | M3b retiro y reactivación | D4 accesibilidad | B4 moderación | F4 evidencias | G5 demostración |
+| vie 11 | J7b eventos 2027; J8 README | M3b retiro y reactivación | D4 accesibilidad | B4 moderación | F4 evidencias | G5 demostración |
 | sáb 12 | J8 PR 17:00; integra H4 22:00 | M3b PR 17:00 | D4 accesibilidad | B4 PR 17:00 | F4 PR 17:00 | G5 demostración |
 | dom 13 | J9 congelación y despliegue final | M4 historias y alcance | D4 PR 18:00 | — | — | G5 PR 12:00 |
 | lun 14 | J10 CP-03, CP-10 | M5 CP-05 | D5 CP-01, CP-04 | B5 CP-07, CP-08 | F5 CP-09, CP-11 | G6 publica el commit 09:00; CP-02 |
@@ -118,7 +118,8 @@ El sábado 19, cada persona graba su parte antes de las 16:00 y la envía a Dom�
 | J4<br>vie 4 – dom 6<br>5 h | Aceptaciones, después de integrar B1: campos y migración en `Usuario`, tres casillas en el registro, middleware de aceptaciones pendientes, pantalla de aceptación, textos en el perfil y pruebas. **PR dom 6, 17:00.** | `cuentas/models.py`, `migrations/`, `forms.py`, `servicios.py`, `middleware.py`, `views.py`, `urls.py`, `tests.py`; `templates/cuentas/`; `huertos/settings.py` (middleware) |
 | J5<br>lun 7 – mar 8<br>3 h | Respuesta automática sobre los modelos de M1: al crear un tema con planta, se crea la respuesta que muestra los datos vigentes de la ficha, con contraindicaciones, fuentes y aviso médico. Pruebas con y sin planta. **PR mar 8, 20:00.** | `foro/automatica.py`; una llamada en `foro/servicios.py`; `templates/foro/_respuesta_automatica.html`; `foro/tests_automatica.py` |
 | J6<br>mié 9 – jue 10<br>3 h | Página de fuentes completa, con enlace en el menú y pruebas. **PR jue 10, 20:00.** | `catalogo/servicios.py`, `views.py`, `urls.py`, `tests_fuentes.py`; `templates/catalogo/fuentes.html` |
-| J7<br>vie 11<br>1 h | Eventos lunares de enero a marzo de 2027, verificados en USNO. **PR vie 11, 20:00.** | `catalogo/datos/luna.py` |
+| J7a<br>vie 4 – sáb 5<br>2 h | Calendario por mes y año (detectado por Matthew al preparar M0): el período se deduce de los eventos cargados, sin años fijos en el código; la vista recibe `?anio=&mes=`, los enlaces antiguos sin año siguen funcionando y las flechas cruzan de diciembre a enero. Pruebas con eventos ficticios. Se integra antes del lunes 7 para no chocar con M3a en `catalogo`. **PR sáb 5, 20:00.** | `catalogo/servicios.py`, `views.py`, `templatetags/presentacion.py`, `tests.py`, `tests_calendario.py`; `templates/catalogo/calendario.html` |
+| J7b<br>vie 11<br>1 h | Eventos lunares de enero a marzo de 2027, verificados en USNO. Con J7a, el calendario los muestra sin cambiar código. **PR vie 11, 20:00.** | `catalogo/datos/luna.py` |
 | J8<br>vie 11 – sáb 12<br>3 h | README V2 para desarrolladores: estado, instalación con Pillow y herramientas de desarrollo, cuenta MSP, demostración, pruebas, calidad, enlace al despliegue y estructura. **PR sáb 12, 17:00.** | `README.md` |
 | Integraciones<br>H1 a H4<br>4 h | Integrar las PR en el orden de llegada, ejecutar las pruebas y redesplegar con respaldo desde H2 (`despliegue.md`, sección 5). | Servidor |
 | J9<br>dom 13<br>2 h | Integrar H5 y congelar a las 23:59. Despliegue final con base nueva: `migrate`, `cargar_catalogo`, `crear_cuenta_msp` y `crear_demo.py` con `DEMO_PASSWORD`. Prueba de humo. Completar el registro de `despliegue.md` y corregir la vigencia: se renueva **cada mes**, no cada tres meses. | Servidor; `docs/v2/despliegue.md` |
@@ -200,7 +201,7 @@ Todos los casos se ejecutan de nuevo. Nadie ejecuta un caso de su propio código
 | CP-01<br>HU-001, HU-002 | Lo de V1, más las tres aceptaciones y una cuenta de V1 redirigida a la pantalla de aceptación. | Doménica |
 | CP-02<br>HU-003, HU-004 | Lo de V1, más la lista de provincias y que solo se eligen plantas activas. | Guillermo |
 | CP-03<br>HU-005, HU-006 | Lo de V1, más que el catálogo muestra solo las plantas activas. | Juan |
-| CP-04<br>HU-007 | Lo de V1, más los eventos de enero a marzo de 2027. | Doménica |
+| CP-04<br>HU-007 | Lo de V1, más la navegación por mes y año (de diciembre de 2026 a enero de 2027), los eventos de enero a marzo de 2027 y un mes fuera del período (abril de 2027). | Doménica |
 | CP-05<br>HU-008, HU-010 | Sin cambios respecto de V1. | Matthew |
 | CP-06<br>HU-008, HU-010 | Sin cambios respecto de V1. | Matthew |
 | CP-07<br>HU-009, HU-010 | Lo de V1, más que el ranking y las insignias se recalculan al anular. | Bryan |

@@ -7,39 +7,37 @@
 {% block contenido %}
 {% if error %}
   <div class="introduccion">
-    <h1>Calendario lunar de 2026</h1>
-    <p>Fases principales de la luna de septiembre a diciembre de 2026.</p>
+    <h1>Calendario lunar</h1>
+    <p>{% if periodo %}Fases principales de la luna de {{ periodo|texto_periodo }}.{% else %}Todavía no hay eventos lunares cargados.{% endif %}</p>
   </div>
   <p class="alert alert-danger" role="alert">{{ error }}</p>
   <p><a class="boton boton-secundario" href="{% url 'catalogo:calendario' %}">Ver el mes actual</a></p>
 {% else %}
-{% with mes_anterior=mes|add:"-1" mes_siguiente=mes|add:"1" fecha_ref=fecha|date:"Y-m-d" %}
+{% with fecha_ref=fecha|date:"Y-m-d" anterior_mes=navegacion.anterior siguiente_mes=navegacion.siguiente %}
 <div class="encabezado-pagina">
   <div class="introduccion">
     <h1>Calendario lunar</h1>
-    <p>Fases principales de la luna de septiembre a diciembre de 2026.</p>
+    <p>{% if periodo %}Fases principales de la luna de {{ periodo|texto_periodo }}.{% else %}Todavía no hay eventos lunares cargados.{% endif %}</p>
   </div>
   <p class="etiqueta etiqueta-hora"><svg class="icono" aria-hidden="true"><use href="#i-historial"/></svg>Hora de Guayaquil</p>
 </div>
 
-{% if mes < 9 %}
-  <p class="alert alert-info" role="status">{{ mes|nombre_mes }} está fuera del período cargado. Los datos van de septiembre a diciembre de 2026.</p>
+{% if not mes_dentro %}
+  <p class="alert alert-info" role="status">{{ mes|nombre_mes }} de {{ anio }} está fuera del período cargado.{% if periodo %} Los datos van de {{ periodo|texto_periodo }}.{% endif %}</p>
 {% endif %}
 
 <section class="resumen vista-mes" aria-labelledby="titulo-mes">
   <nav class="cabecera-mes" aria-label="Cambiar de mes">
-    {% if mes >= 10 and mes <= 12 %}
-      <a class="boton-mes" href="?mes={{ mes_anterior }}&amp;fecha={{ fecha_ref }}"><svg class="icono icono-volteado" aria-hidden="true"><use href="#i-flecha"/></svg><span><span class="visually-hidden">Mes anterior: </span>{{ mes_anterior|nombre_mes }}</span></a>
+    {% if anterior_mes %}
+      <a class="boton-mes" href="?anio={{ anterior_mes.anio }}&amp;mes={{ anterior_mes.mes }}&amp;fecha={{ fecha_ref }}"><svg class="icono icono-volteado" aria-hidden="true"><use href="#i-flecha"/></svg><span><span class="visually-hidden">{% if anterior_mes.ir_a %}Ir a: {% else %}Mes anterior: {% endif %}</span>{{ anterior_mes.mes|nombre_mes }}{% if anterior_mes.anio != anio %} de {{ anterior_mes.anio }}{% endif %}</span></a>
     {% else %}
       <span class="boton-mes boton-mes-vacio" aria-hidden="true"></span>
     {% endif %}
 
-    <h2 id="titulo-mes" class="titulo-mes">{{ mes|nombre_mes }} de 2026</h2>
+    <h2 id="titulo-mes" class="titulo-mes">{{ mes|nombre_mes }} de {{ anio }}</h2>
 
-    {% if mes >= 9 and mes <= 11 %}
-      <a class="boton-mes boton-mes-siguiente" href="?mes={{ mes_siguiente }}&amp;fecha={{ fecha_ref }}"><span><span class="visually-hidden">Mes siguiente: </span>{{ mes_siguiente|nombre_mes }}</span><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
-    {% elif mes < 9 %}
-      <a class="boton-mes boton-mes-siguiente" href="?mes=9&amp;fecha={{ fecha_ref }}"><span><span class="visually-hidden">Ir a: </span>Septiembre</span><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
+    {% if siguiente_mes %}
+      <a class="boton-mes boton-mes-siguiente" href="?anio={{ siguiente_mes.anio }}&amp;mes={{ siguiente_mes.mes }}&amp;fecha={{ fecha_ref }}"><span><span class="visually-hidden">{% if siguiente_mes.ir_a %}Ir a: {% else %}Mes siguiente: {% endif %}</span>{{ siguiente_mes.mes|nombre_mes }}{% if siguiente_mes.anio != anio %} de {{ siguiente_mes.anio }}{% endif %}</span><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
     {% else %}
       <span class="boton-mes boton-mes-vacio" aria-hidden="true"></span>
     {% endif %}
@@ -47,7 +45,7 @@
 
   {% if filas %}
   <table class="cuadricula-mes">
-    <caption class="visually-hidden">{{ mes|nombre_mes }} de 2026. Solo se marcan los días con un evento lunar.</caption>
+    <caption class="visually-hidden">{{ mes|nombre_mes }} de {{ anio }}. Solo se marcan los días con un evento lunar.</caption>
     <thead>
       <tr>
         <th scope="col"><abbr title="Lunes">Lun</abbr></th>
@@ -60,11 +58,11 @@
       </tr>
     </thead>
     <tbody>
-      {% for semana in filas|cuadricula_mes:mes %}
+      {% for semana in filas|cuadricula_mes:clave_mes %}
       <tr>
         {% for dia in semana %}
           {% if dia.dia %}
-          <td class="{% if dia.eventos %}dia-con-evento{% endif %}{% if dia.dia == fecha.day and mes == fecha.month %} dia-referencia{% endif %}">
+          <td class="{% if dia.eventos %}dia-con-evento{% endif %}{% if dia.dia == fecha.day and mes == fecha.month and anio == fecha.year %} dia-referencia{% endif %}">
             {% if dia.eventos %}
               {% with fila=dia.eventos.0 %}
               <a class="dia-enlace" href="#evento-{{ fila.evento.codigo }}">
@@ -152,6 +150,7 @@
 <section class="resumen" aria-labelledby="titulo-vecinos">
   <h2 id="titulo-vecinos" class="titulo-seccion">Fases cercanas a una fecha</h2>
   <form method="get" class="formulario-fecha">
+    <input type="hidden" name="anio" value="{{ anio }}">
     <input type="hidden" name="mes" value="{{ mes }}">
     <div class="campo">
       <label for="fecha">Fecha de referencia</label>
@@ -182,7 +181,7 @@
       </div>
     </div>
   {% else %}
-    <p class="alert alert-info" role="status">No hay datos para la fecha de referencia ({{ fecha|date:"d/m/Y" }}) fuera del período septiembre-diciembre de 2026.</p>
+    <p class="alert alert-info" role="status">No hay datos para la fecha de referencia ({{ fecha|date:"d/m/Y" }}): está fuera del período cargado{% if periodo %}, de {{ periodo|texto_periodo }}{% endif %}.</p>
   {% endif %}
 </section>
 {% endwith %}
