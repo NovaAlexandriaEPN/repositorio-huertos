@@ -1,10 +1,13 @@
 """Pruebas del calendario lunar con meses de dos años (J7, HU-007).
 
-Usan eventos ficticios: no dependen de los datos de luna.py ni de la fecha de hoy.
+Casi todas usan eventos ficticios: no dependen de los datos de luna.py ni de la fecha de
+hoy. CalendarioConDatosCargadosTests usa los datos reales de USNO (J7b).
 """
 from datetime import UTC, date, datetime
+from io import StringIO
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -155,3 +158,48 @@ class VistaCalendarioTests(TestCase):
             with self.subTest(parametros=parametros):
                 respuesta = self.client.get(reverse("catalogo:calendario"), parametros)
                 self.assertEqual(respuesta.status_code, 400)
+
+
+class CalendarioConDatosCargadosTests(TestCase):
+    """J7b: con los eventos de luna.py, el calendario llega hasta marzo de 2027."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("cargar_catalogo", stdout=StringIO())
+        cls.usuario = con_aceptaciones_vigentes(get_user_model().objects.create_user(
+            username="lectora-datos", password="clave-segura-123",
+            nombre_completo="Lectora", fecha_nacimiento=date(2000, 1, 1)))
+
+    def setUp(self):
+        self.client.force_login(self.usuario)
+
+    def test_periodo_cargado_va_de_septiembre_de_2026_a_marzo_de_2027(self):
+        self.assertEqual(EventoLunar.objects.count(), 29)
+        periodo = periodo_calendario()
+        self.assertEqual((periodo["inicio"], periodo["fin"]), (date(2026, 9, 1), date(2027, 3, 31)))
+        for anio, mes in ((2027, 1), (2027, 2), (2027, 3)):
+            with self.subTest(mes=mes):
+                self.assertEqual(calendario_local(anio, mes, date(anio, mes, 1))["eventos"].count(), 4)
+
+    def test_marzo_de_2027_muestra_el_cambio_de_dia_en_guayaquil(self):
+        respuesta = self.client.get(reverse("catalogo:calendario"),
+                                    {"anio": 2027, "mes": 3, "fecha": "2027-03-29"})
+
+        self.assertEqual(respuesta.status_code, 200)
+        # 2027-03-30 00:54 UTC es el 29 de marzo de 2027 a las 19:54 en Guayaquil.
+        self.assertContains(respuesta, "29/03/2027 19:54")
+        self.assertContains(respuesta, "septiembre de 2026 a marzo de 2027")
+        self.assertNotContains(respuesta, "fuera del período")
+
+    def test_diciembre_enlaza_con_enero_y_abril_queda_fuera(self):
+        diciembre = self.client.get(reverse("catalogo:calendario"),
+                                    {"anio": 2026, "mes": 12, "fecha": "2026-12-01"})
+        self.assertContains(diciembre, "?anio=2027&amp;mes=1")
+        abril = self.client.get(reverse("catalogo:calendario"),
+                                {"anio": 2027, "mes": 4, "fecha": "2027-04-01"})
+        self.assertContains(abril, "Abril de 2027 está fuera del período cargado")
+
+    def test_volver_a_cargar_no_duplica_los_eventos(self):
+        call_command("cargar_catalogo", stdout=StringIO())
+
+        self.assertEqual(EventoLunar.objects.count(), 29)

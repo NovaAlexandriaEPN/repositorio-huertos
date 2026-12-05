@@ -183,13 +183,16 @@ class EntregaMatthewTests(TestCase):
     def test_eventos_usno_en_utc(self):
         from datetime import timedelta
         from .datos import EVENTOS
-        self.assertEqual(len(EVENTOS), 17)
-        self.assertEqual(len({e["codigo"] for e in EVENTOS}), 17)
+        # 17 eventos de 2026 (M2-08) y 12 de enero a marzo de 2027 (J7b).
+        self.assertEqual(len(EVENTOS), 29)
+        self.assertEqual(len({e["codigo"] for e in EVENTOS}), 29)
         for evento in EVENTOS:
             self.assertEqual(evento["instante"].utcoffset(), timedelta(0))
         primero, ultimo = EVENTOS[0], EVENTOS[-1]
         self.assertEqual((primero["tipo"], primero["instante"].isoformat()), ("menguante", "2026-09-04T07:51:00+00:00"))
-        self.assertEqual((ultimo["tipo"], ultimo["instante"].isoformat()), ("menguante", "2026-12-30T18:59:00+00:00"))
+        self.assertEqual((ultimo["tipo"], ultimo["instante"].isoformat()), ("menguante", "2027-03-30T00:54:00+00:00"))
+        instantes = [e["instante"] for e in EVENTOS]
+        self.assertEqual(instantes, sorted(instantes))
 
     def test_opciones_con_explicacion_y_materiales_por_metodo(self):
         from .datos import MATERIALES, OPCIONES
