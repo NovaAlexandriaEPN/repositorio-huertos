@@ -12,14 +12,17 @@ Moderación (alcance §4, RC-10):
   de ocultar y restaurar se pierde, haya o no reportes.
 - ocultar() y restaurar() son el único camino para moderar: actualizan el estado
   y crean la fila del historial en la misma transacción, con el mismo autor,
-  motivo y fecha. La moderación (B4) los usa en lugar de escribir los campos.
+  motivo y fecha. Solo una cuenta activa del MSP puede usarlos. La moderación
+  (B4, foro/moderacion.py) los llama en lugar de escribir los campos.
 """
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
+
+from cuentas.permisos import es_msp
 
 # Longitudes del alcance V2 (los formularios validan los mínimos).
 TITULO_MIN, TITULO_MAX = 5, 120
@@ -79,13 +82,22 @@ class Publicacion(models.Model):
 
     # --- Moderación: único camino para ocultar y restaurar -------------------
 
+    @staticmethod
+    def _exigir_msp(autor):
+        if not es_msp(autor):
+            raise PermissionDenied("Solo el personal del MSP puede moderar el foro.")
+
     def _registrar(self, accion, autor, motivo, fecha):
         objetivo = {"tema": self} if isinstance(self, Tema) else {"respuesta": self}
         Moderacion.objects.create(accion=accion, motivo=motivo, autor=autor, fecha=fecha, **objetivo)
 
     @transaction.atomic
     def ocultar(self, autor, motivo):
-        """Oculta la publicación y lo registra en el historial. Lanza ValidationError si no procede."""
+        """Oculta la publicación y lo registra en el historial.
+
+        Lanza PermissionDenied si el autor no es del MSP y ValidationError si no procede.
+        """
+        self._exigir_msp(autor)
         motivo = (motivo or "").strip()
         if not motivo:
             raise ValidationError("Indica el motivo del ocultamiento.")
@@ -99,7 +111,8 @@ class Publicacion(models.Model):
 
     @transaction.atomic
     def restaurar(self, autor, motivo):
-        """Vuelve a mostrar una publicación oculta y lo registra en el historial."""
+        """Vuelve a mostrar una publicación oculta y lo registra en el historial (mismas reglas)."""
+        self._exigir_msp(autor)
         motivo = (motivo or "").strip()
         if not motivo:
             raise ValidationError("Indica el motivo de la restauración.")

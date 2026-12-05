@@ -175,7 +175,7 @@ Las imágenes del foro, las fotos de evidencia (sección 7) y las fotos del cat�
   - ocultar la publicación con un motivo obligatorio, lo que atiende sus reportes;
   - descartar los reportes;
   - restaurar una publicación oculta con un motivo.
-- También puede ocultar una publicación sin que exista un reporte. Todas las acciones piden confirmación y guardan autor y fecha.
+- También puede ocultar una publicación sin que exista un reporte. Todas las acciones piden confirmación y guardan autor y fecha. Un historial de moderación conserva cada ocultamiento y cada restauración, aunque una misma publicación se oculte varias veces.
 - Una publicación oculta no se borra: los demás ven «Publicación ocultada por moderación del MSP» con la fecha, el autor ve además el motivo y el MSP ve el contenido.
 - Ocultar un tema oculta también sus respuestas. Un contenido oculto no recibe respuestas ni reportes.
 - **Limitación aceptada:** el archivo de imagen de una publicación oculta sigue en el servidor. Su dirección deja de mostrarse, pero quien la haya copiado antes todavía puede abrirla.

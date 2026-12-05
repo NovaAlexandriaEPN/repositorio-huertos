@@ -61,7 +61,7 @@ El navegador también descarga el fondo del mapa desde OpenStreetMap.
 
 ## Modelo de datos
 
-Hay dieciséis modelos del dominio: los doce de V1, uno nuevo en `comunidades` y tres en `foro`. Además, `Usuario`, `Planta`, `Huerto` y `Actividad` reciben campos nuevos. Las insignias y los rankings no tienen modelo: se calculan.
+Hay diecisiete modelos del dominio: los doce de V1, uno nuevo en `comunidades` y cuatro en `foro`. Además, `Usuario`, `Planta`, `Huerto` y `Actividad` reciben campos nuevos. Las insignias y los rankings no tienen modelo: se calculan.
 
 | Módulo | Modelo | Contenido (cambios en negrita) |
 | --- | --- | --- |
@@ -70,10 +70,11 @@ Hay dieciséis modelos del dominio: los doce de V1, uno nuevo en `comunidades` y
 | comunidades | Huerto | Lo de V1. **`provincia` con la lista de 24 provincias; `latitud` y `longitud` decimales opcionales (9 dígitos, 6 decimales); `validacion_estado` (pendiente, validado o rechazado; por defecto pendiente); `configuracion_actualizada` (fecha y hora del último cambio real).** |
 | comunidades | RevisionHuerto (nuevo) | Huerto, estado resultante, motivo, autor y fecha. Solo se añaden registros: nunca se editan ni se borran. |
 | actividades | Actividad | Lo de V1. **`evidencia` (foto opcional) y `evidencia_descripcion`.** |
-| foro | Publicacion (abstracto) | Autor, texto, fecha, imagen opcional, descripción de la imagen, oculto, motivo, autor y fecha del ocultamiento. No crea tabla. |
+| foro | Publicacion (abstracto) | Autor, texto, fecha, imagen opcional, descripción de la imagen, `oculto`; motivo, autor y fecha del último ocultamiento (`motivo_ocultamiento`, `ocultado_por`, `ocultado_en`) y de la última restauración (`motivo_restauracion`, `restaurado_por`, `restaurado_en`). Métodos `ocultar(autor, motivo)` y `restaurar(autor, motivo)`. No crea tabla. |
 | foro | Tema (nuevo) | Publicacion, título y planta opcional del catálogo. |
 | foro | Respuesta (nuevo) | Publicacion, tema y **`automatica`**. Una respuesta automática no tiene autor ni texto: muestra los datos vigentes de la planta del tema. |
 | foro | Reporte (nuevo) | Cuenta que reporta, tema o respuesta, motivo, detalle, fecha, estado (pendiente, atendido o descartado), quién lo resolvió y cuándo. |
+| foro | Moderacion (nuevo) | Historial de moderación: tema o respuesta, acción (ocultar o restaurar), motivo, autor y fecha. Solo se añaden registros: nunca se editan ni se borran. |
 
 Los demás modelos de V1 (TipoActividad, Material, OpcionHuerto, EventoLunar, Comunidad, Miembro, PlantaHuerto y MarcaMaterial) no cambian.
 
@@ -83,7 +84,7 @@ Los demás modelos de V1 (TipoActividad, Material, OpcionHuerto, EventoLunar, Co
 | --- | --- |
 | `cuentas` | Bryan (B1) y después Juan (J4) |
 | `comunidades` | Bryan (B1) |
-| `foro` | Matthew (M1), con todos los campos incluidos los de moderación |
+| `foro` | Matthew (M1), con todos los campos incluidos los de moderación y el historial `Moderacion` |
 | `catalogo` | Matthew (M3a) |
 | `actividades` | Fernando (F4) |
 
@@ -142,7 +143,7 @@ Se conserva el enfoque de V1. Estos son los cambios:
 | mapa/servicios.py (nuevo) | `huertos_para_mapa(usuario)`: aplica la visibilidad por perfil, quita dirección y contacto, redondea las coordenadas ajenas a 2 decimales y devuelve una lista de diccionarios lista para `json_script`. | Fernando |
 | foro/servicios.py (nuevo) | `crear_tema`, `responder`, `listar_temas(pagina)` y `obtener_tema(usuario, tema_id)`, que aplica las reglas de lo oculto. | Matthew |
 | foro/automatica.py (nuevo) | `crear_respuesta_automatica(tema)`, que `crear_tema` llama dentro de su transacción cuando el tema tiene planta. | Juan |
-| foro/moderacion.py (nuevo) | Formularios y servicios de `reportar`, `reportes_pendientes`, `ocultar`, `restaurar` y `descartar_reportes`. Todas exigen MSP, salvo `reportar`. | Bryan |
+| foro/moderacion.py (nuevo) | Formularios y servicios de `reportar`, `reportes_pendientes`, `ocultar`, `restaurar` y `descartar_reportes`. Todas exigen MSP, salvo `reportar`. `ocultar` y `restaurar` llaman a los métodos `ocultar()` y `restaurar()` del modelo y atienden los reportes pendientes. | Bryan |
 
 ## Recorrido de una solicitud
 
@@ -178,7 +179,9 @@ Es el mismo patrón que `maestro_esperado` en V1.
   - No se llama a ningún servicio externo.
 - **Moderación:**
   - no borra filas ni archivos;
-  - `ocultar` y `restaurar` actualizan la publicación y atienden sus reportes pendientes en una sola transacción.
+  - `ocultar` y `restaurar` actualizan la publicación y atienden sus reportes pendientes en una sola transacción;
+  - los métodos `ocultar()` y `restaurar()` de `Tema` y `Respuesta` son el único camino para cambiar lo oculto: exigen una cuenta activa del MSP y un motivo, rechazan ocultar lo oculto o restaurar lo visible, y crean la fila de `Moderacion` con el mismo autor, motivo y fecha;
+  - así el historial conserva cada ocultamiento y cada restauración, aunque se repitan, y la publicación guarda el estado actual que muestran las pantallas (RC-10).
 
 ## Imágenes compartidas
 
