@@ -5,8 +5,74 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
+from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION, TEXTOS_LEGALES
 from .models import Usuario
+
+# Cada texto legal (clave de TEXTOS_LEGALES) y los campos de Usuario donde se guarda su aceptación.
+CAMPOS_ACEPTACION = {
+    "terminos": ("terminos_version", "terminos_fecha"),
+    "aviso_datos": ("consentimiento_version", "consentimiento_fecha"),
+    "reglas_foro": ("reglas_foro_version", "reglas_foro_fecha"),
+}
+
+NOMBRES_TEXTOS = {
+    "terminos": "los términos y condiciones",
+    "aviso_datos": "el aviso de datos",
+    "reglas_foro": "las reglas del foro",
+}
+
+
+def aceptaciones_pendientes(usuario) -> list[str]:
+    """Claves de los textos legales cuya versión vigente la cuenta todavía no aceptó.
+
+    Una cuenta de V1, una cuenta MSP recién creada o una cuenta que aceptó una
+    versión anterior tienen textos pendientes. No consulta la base de datos.
+    """
+    return [
+        clave
+        for clave, (campo_version, _) in CAMPOS_ACEPTACION.items()
+        if getattr(usuario, campo_version, "") != TEXTOS_LEGALES[clave]["version"]
+    ]
+
+
+def aceptar_condiciones(*, actor, aceptadas: dict[str, str]) -> Usuario:
+    """Guarda las aceptaciones pendientes de la cuenta de la sesión.
+
+    `aceptadas` relaciona cada clave de texto con la versión que la persona vio y
+    aceptó. Se exigen todas las pendientes en su versión vigente y se guardan con
+    la misma fecha y hora. Las aceptaciones que ya estaban vigentes no cambian.
+    """
+    if not actor.is_authenticated or not actor.is_active or actor.pk is None:
+        raise PermissionDenied("Debes iniciar sesión para aceptar las condiciones.")
+
+    with transaction.atomic():
+        try:
+            usuario = Usuario.objects.get(pk=actor.pk, is_active=True)
+        except Usuario.DoesNotExist as error:
+            raise PermissionDenied("La cuenta no está disponible.") from error
+
+        pendientes = aceptaciones_pendientes(usuario)
+        for clave in pendientes:
+            if clave not in aceptadas:
+                raise ValidationError(
+                    {f"acepta_{clave}": f"Para continuar debes aceptar {NOMBRES_TEXTOS[clave]}."}
+                )
+            if aceptadas[clave] != TEXTOS_LEGALES[clave]["version"]:
+                raise ValidationError(
+                    f"Cambió el texto de {NOMBRES_TEXTOS[clave]}. Vuelve a cargar la página y revísalo."
+                )
+
+        ahora = timezone.now()
+        campos = []
+        for clave in pendientes:
+            campo_version, campo_fecha = CAMPOS_ACEPTACION[clave]
+            setattr(usuario, campo_version, TEXTOS_LEGALES[clave]["version"])
+            setattr(usuario, campo_fecha, ahora)
+            campos += [campo_version, campo_fecha]
+        if campos:
+            usuario.save(update_fields=campos)
+
+    return usuario
 
 
 def _exigir_aceptacion(*, campo: str, acepta: bool, version: str, vigente: str, nombre: str) -> None:

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from .models import Usuario
+from .pruebas import con_aceptaciones_vigentes
 from .servicios import actualizar_perfil, registrar_usuario
 
 
@@ -308,12 +309,12 @@ class SesionesTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.usuario = Usuario.objects.create_user(
+        cls.usuario = con_aceptaciones_vigentes(Usuario.objects.create_user(
             username="sesion_prueba",
             password=cls.password,
             nombre_completo="Persona de prueba",
             fecha_nacimiento=timezone.localdate() - timedelta(days=365 * 20),
-        )
+        ))
         cls.inactivo = Usuario.objects.create_user(
             username="cuenta_inactiva",
             password=cls.password,
@@ -495,6 +496,7 @@ class PerfilTests(TestCase):
             consentimiento_fecha=timezone.now(),
             consentimiento_version=AVISO_DATOS_VERSION,
         )
+        con_aceptaciones_vigentes(cls.usuario)
         cls.otra_persona = Usuario.objects.create_user(
             username="otra_persona",
             password=cls.password,

@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.password_validation import password_validators_help_text_html
 
-from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
+from .aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION, TEXTOS_LEGALES
 from .models import Usuario
 
 # Campo oculto de versión, versión vigente y texto que cambió, para cada aceptación.
@@ -142,4 +142,29 @@ class PerfilForm(forms.ModelForm):
                 format="%Y-%m-%d", attrs={"type": "date", "autocomplete": "bday"}
             ),
             "talentos_ancestrales": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
+class AceptacionForm(forms.Form):
+    """Casillas para aceptar solo los textos legales que la cuenta tiene pendientes."""
+
+    def __init__(self, *args, pendientes, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pendientes = list(pendientes)
+        for clave in self.pendientes:
+            texto = TEXTOS_LEGALES[clave]
+            self.fields[f"acepta_{clave}"] = forms.BooleanField(
+                label=f"He leído y acepto: {texto['titulo']} (versión {texto['version']}).",
+                error_messages={"required": f"Para continuar debes aceptar: {texto['titulo'].lower()}."},
+            )
+            self.fields[f"version_{clave}"] = forms.CharField(
+                widget=forms.HiddenInput, initial=texto["version"]
+            )
+
+    def aceptadas(self) -> dict[str, str]:
+        """Versión que la persona vio de cada texto pendiente marcado."""
+        return {
+            clave: self.cleaned_data[f"version_{clave}"]
+            for clave in self.pendientes
+            if self.cleaned_data.get(f"acepta_{clave}")
         }

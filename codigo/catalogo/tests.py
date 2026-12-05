@@ -2,6 +2,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
+from cuentas.pruebas import con_aceptaciones_vigentes
+
 from .models import Material, MetodoSiembra, Planta
 
 
@@ -213,9 +215,9 @@ class PantallasCatalogoTests(TestCase):
         from django.contrib.auth import get_user_model
         from django.core.management import call_command
         call_command("cargar_catalogo", stdout=StringIO())
-        cls.usuario = get_user_model().objects.create_user(
+        cls.usuario = con_aceptaciones_vigentes(get_user_model().objects.create_user(
             username="lectora", password="clave-segura-123",
-            nombre_completo="Lectora", fecha_nacimiento=date(2000, 1, 1))
+            nombre_completo="Lectora", fecha_nacimiento=date(2000, 1, 1)))
 
     def setUp(self):
         self.client.force_login(self.usuario)
@@ -350,9 +352,9 @@ class SegundaCargaTests(TestCase):
         call_command("cargar_catalogo", stdout=StringIO())
 
         def cuenta(nombre):
-            return Usuario.objects.create_user(
+            return con_aceptaciones_vigentes(Usuario.objects.create_user(
                 username=nombre, password="ClaveDePrueba_2026!", nombre_completo=nombre,
-                fecha_nacimiento=timezone.localdate() - timedelta(days=7000))
+                fecha_nacimiento=timezone.localdate() - timedelta(days=7000)))
 
         # Base ficticia: comunidad con huerto, planta, material marcado, historial y maestro.
         responsable = cuenta("responsable_j2")

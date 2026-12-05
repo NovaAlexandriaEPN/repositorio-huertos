@@ -8,6 +8,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from cuentas.pruebas import con_aceptaciones_vigentes
+
 from .models import EventoLunar
 from .servicios import anio_de_mes, calendario_local, periodo_calendario
 from .templatetags.presentacion import cuadricula_mes, texto_periodo
@@ -118,9 +120,9 @@ class VistaCalendarioTests(TestCase):
     def setUpTestData(cls):
         crear_evento("dic", "nueva", 2026, 12, 9, 0)
         crear_evento("ene", "llena", 2027, 1, 15, 12)
-        cls.usuario = get_user_model().objects.create_user(
+        cls.usuario = con_aceptaciones_vigentes(get_user_model().objects.create_user(
             username="lectora-calendario", password="clave-segura-123",
-            nombre_completo="Lectora", fecha_nacimiento=date(2000, 1, 1))
+            nombre_completo="Lectora", fecha_nacimiento=date(2000, 1, 1)))
 
     def setUp(self):
         self.client.force_login(self.usuario)

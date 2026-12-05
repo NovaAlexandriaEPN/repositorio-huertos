@@ -1,0 +1,42 @@
+{% extends "base_acceso.html" %}
+
+{% block titulo %}Aceptar condiciones · Huertos{% endblock %}
+
+{% block foto_clase %}acceso-foto-siembra{% endblock %}
+{% block foto_titulo %}Cuidamos lo que compartes.{% endblock %}
+{% block foto_texto %}Antes de seguir, revisa las condiciones vigentes.{% endblock %}
+
+{% block encabezado %}
+<h1>Antes de continuar</h1>
+<p>Actualizamos {% if textos|length == 1 %}un texto que debes aceptar{% else %}los textos que debes aceptar{% endif %} para seguir usando Huertos. Puedes leerlos completos antes de marcar cada casilla.</p>
+{% endblock %}
+
+{% block contenido %}
+{% include "componentes/errores.html" with form=form %}
+
+<form method="post" action="{% url 'cuentas:aceptar_condiciones' %}" class="formulario-acceso">
+  {% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+  <fieldset>
+    <legend>Condiciones pendientes</legend>
+    {% for pendiente in textos %}
+      {{ pendiente.version }}
+      {% include "componentes/texto_legal.html" with texto=pendiente.texto %}
+      <div class="aceptacion">
+        {{ pendiente.casilla }}
+        <label for="{{ pendiente.casilla.id_for_label }}">{{ pendiente.casilla.label }}</label>
+      </div>
+    {% endfor %}
+  </fieldset>
+
+  <button type="submit" class="boton-ancho">Aceptar y continuar <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+</form>
+{% endblock %}
+
+{% block pie %}
+<form method="post" action="{% url 'cuentas:logout' %}" class="pie-acceso">
+  {% csrf_token %}
+  <p>¿No quieres aceptarlas ahora? <button type="submit" class="boton-enlace">Cerrar sesión</button></p>
+</form>
+{% endblock %}

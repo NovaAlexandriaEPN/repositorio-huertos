@@ -14,6 +14,7 @@ from django.utils import timezone
 from catalogo.models import Material, MetodoSiembra, OpcionHuerto, Planta
 from cuentas.aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from cuentas.models import Usuario
+from cuentas.pruebas import con_aceptaciones_vigentes
 
 from .models import (
     Comunidad,
@@ -41,11 +42,11 @@ from .servicios import (
 
 
 def crear_usuario(username):
-    return Usuario.objects.create_user(
+    return con_aceptaciones_vigentes(Usuario.objects.create_user(
         username=username,
         nombre_completo=username,
         fecha_nacimiento=date(2000, 1, 1),
-    )
+    ))
 
 
 def datos_comunidad(responsable, **cambios):
@@ -1477,12 +1478,12 @@ class HuertoValidacionYRevisionTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         preparar_datos_configurador(cls)
-        cls.msp = Usuario.objects.create_user(
+        cls.msp = con_aceptaciones_vigentes(Usuario.objects.create_user(
             username="msp_revisor",
             nombre_completo="Supervisor MSP",
             fecha_nacimiento=date(1990, 5, 10),
             es_msp=True,
-        )
+        ))
 
     def crear_huerto(self, **cambios):
         datos = {
