@@ -4,6 +4,13 @@ from django.db import models
 from django.utils import timezone
 
 
+def _fecha_y_version_juntas(prefijo: str) -> models.Q:
+    """Condición: la fecha y la versión de una aceptación están ambas vacías o ambas informadas."""
+    return models.Q(**{f"{prefijo}_fecha__isnull": True, f"{prefijo}_version": ""}) | (
+        models.Q(**{f"{prefijo}_fecha__isnull": False}) & ~models.Q(**{f"{prefijo}_version": ""})
+    )
+
+
 class Usuario(AbstractUser):
     """Cuenta de acceso y datos personales del participante."""
 
@@ -46,6 +53,21 @@ class Usuario(AbstractUser):
         "versión del aviso aceptado", max_length=30, blank=True, editable=False
     )
 
+    # Términos y reglas del foro (V2). El registro los guarda junto con el aviso
+    # de datos; una cuenta creada en V1 los tiene vacíos hasta aceptarlos.
+    terminos_fecha = models.DateTimeField(
+        "fecha de aceptación de los términos", null=True, blank=True, editable=False
+    )
+    terminos_version = models.CharField(
+        "versión de los términos aceptados", max_length=30, blank=True, editable=False
+    )
+    reglas_foro_fecha = models.DateTimeField(
+        "fecha de aceptación de las reglas del foro", null=True, blank=True, editable=False
+    )
+    reglas_foro_version = models.CharField(
+        "versión de las reglas del foro aceptadas", max_length=30, blank=True, editable=False
+    )
+
     REQUIRED_FIELDS = ["nombre_completo", "fecha_nacimiento"]
 
     class Meta:
@@ -64,6 +86,20 @@ class Usuario(AbstractUser):
                 ),
                 violation_error_message=(
                     "La fecha y la versión del consentimiento deben registrarse juntas."
+                ),
+            ),
+            models.CheckConstraint(
+                name="cuentas_usuario_terminos_completo",
+                condition=_fecha_y_version_juntas("terminos"),
+                violation_error_message=(
+                    "La fecha y la versión de los términos deben registrarse juntas."
+                ),
+            ),
+            models.CheckConstraint(
+                name="cuentas_usuario_reglas_foro_completo",
+                condition=_fecha_y_version_juntas("reglas_foro"),
+                violation_error_message=(
+                    "La fecha y la versión de las reglas del foro deben registrarse juntas."
                 ),
             ),
         ]
