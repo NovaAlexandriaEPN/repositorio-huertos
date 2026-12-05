@@ -18,6 +18,7 @@ from .servicios import (
     aceptaciones_pendientes,
     aceptar_condiciones,
     actualizar_perfil,
+    estado_aceptaciones,
     registrar_usuario,
 )
 
@@ -179,7 +180,6 @@ def perfil(request):
         "cuentas/perfil.html",
         {
             "form": form,
-            "aviso_secciones": AVISO_DATOS_SECCIONES,
-            "aviso_version": AVISO_DATOS_VERSION,
+            "aceptaciones": estado_aceptaciones(request.user),
         },
     )

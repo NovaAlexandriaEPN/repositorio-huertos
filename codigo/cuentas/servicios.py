@@ -35,6 +35,22 @@ def aceptaciones_pendientes(usuario) -> list[str]:
     ]
 
 
+def estado_aceptaciones(usuario) -> list[dict]:
+    """Cada texto legal vigente con la versión y la fecha que aceptó la cuenta, para el perfil."""
+    estado = []
+    for clave, (campo_version, campo_fecha) in CAMPOS_ACEPTACION.items():
+        texto = TEXTOS_LEGALES[clave]
+        version_aceptada = getattr(usuario, campo_version, "")
+        estado.append({
+            "clave": clave,
+            "texto": texto,
+            "version_aceptada": version_aceptada,
+            "fecha": getattr(usuario, campo_fecha, None),
+            "vigente": version_aceptada == texto["version"],
+        })
+    return estado
+
+
 def aceptar_condiciones(*, actor, aceptadas: dict[str, str]) -> Usuario:
     """Guarda las aceptaciones pendientes de la cuenta de la sesión.
 
