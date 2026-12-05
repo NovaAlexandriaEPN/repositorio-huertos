@@ -8,6 +8,7 @@
   <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
   {% include "componentes/iconos.html" %}
@@ -61,7 +62,7 @@
           <p class="etiqueta-menu" id="menu-explorar">Explorar</p>
           <ul class="list-unstyled" aria-labelledby="menu-explorar">
             {# F3 (Fernando): Mapa #}
-            {# M1 (Matthew): Foro #}
+            {% include "componentes/enlace_menu.html" with ruta="foro:lista" texto="Foro" icono="conversacion" tambien="foro:nuevo_tema foro:tema foro:responder" %}
             {# G2 (Guillermo): Rankings #}
           </ul>
         </div>
@@ -91,7 +92,7 @@
           <ul class="list-unstyled" aria-labelledby="menu-explorar">
             {# F3 (Fernando): Mapa #}
             {# G2 (Guillermo): Rankings #}
-            {# M1 (Matthew): Foro #}
+            {% include "componentes/enlace_menu.html" with ruta="foro:lista" texto="Foro" icono="conversacion" tambien="foro:nuevo_tema foro:tema foro:responder" %}
           </ul>
         </div>
 
@@ -126,5 +127,6 @@
     </main>
   </div>
   {% endblock %}
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

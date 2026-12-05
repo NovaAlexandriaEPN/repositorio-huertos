@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block titulo %}Nuevo tema · Foro · Huertos{% endblock %}
+
+{% block contenido %}
+<div class="introduccion">
+  <h1>Nuevo tema</h1>
+  <p>Comparte una experiencia o una duda. No publiques dosis, diagnósticos ni datos personales.</p>
+</div>
+{% include "foro/_aviso.html" %}
+{% include "componentes/errores.html" with form=form %}
+<form method="post" action="{% url 'foro:nuevo_tema' %}" class="formulario" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% for campo in form %}
+  <div class="campo">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    <div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>
+  </div>
+  {% endfor %}
+  <div class="acciones">
+    <button type="submit">Publicar tema</button>
+    <a href="{% url 'foro:lista' %}">Volver al foro</a>
+  </div>
+</form>
+{% endblock %}

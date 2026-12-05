@@ -1,8 +1,10 @@
 from django import forms
+from django.core.exceptions import ValidationError
 
 from catalogo.models import MetodoSiembra, OpcionHuerto, Planta
 
 from .models import Comunidad, Huerto, PlantaHuerto
+from .ubicacion import LATITUD_MAXIMA, LATITUD_MINIMA, LONGITUD_MAXIMA, LONGITUD_MINIMA, validar_coordenadas
 
 
 class ComunidadForm(forms.ModelForm):
@@ -59,15 +61,52 @@ class HuertoForm(forms.ModelForm):
     class Meta:
         model = Huerto
         fields = (
-            "provincia", "parroquia", "direccion", "area_m2",
+            "provincia", "parroquia", "direccion", "latitud", "longitud", "area_m2",
             "disenos", "cerca", "suelo", "fuente_agua", "abonos",
         )
-        labels = {"area_m2": "Área en m²"}
+        labels = {
+            "area_m2": "Área en m²",
+            "latitud": "Latitud (opcional)",
+            "longitud": "Longitud (opcional)",
+        }
         widgets = {
             "disenos": forms.CheckboxSelectMultiple,
             "abonos": forms.CheckboxSelectMultiple,
             "area_m2": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
+            "latitud": forms.NumberInput(
+                attrs={
+                    "step": "0.000001",
+                    "min": str(LATITUD_MINIMA),
+                    "max": str(LATITUD_MAXIMA),
+                    "inputmode": "decimal",
+                    "placeholder": "-0.180653",
+                }
+            ),
+            "longitud": forms.NumberInput(
+                attrs={
+                    "step": "0.000001",
+                    "min": str(LONGITUD_MINIMA),
+                    "max": str(LONGITUD_MAXIMA),
+                    "inputmode": "decimal",
+                    "placeholder": "-78.467838",
+                }
+            ),
         }
+
+    def clean(self):
+        datos = super().clean()
+        if "latitud" in self.errors or "longitud" in self.errors:
+            return datos
+        try:
+            latitud, longitud = validar_coordenadas(
+                datos.get("latitud"), datos.get("longitud")
+            )
+        except ValidationError as error:
+            self.add_error(None, error)
+        else:
+            datos["latitud"] = latitud
+            datos["longitud"] = longitud
+        return datos
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
