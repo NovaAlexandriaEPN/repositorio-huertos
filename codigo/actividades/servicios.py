@@ -11,7 +11,8 @@ from datetime import datetime, timedelta, timezone as zona_utc
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Sum
+from django.db.models import IntegerField, Q, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from catalogo.models import TipoActividad
@@ -105,6 +106,33 @@ def puntos_por_usuario(huerto):
     filas = Actividad.objects.filter(huerto=huerto, estado=ACTIVA).values("actor_original_id").annotate(total=Sum("puntos"))
     return {fila["actor_original_id"]: fila["total"] for fila in filas}
 
+def ranking_nacional():
+    """Comunidades con huerto validado, de mayor a menor puntaje, en una sola consulta.
+
+    Los puntos son la suma de los otorgados en actividades activas, así que una
+    anulación actualiza el ranking sin totales guardados. Las comunidades empatadas
+    comparten puesto (1, 1, 3) y se ordenan por nombre. Un huerto pendiente o
+    rechazado no aparece. Solo expone datos de la comunidad, nunca de sus personas.
+    """
+    huertos = (
+        Huerto.objects.filter(validacion_estado=Huerto.EstadoValidacion.VALIDADO)
+        .select_related("comunidad")
+        .annotate(total=Coalesce(
+            Sum("actividades__puntos", filter=Q(actividades__estado=ACTIVA)), 0,
+            output_field=IntegerField()))
+        .order_by("-total", "comunidad__nombre", "comunidad_id")
+    )
+    filas = []
+    for indice, huerto in enumerate(huertos, start=1):
+        empatada = bool(filas) and filas[-1]["puntos"] == huerto.total
+        filas.append({
+            "puesto": filas[-1]["puesto"] if empatada else indice,
+            "comunidad_id": huerto.comunidad_id,
+            "comunidad": huerto.comunidad.nombre,
+            "provincia": huerto.get_provincia_display(),
+            "puntos": huerto.total,
+        })
+    return filas
 
 def _estado(actividades):
     estado = "planeada"
