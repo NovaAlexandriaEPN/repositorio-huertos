@@ -18,13 +18,13 @@
 <ul class="lista-temas list-unstyled d-grid gap-3">
   {% for tema in page_obj %}
   <li class="tarjeta">
-    {% if tema.oculto %}
-      <p class="tarjeta-titulo">{% include "componentes/etiqueta_estado.html" with estado="oculto" texto="Oculta" %} Publicación ocultada por moderación del MSP</p>
+    {% if tema.oculto and not usuario_es_msp %}
+      <p class="tarjeta-titulo">{% include "componentes/etiqueta_estado.html" with estado="oculto" texto="Oculta" %} Publicación ocultada por moderación del MSP el {{ tema.ocultado_en|date:"j M Y, H:i" }}</p>
       <p class="ayuda"><a href="{% url 'foro:tema' tema.pk %}">Ver el tema</a></p>
     {% else %}
-      <h2 class="tarjeta-titulo"><a href="{% url 'foro:tema' tema.pk %}">{{ tema.titulo }}</a></h2>
+      <h2 class="tarjeta-titulo">{% if tema.oculto %}{% include "componentes/etiqueta_estado.html" with estado="oculto" texto="Oculta" %} {% endif %}<a href="{% url 'foro:tema' tema.pk %}">{{ tema.titulo }}</a></h2>
       <p class="ayuda">
-        {{ tema.autor.nombre_completo }}{% if tema.autor.es_msp %} <span class="etiqueta">MSP</span>{% endif %}
+        {{ tema.autor.nombre_completo }}{% if tema.autor_es_msp %} <span class="etiqueta">MSP</span>{% endif %}
         · {% if tema.planta %}{{ tema.planta.nombre_comun }} · {% endif %}
         {{ tema.num_respuestas }} respuesta{{ tema.num_respuestas|pluralize }}
         · Última actividad: <time datetime="{{ tema.ultima_actividad|date:'c' }}">{{ tema.ultima_actividad|date:"j M Y, H:i" }}</time>

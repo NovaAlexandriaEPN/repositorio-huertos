@@ -15,7 +15,7 @@
 </article>
 
 <section class="respuestas mt-5" aria-labelledby="titulo-respuestas">
-  <h2 id="titulo-respuestas" class="titulo-seccion">Respuestas ({{ respuestas|length }})</h2>
+  <h2 id="titulo-respuestas" class="titulo-seccion">Respuestas ({{ num_respuestas_visibles }})</h2>
   {% for item in respuestas %}
   <article class="tarjeta respuesta mb-3" id="respuesta-{{ item.publicacion.pk }}">
     {% if item.publicacion.automatica %}
@@ -39,6 +39,7 @@
     <div class="campo">
       <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
       {{ campo }}
+      {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
       <div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>
     </div>
     {% endfor %}
