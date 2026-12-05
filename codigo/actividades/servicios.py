@@ -451,5 +451,6 @@ def obtener_resumen_huerto(huerto, usuario):
         "puntos_usuario": puntos.get(usuario.pk, 0),
         "nivel_usuario": calcular_nivel(puntos.get(usuario.pk, 0), miembro.pk == huerto.maestro_id),
         "es_responsable": es_responsable(usuario, huerto),
+        "ultima_revision": huerto.revisiones.select_related("autor").first(),
     })
     return resumen
