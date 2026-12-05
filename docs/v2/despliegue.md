@@ -15,7 +15,7 @@ Este documento explica cómo está publicada la aplicación, cómo se vuelve a d
 | Servicio | PythonAnywhere, plan gratuito (Beginner) |
 | Cuenta | `huertosnova` |
 | Enlace público | <https://huertosnova.pythonanywhere.com> |
-| Correo de la cuenta | `juancachuro@gmail.com` |
+| Correo de la cuenta | Correo del titular (Juan) |
 | Acceso | Juan (titular) y Bryan (emergencias).|
 | Primer despliegue | 30-11-2026 13:09 |
 | Commit desplegado | 933e807 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #29 from NovaAlexandriaEPN/juanChuga |
