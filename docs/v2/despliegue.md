@@ -102,7 +102,7 @@ En la pestaña **Web**:
 
    Cuando `settings.py` tenga `STATIC_ROOT` (tarea B1), el mapeo `/static/` cambia a `/home/huertosnova/repositorio-huertos/codigo/staticfiles` y cada redespliegue ejecuta `collectstatic` (sección 5).
 5. **Security**: activar **Force HTTPS**.
-6. Pulsar **Reload** y después **Run until 1 months from today**.
+6. Pulsar **Reload** y después **Run until 1 month from today**.
 
 ### 3.5 Archivo WSGI
 
@@ -241,7 +241,9 @@ Advertencias que se esperan por el dominio compartido `pythonanywhere.com`:
 | Fecha y hora | Hito | Commit | Quién | Respaldo previo | Prueba de humo |
 | --- | --- | --- | --- | --- | --- |
 | 30/11/2026 | V1 en `codigo/` (J2) | 933e807 | Juan | No aplica (base nueva) | Aprobada |
-| 4/12/2026 | H1 de V2 en `codigo/` (JH-01) | 0e65af7 | Juan | No aplica (todavía no existe la base de datos de la V2) | Aprobada |
+| 4/12/2026 | H1 de V2 en `codigo/` (JH-01) | 0e65af7 | Juan | db-20261205-0239.sqlite3 | Aprobada |
+| 5/12/2026 | H2 de V2 en `codigo/` (JH-02)| ecaddab | Juan | db-20261206-0245.sqlite3 | Aprobada |
+
 
 ## 11. Problemas frecuentes
 
@@ -255,7 +257,8 @@ Lo primero es revisar **Web** → **Log files** → **Error log** (al final del 
 | Página sin estilos | El mapeo `/static/` está mal escrito o, desde B1, faltó `collectstatic`. | Revisar la sección 3.4 o ejecutar `collectstatic`. |
 | `no such table` | Faltó `migrate` en `codigo/` o la base está en otra carpeta. | `cd ~/repositorio-huertos/codigo` y `python manage.py migrate`. |
 | Imágenes del foro no se ven | Falta el mapeo `/media/` o la carpeta `media/`. | Revisar la sección 3.4 y ejecutar `mkdir -p media`. |
-| La aplicación dejó de responder después de tres meses | Venció la vigencia del plan gratuito. | Pulsar **Run until 1 months from today** en la pestaña **Web**. |
+| El mapa muestra «403 Access blocked» de OpenStreetMap | OpenStreetMap exige la cabecera `Referer` y Django envía `Referrer-Policy: same-origin`, que la omite. Ocurrió en H2 (6/12/2026). | La capa de teselas usa `referrerPolicy: 'strict-origin-when-cross-origin'` (solo se envía el origen del sitio) y la URL `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, en `ubicacion.js` y en `mapa.js`. Después de cambiarlo: `collectstatic`, **Reload** y recargar el navegador con Ctrl + F5. |
+| La aplicación dejó de responder después de tres meses | Venció la vigencia del plan gratuito. | Pulsar **Run until 1 month from today** en la pestaña **Web**. |
 
 ## 12. Límites del plan gratuito
 

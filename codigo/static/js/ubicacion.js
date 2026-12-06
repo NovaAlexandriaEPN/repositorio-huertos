@@ -108,10 +108,14 @@
       mapa = window.L.map(contenedor).setView(CENTRO_ECUADOR, ZOOM_ECUADOR);
 
       var avisoSinTeselas = false;
+      // OpenStreetMap exige saber qué sitio pide las teselas (cabecera Referer).
+      // Django envía Referrer-Policy: same-origin, que la omite; para las teselas
+      // se envía solo el origen del sitio, nunca la ruta de la página.
       var capaOsm = window.L.tileLayer(
-        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         {
           maxZoom: 19,
+          referrerPolicy: 'strict-origin-when-cross-origin',
           attribution:
             '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }
