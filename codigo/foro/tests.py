@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from io import BytesIO
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
@@ -25,6 +25,13 @@ from . import servicios
 from .models import Moderacion, Reporte, Respuesta, Tema
 
 
+def crear_msp(username):
+    msp = crear_usuario(username)
+    Usuario.objects.filter(pk=msp.pk).update(es_msp=True)
+    msp.refresh_from_db()
+    return msp
+
+
 def crear_usuario(username):
     return con_aceptaciones_vigentes(Usuario.objects.create_user(
         username=username, nombre_completo=username, fecha_nacimiento=date(2000, 1, 1)))
@@ -35,7 +42,7 @@ class ModelosForoTests(TestCase):
     def setUpTestData(cls):
         cls.autora = crear_usuario("autora_foro")
         cls.otra = crear_usuario("otra_foro")
-        cls.msp = crear_usuario("msp_foro")
+        cls.msp = crear_msp("msp_foro")
         cls.planta = Planta.objects.create(codigo="menta_foro", nombre_comun="Menta del foro")
         cls.tema = Tema.objects.create(autor=cls.autora, titulo="Cuidado de la menta", texto="¿Cada cuánto riegan?")
 
@@ -114,7 +121,7 @@ class ModelosForoTests(TestCase):
             restaurado_en=ahora - timedelta(days=1)))
 
     def test_ocultar_y_restaurar_registran_cada_ciclo(self):
-        otra_msp = crear_usuario("msp_historial")
+        otra_msp = crear_msp("msp_historial")
         self.tema.ocultar(self.msp, "Primero")
         self.tema.restaurar(self.msp, "R1")
         self.tema.ocultar(otra_msp, "Segundo")
@@ -135,7 +142,7 @@ class ModelosForoTests(TestCase):
         self.assertEqual(fila.motivo, "Datos personales")
 
     def test_volver_a_ocultar_actualiza_autor_y_motivo(self):
-        otra_msp = crear_usuario("msp_reocultar")
+        otra_msp = crear_msp("msp_reocultar")
         self.tema.ocultar(self.msp, "Primero")
         self.tema.restaurar(self.msp, "Corregido")
         self.tema.ocultar(otra_msp, "Otra vez")
@@ -143,6 +150,20 @@ class ModelosForoTests(TestCase):
         self.assertEqual((self.tema.oculto, self.tema.motivo_ocultamiento, self.tema.ocultado_por),
                          (True, "Otra vez", otra_msp))
         self.assertEqual((self.tema.motivo_restauracion, self.tema.restaurado_por), ("Corregido", self.msp))
+
+    def test_solo_el_msp_modera(self):
+        with self.assertRaises(PermissionDenied):
+            self.tema.ocultar(self.otra, "No soy MSP")
+        self.tema.ocultar(self.msp, "Dosis")
+        with self.assertRaises(PermissionDenied):
+            self.tema.restaurar(self.autora, "Tampoco")
+        Usuario.objects.filter(pk=self.msp.pk).update(is_active=False)
+        self.msp.refresh_from_db()
+        with self.assertRaises(PermissionDenied):
+            self.tema.restaurar(self.msp, "Cuenta desactivada")
+        self.tema.refresh_from_db()
+        self.assertTrue(self.tema.oculto)
+        self.assertEqual(self.tema.moderaciones.count(), 1)
 
     def test_moderacion_que_no_procede(self):
         casos = [
@@ -258,7 +279,7 @@ class TemasYRespuestasTests(TestCase):
     def setUpTestData(cls):
         cls.autora = crear_usuario("autora_vistas")
         cls.lectora = crear_usuario("lectora_vistas")
-        cls.msp = crear_usuario("msp_vistas")
+        cls.msp = crear_msp("msp_vistas")
         cls.planta = Planta.objects.create(codigo="ruda_foro", nombre_comun="Ruda del foro")
 
     def setUp(self):
@@ -617,7 +638,7 @@ class ImagenesForoTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.autora = crear_usuario("autora_imagen")
-        cls.msp = crear_usuario("msp_imagen")
+        cls.msp = crear_msp("msp_imagen")
 
     @classmethod
     def tearDownClass(cls):
