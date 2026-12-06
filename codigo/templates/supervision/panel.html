@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block titulo %}Panel de huertos · Supervisión MSP · Huertos{% endblock %}
+{% block ancho %}contenido contenido-amplio{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div class="introduccion">
+    <h1>Panel de huertos</h1>
+    <p>Supervisión del Ministerio de Salud Pública: consulta todos los huertos registrados, primero los pendientes de validación.</p>
+  </div>
+</div>
+
+<section class="tarjeta mb-4" aria-labelledby="titulo-filtros">
+  <div class="tarjeta-cuerpo">
+    <h2 id="titulo-filtros" class="visually-hidden">Filtros de búsqueda</h2>
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-12 col-md-5">
+        <label for="filtro-provincia" class="form-label">Provincia</label>
+        <select id="filtro-provincia" name="provincia" class="form-select">
+          <option value="">Todas las provincias</option>
+          {% for valor, etiqueta in provincias %}
+            <option value="{{ valor }}"{% if provincia_actual == valor %} selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="filtro-estado" class="form-label">Estado de validación</label>
+        <select id="filtro-estado" name="estado" class="form-select">
+          <option value="">Todos los estados</option>
+          {% for valor, etiqueta in estados %}
+            <option value="{{ valor }}"{% if estado_actual == valor %} selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2">
+        <button type="submit" class="boton">Filtrar</button>
+        {% if provincia_actual or estado_actual %}
+          <a href="{% url 'supervision:panel' %}" class="boton boton-secundario">Limpiar</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+{% if page_obj.object_list %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Comunidad</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Provincia y parroquia</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Ubicación en el mapa</th>
+          <th scope="col">Última revisión</th>
+          <th scope="col"><span class="visually-hidden">Acción</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for huerto in page_obj.object_list %}
+          <tr>
+            <td>
+              <a href="{% url 'supervision:ficha_huerto' huerto.pk %}"><strong>{{ huerto.comunidad.nombre }}</strong></a>
+            </td>
+            <td>{{ huerto.comunidad.get_tipo_display }}</td>
+            <td>{{ huerto.provincia }} · {{ huerto.parroquia }}</td>
+            <td>
+              {% include "componentes/etiqueta_estado.html" with estado=huerto.validacion_estado texto=huerto.get_validacion_estado_display %}
+            </td>
+            <td>
+              {% if huerto.latitud is not None and huerto.longitud is not None %}
+                Con ubicación
+              {% else %}
+                Sin ubicación
+              {% endif %}
+            </td>
+            <td>
+              {% if huerto.ultima_revision_fecha %}
+                {{ huerto.ultima_revision_fecha|date:"d/m/Y H:i" }}
+              {% else %}
+                Sin revisiones
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'supervision:ficha_huerto' huerto.pk %}" class="boton boton-secundario boton-pequeno">Ver ficha</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% include "componentes/paginacion.html" with page_obj=page_obj nombre="huertos" %}
+{% else %}
+  <section class="tarjeta">
+    <div class="tarjeta-cuerpo">
+      <p class="mb-0">No se encontraron huertos con los filtros seleccionados.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

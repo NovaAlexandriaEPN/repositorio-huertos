@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block titulo %}Ficha de {{ comunidad.nombre }} · Supervisión MSP · Huertos{% endblock %}
+{% block ancho %}contenido contenido-amplio{% endblock %}
+
+{% block contenido %}
+<p class="mb-2">
+  <a href="{% url 'supervision:panel' %}"><svg class="icono icono-atras" aria-hidden="true"><use href="#i-flecha"/></svg>Volver al panel de huertos</a>
+</p>
+
+<div class="encabezado-pagina">
+  <div class="introduccion">
+    <h1>{{ comunidad.nombre }}</h1>
+    <p>{{ comunidad.get_tipo_display }} · {{ huerto.provincia }}, {{ huerto.parroquia }}</p>
+  </div>
+  <div class="acciones d-flex align-items-center gap-2">
+    {% include "componentes/etiqueta_estado.html" with estado=huerto.validacion_estado texto=huerto.get_validacion_estado_display %}
+    {# B3 (Bryan): botones de validar y rechazar #}
+  </div>
+</div>
+
+<div class="rejilla-resumen mb-4">
+  <section class="tarjeta tarjeta-resumen" aria-labelledby="resumen-avance">
+    <div class="tarjeta-cuerpo">
+      <span class="resumen-valor">{{ progreso_huerto|floatformat:"-1" }} %</span>
+      <p id="resumen-avance" class="resumen-etiqueta">Avance promedio del huerto</p>
+    </div>
+  </section>
+  <section class="tarjeta tarjeta-resumen" aria-labelledby="resumen-puntos">
+    <div class="tarjeta-cuerpo">
+      <span class="resumen-valor">{{ puntos_comunidad }}</span>
+      <p id="resumen-puntos" class="resumen-etiqueta">Puntos totales de la comunidad</p>
+    </div>
+  </section>
+  <section class="tarjeta tarjeta-resumen" aria-labelledby="resumen-plantas">
+    <div class="tarjeta-cuerpo">
+      <span class="resumen-valor">{{ plantas_cultivadas }} / {{ tarjetas|length }}</span>
+      <p id="resumen-plantas" class="resumen-etiqueta">Plantas en cultivo</p>
+    </div>
+  </section>
+  <section class="tarjeta tarjeta-resumen" aria-labelledby="resumen-actividades">
+    <div class="tarjeta-cuerpo">
+      <span class="resumen-valor">{{ total_activas }}</span>
+      <p id="resumen-actividades" class="resumen-etiqueta">Actividades activas · {{ total_anuladas }} anulada{{ total_anuladas|pluralize }}</p>
+    </div>
+  </section>
+</div>
+
+{# D3 (Doménica): gemelo digital #}
+
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-5">
+    <section class="tarjeta h-100" aria-labelledby="titulo-comunidad">
+      <div class="tarjeta-cuerpo">
+        <h2 id="titulo-comunidad" class="titulo-seccion">Comunidad y contacto</h2>
+        <dl class="mb-0">
+          <dt>Comunidad</dt>
+          <dd>{{ comunidad.nombre }}</dd>
+          <dt>Tipo</dt>
+          <dd>{{ comunidad.get_tipo_display }}</dd>
+          <dt>Responsable de contacto</dt>
+          <dd>{{ comunidad.contacto_nombre }}</dd>
+          <dt>Teléfono</dt>
+          <dd>{{ comunidad.contacto_telefono }}</dd>
+          <dt>Correo</dt>
+          <dd>{{ comunidad.contacto_correo }}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <section class="tarjeta h-100" aria-labelledby="titulo-configuracion">
+      <div class="tarjeta-cuerpo">
+        <h2 id="titulo-configuracion" class="titulo-seccion">Configuración del huerto</h2>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Provincia</dt>
+          <dd class="col-sm-8">{{ huerto.provincia }}</dd>
+          <dt class="col-sm-4">Parroquia</dt>
+          <dd class="col-sm-8">{{ huerto.parroquia }}</dd>
+          <dt class="col-sm-4">Dirección</dt>
+          <dd class="col-sm-8">{{ huerto.direccion }}</dd>
+          <dt class="col-sm-4">Coordenadas</dt>
+          <dd class="col-sm-8">
+            {% if huerto.latitud is not None and huerto.longitud is not None %}
+              {{ huerto.latitud|stringformat:".6f" }}, {{ huerto.longitud|stringformat:".6f" }}
+            {% else %}
+              Sin ubicación registrada
+            {% endif %}
+          </dd>
+          <dt class="col-sm-4">Área</dt>
+          <dd class="col-sm-8">{{ huerto.area_m2 }} m²</dd>
+          <dt class="col-sm-4">Diseños</dt>
+          <dd class="col-sm-8">{% for opcion in disenos %}{{ opcion.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno{% endfor %}</dd>
+          <dt class="col-sm-4">Abonos</dt>
+          <dd class="col-sm-8">{% for opcion in abonos %}{{ opcion.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno{% endfor %}</dd>
+          <dt class="col-sm-4">Cerca</dt>
+          <dd class="col-sm-8">{{ huerto.cerca.nombre }}</dd>
+          <dt class="col-sm-4">Suelo</dt>
+          <dd class="col-sm-8">{{ huerto.suelo.nombre }}</dd>
+          <dt class="col-sm-4">Fuente de agua</dt>
+          <dd class="col-sm-8">{{ huerto.fuente_agua.nombre }}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="tarjeta mb-4" aria-labelledby="titulo-plantas">
+  <div class="tarjeta-cuerpo">
+    <h2 id="titulo-plantas" class="titulo-seccion">Plantas elegidas</h2>
+    {% if tarjetas %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Planta</th>
+              <th scope="col">Método de siembra</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Avance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tarjeta in tarjetas %}
+              <tr>
+                <td>{{ tarjeta.nombre }}</td>
+                <td>{{ tarjeta.metodo }}</td>
+                <td>{% include "componentes/etiqueta_estado.html" with estado=tarjeta.estado texto=tarjeta.etapa %}</td>
+                <td>{{ tarjeta.progreso|floatformat:"-1" }} %</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="mb-0">Esta comunidad aún no ha elegido plantas para su huerto.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="tarjeta mb-4" aria-labelledby="titulo-miembros">
+  <div class="tarjeta-cuerpo">
+    <h2 id="titulo-miembros" class="titulo-seccion">Miembros de la comunidad</h2>
+    {% if miembros %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              <th scope="col">Puntos</th>
+              <th scope="col">Nivel</th>
+              <th scope="col">Rol</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for miembro in miembros %}
+              <tr>
+                <td>{{ miembro.nombre }}</td>
+                <td>{{ miembro.puntos }}</td>
+                <td>{{ miembro.nivel.nombre }}</td>
+                <td>
+                  {% if miembro.es_responsable %}Responsable{% else %}Participante{% endif %}{% if miembro.es_maestro %} · Maestro{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="mb-0">No hay miembros registrados.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="tarjeta mb-4" aria-labelledby="titulo-historial">
+  <div class="tarjeta-cuerpo">
+    <h2 id="titulo-historial" class="titulo-seccion">Historial de actividades</h2>
+    {% if historial %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Actividad</th>
+              <th scope="col">Planta</th>
+              <th scope="col">Registrada por</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Nota</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for actividad in historial %}
+              <tr>
+                <td>{{ actividad.fecha|date:"d/m/Y H:i" }}</td>
+                <td>{{ actividad.tipo.nombre }}</td>
+                <td>{% if actividad.planta %}{{ actividad.planta.planta.nombre_comun }}{% else %}Todo el huerto{% endif %}</td>
+                <td>{{ actividad.actor_original.get_full_name|default:actividad.actor_original.username }}</td>
+                <td>
+                  {% include "componentes/etiqueta_estado.html" with estado=actividad.estado texto=actividad.get_estado_display %}
+                  {% if actividad.es_anulada and actividad.motivo_anulacion %}
+                    <div class="ayuda">Motivo: {{ actividad.motivo_anulacion }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  {{ actividad.detalles|default:"—" }}
+                  {# F4 (Fernando): foto de evidencia #}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="mb-0">Aún no se han registrado actividades en este huerto.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="tarjeta" aria-labelledby="titulo-revisiones">
+  <div class="tarjeta-cuerpo">
+    <h2 id="titulo-revisiones" class="titulo-seccion">Historial de revisiones del MSP</h2>
+    {% if revisiones %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Estado resultante</th>
+              <th scope="col">Motivo / observación</th>
+              <th scope="col">Autor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for revision in revisiones %}
+              <tr>
+                <td>{{ revision.fecha|date:"d/m/Y H:i" }}</td>
+                <td>{% include "componentes/etiqueta_estado.html" with estado=revision.estado_resultante texto=revision.get_estado_resultante_display %}</td>
+                <td>{{ revision.motivo|default:"—" }}</td>
+                <td>{{ revision.autor.get_full_name|default:revision.autor.username }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="mb-0">Este huerto todavía no tiene revisiones registradas.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

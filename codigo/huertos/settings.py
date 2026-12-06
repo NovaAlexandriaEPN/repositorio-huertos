@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     'comunidades.apps.ComunidadesConfig',
     'actividades.apps.ActividadesConfig',
     'foro.apps.ForoConfig',
+    'supervision.apps.SupervisionConfig',
 ]
 
 MIDDLEWARE = [

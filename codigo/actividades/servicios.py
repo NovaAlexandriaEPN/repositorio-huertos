@@ -6,7 +6,7 @@ históricos se resuelven aquí; la vista solo recibe formularios y muestra resul
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone as zona_utc
+from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -76,6 +76,7 @@ def _exigir_cuenta_activa(usuario):
 
 
 def miembro_del_huerto(usuario, huerto):
+    """Devuelve el registro de miembro del usuario en el huerto o lanza 403."""
     _exigir_cuenta_activa(usuario)
     miembro = Miembro.objects.filter(usuario_id=usuario.pk, comunidad_id=huerto.comunidad_id).first()
     if miembro is None:
@@ -90,20 +91,32 @@ def _huerto_actual(huerto, usuario):
 
 
 def es_responsable(usuario, huerto):
+    """Indica si el usuario es responsable de la comunidad del huerto."""
     return huerto.comunidad.responsable_id == usuario.pk
 
 
 def huerto_del_usuario(usuario):
+    """Devuelve el huerto de la comunidad del usuario activo, si existe."""
     _exigir_cuenta_activa(usuario)
     return Huerto.objects.filter(comunidad__miembros__usuario_id=usuario.pk).select_related("comunidad").first()
 
 
 def puntos_de_usuario(usuario, huerto):
-    return Actividad.objects.filter(huerto=huerto, actor_original_id=usuario.pk, estado=ACTIVA).aggregate(total=Sum("puntos"))["total"] or 0
+    """Suma los puntos de actividades activas registradas por el usuario en el huerto."""
+    return (
+        Actividad.objects.filter(huerto=huerto, actor_original_id=usuario.pk, estado=ACTIVA)
+        .aggregate(total=Sum("puntos"))["total"]
+        or 0
+    )
 
 
 def puntos_por_usuario(huerto):
-    filas = Actividad.objects.filter(huerto=huerto, estado=ACTIVA).values("actor_original_id").annotate(total=Sum("puntos"))
+    """Devuelve un diccionario con los puntos activos acumulados por cada usuario."""
+    filas = (
+        Actividad.objects.filter(huerto=huerto, estado=ACTIVA)
+        .values("actor_original_id")
+        .annotate(total=Sum("puntos"))
+    )
     return {fila["actor_original_id"]: fila["total"] for fila in filas}
 
 def ranking_nacional():
@@ -182,7 +195,7 @@ def _estado(actividades):
 def _normalizar_fecha(fecha):
     if not isinstance(fecha, datetime) or timezone.is_naive(fecha):
         raise ValidationError("Indica una fecha y hora válidas con zona horaria.")
-    return fecha.astimezone(zona_utc.utc)
+    return fecha.astimezone(UTC)
 
 
 def registrar_actividad(huerto, usuario, tipo, fecha, planta=None, detalles="", request_uuid=None):
@@ -202,7 +215,11 @@ def registrar_actividad(huerto, usuario, tipo, fecha, planta=None, detalles="", 
                  "tipo": tipo_codigo, "fecha": fecha.isoformat(), "nota": detalles}
         existente = Actividad.objects.filter(uuid=envio).first()
         if existente is not None:
-            if existente.actor_original_id != usuario.pk or existente.huerto_id != huerto.pk or existente.carga != carga:
+            if (
+                existente.actor_original_id != usuario.pk
+                or existente.huerto_id != huerto.pk
+                or existente.carga != carga
+            ):
                 raise ValidationError("Ese identificador ya se usó con otros datos. Abre un formulario nuevo.")
             return existente, False
         guia = TipoActividad.objects.filter(codigo=tipo_codigo).first()
@@ -254,6 +271,7 @@ def registrar_actividad(huerto, usuario, tipo, fecha, planta=None, detalles="", 
 
 
 def verificar_puede_anular(actividad, usuario):
+    """Comprueba que el usuario sea el responsable autorizado para anular la actividad."""
     huerto = _huerto_actual(actividad.huerto, usuario)
     if not es_responsable(usuario, huerto):
         raise PermissionDenied("Solo el responsable de la comunidad puede anular actividades.")
@@ -271,6 +289,7 @@ def _retirar_maestro_si_corresponde(huerto):
 
 
 def anular_actividad(actividad_id, usuario_autor, motivo):
+    """Anula una actividad activa con motivo obligatorio y recalcula puntos y maestro."""
     motivo = (motivo or "").strip()
     if not motivo:
         raise ValidationError("Escribe el motivo de la anulación.")
@@ -305,13 +324,20 @@ def anular_actividad(actividad_id, usuario_autor, motivo):
 
 
 def nombrar_maestro(huerto, usuario_autor, candidato, motivo, *, maestro_esperado_id):
+    """Registra el nombramiento de un maestro de huerto por el responsable."""
     with _escritura_atomica():
         huerto = _huerto_actual(huerto, usuario_autor)
         if not es_responsable(usuario_autor, huerto):
             raise PermissionDenied("Solo el responsable nombra al maestro.")
         if huerto.maestro_id != maestro_esperado_id:
-            raise ValidationError("El maestro cambió mientras completabas el formulario. Revisa el nombramiento actual.")
-        candidato = Miembro.objects.select_related("usuario").filter(pk=candidato.pk, comunidad_id=huerto.comunidad_id).first()
+            raise ValidationError(
+                "El maestro cambió mientras completabas el formulario. Revisa el nombramiento actual."
+            )
+        candidato = (
+            Miembro.objects.select_related("usuario")
+            .filter(pk=candidato.pk, comunidad_id=huerto.comunidad_id)
+            .first()
+        )
         if candidato is None:
             raise ValidationError("El candidato debe pertenecer a esta comunidad.")
         if puntos_de_usuario(candidato.usuario, huerto) < UMBRAL_MAESTRO:
@@ -331,14 +357,22 @@ def nombrar_maestro(huerto, usuario_autor, candidato, motivo, *, maestro_esperad
 
 
 def candidatos_a_maestro(huerto):
+    """Lista los miembros elegibles para ser nombrados maestro del huerto."""
     puntos = puntos_por_usuario(huerto)
-    miembros = Miembro.objects.filter(comunidad_id=huerto.comunidad_id).exclude(pk=huerto.maestro_id).select_related("usuario")
+    miembros = (
+        Miembro.objects.filter(comunidad_id=huerto.comunidad_id)
+        .exclude(pk=huerto.maestro_id)
+        .select_related("usuario")
+    )
     return [(m, puntos.get(m.usuario_id, 0)) for m in miembros if puntos.get(m.usuario_id, 0) >= UMBRAL_MAESTRO]
 
 
 def obtener_historial(huerto, usuario, planta_id=None, tipo=None, estado=None):
+    """Devuelve el historial filtrado de actividades del huerto para un miembro."""
     miembro_del_huerto(usuario, huerto)
-    registros = Actividad.objects.filter(huerto=huerto).select_related("tipo", "planta__planta", "actor_original", "anulada_por")
+    registros = Actividad.objects.filter(huerto=huerto).select_related(
+        "tipo", "planta__planta", "actor_original", "anulada_por"
+    )
     if planta_id is not None:
         registros = registros.filter(planta_id=planta_id)
     if tipo:
@@ -348,9 +382,12 @@ def obtener_historial(huerto, usuario, planta_id=None, tipo=None, estado=None):
     return registros.order_by("-fecha", "-id")
 
 
-def obtener_resumen_huerto(huerto, usuario):
-    huerto = _huerto_actual(huerto, usuario)
-    registros = list(Actividad.objects.filter(huerto=huerto).select_related("tipo", "planta__planta").order_by("fecha", "id"))
+def _construir_resumen_huerto(huerto):
+    registros = list(
+        Actividad.objects.filter(huerto=huerto)
+        .select_related("tipo", "planta__planta", "actor_original", "anulada_por")
+        .order_by("fecha", "id")
+    )
     activas = [a for a in registros if a.es_activa]
     preparada = any(a.tipo_id == Tipo.PREPARACION for a in activas)
     tarjetas = []
@@ -370,19 +407,49 @@ def obtener_resumen_huerto(huerto, usuario):
             "progreso": calcular_progreso(hitos), "ultima_actividad": historial[-1] if historial else None})
     puntos = puntos_por_usuario(huerto)
     miembros = []
-    for m in Miembro.objects.filter(comunidad_id=huerto.comunidad_id).select_related("usuario").order_by("usuario__nombre_completo", "pk"):
+    consulta_miembros = (
+        Miembro.objects.filter(comunidad_id=huerto.comunidad_id)
+        .select_related("usuario")
+        .order_by("usuario__nombre_completo", "pk")
+    )
+    for m in consulta_miembros:
         total = puntos.get(m.usuario_id, 0)
         miembros.append({"nombre": m.usuario.get_full_name() or m.usuario.username,
             "puntos": total, "nivel": calcular_nivel(total, m.pk == huerto.maestro_id),
             "es_maestro": m.pk == huerto.maestro_id,
             "es_responsable": m.usuario_id == huerto.comunidad.responsable_id})
-    miembro = miembro_del_huerto(usuario, huerto)
-    return {"huerto": huerto, "tarjetas": tarjetas,
+    return {
+        "huerto": huerto,
+        "tarjetas": tarjetas,
         "progreso_huerto": sum(t["progreso"] for t in tarjetas) / len(tarjetas) if tarjetas else 0,
         "plantas_cultivadas": sum(t["estado"] != "planeada" for t in tarjetas),
-        "total_activas": len(activas), "total_anuladas": len(registros) - len(activas),
-        "puntos_comunidad": sum(puntos.values()), "puntos_usuario": puntos.get(usuario.pk, 0),
+        "total_activas": len(activas),
+        "total_anuladas": len(registros) - len(activas),
+        "puntos_comunidad": sum(puntos.values()),
+        "miembros": miembros,
+        "maestro": huerto.maestro,
+        "maestro_motivo": huerto.maestro_motivo,
+        "maestro_fecha": huerto.maestro_fecha,
+        "maestro_nombrado_por": huerto.maestro_nombrado_por,
+        "historial": list(reversed(registros)),
+    }, puntos
+
+
+def resumen_para_supervision(huerto):
+    """Calcula el resumen de solo lectura de un huerto para el módulo de supervisión MSP."""
+    resumen, _ = _construir_resumen_huerto(huerto)
+    return resumen
+
+
+def obtener_resumen_huerto(huerto, usuario):
+    """Devuelve el resumen del huerto para un miembro activo de su comunidad."""
+    huerto = _huerto_actual(huerto, usuario)
+    resumen, puntos = _construir_resumen_huerto(huerto)
+    miembro = miembro_del_huerto(usuario, huerto)
+    resumen.pop("historial", None)
+    resumen.update({
+        "puntos_usuario": puntos.get(usuario.pk, 0),
         "nivel_usuario": calcular_nivel(puntos.get(usuario.pk, 0), miembro.pk == huerto.maestro_id),
-        "miembros": miembros, "maestro": huerto.maestro, "maestro_motivo": huerto.maestro_motivo,
-        "maestro_fecha": huerto.maestro_fecha, "maestro_nombrado_por": huerto.maestro_nombrado_por,
-        "es_responsable": es_responsable(usuario, huerto)}
+        "es_responsable": es_responsable(usuario, huerto),
+    })
+    return resumen
