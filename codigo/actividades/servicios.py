@@ -11,7 +11,8 @@ from datetime import datetime, timedelta, timezone as zona_utc
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Sum
+from django.db.models import IntegerField, Q, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from catalogo.models import TipoActividad
@@ -105,6 +106,71 @@ def puntos_por_usuario(huerto):
     filas = Actividad.objects.filter(huerto=huerto, estado=ACTIVA).values("actor_original_id").annotate(total=Sum("puntos"))
     return {fila["actor_original_id"]: fila["total"] for fila in filas}
 
+def ranking_nacional():
+    """Comunidades con huerto validado, de mayor a menor puntaje, en una sola consulta.
+
+    Los puntos son la suma de los otorgados en actividades activas, así que una
+    anulación actualiza el ranking sin totales guardados. Las comunidades empatadas
+    comparten puesto (1, 1, 3) y se ordenan por nombre. Un huerto pendiente o
+    rechazado no aparece. Solo expone datos de la comunidad, nunca de sus personas.
+    """
+    huertos = (
+        Huerto.objects.filter(validacion_estado=Huerto.EstadoValidacion.VALIDADO)
+        .select_related("comunidad")
+        .annotate(total=Coalesce(
+            Sum("actividades__puntos", filter=Q(actividades__estado=ACTIVA)), 0,
+            output_field=IntegerField()))
+        .order_by("-total", "comunidad__nombre", "comunidad_id")
+    )
+    filas = []
+    for indice, huerto in enumerate(huertos, start=1):
+        empatada = bool(filas) and filas[-1]["puntos"] == huerto.total
+        filas.append({
+            "puesto": filas[-1]["puesto"] if empatada else indice,
+            "comunidad_id": huerto.comunidad_id,
+            "comunidad": huerto.comunidad.nombre,
+            "provincia": huerto.get_provincia_display(),
+            "puntos": huerto.total,
+        })
+    return filas
+
+def ranking_de_comunidad(usuario):
+    """Miembros de la comunidad de la cuenta con sus puntos y su nivel, o None si no pertenece a una.
+
+    Suma los puntos de las actividades activas que cada miembro registró en el huerto de su
+    comunidad, en una sola consulta; una anulación actualiza el ranking. Quienes empatan
+    comparten puesto y se ordenan por nombre. Solo muestra a la propia comunidad.
+    """
+    _exigir_cuenta_activa(usuario)
+    propio = Miembro.objects.filter(usuario_id=usuario.pk).select_related("comunidad").first()
+    if propio is None:
+        return None
+    comunidad = propio.comunidad
+    huerto = Huerto.objects.filter(comunidad_id=comunidad.pk).first()
+    maestro_id = huerto.maestro_id if huerto else None
+    realizadas = "usuario__actividades_realizadas"
+    miembros = (
+        Miembro.objects.filter(comunidad_id=comunidad.pk)
+        .select_related("usuario")
+        .annotate(total=Coalesce(
+            Sum(f"{realizadas}__puntos", filter=Q(**{
+                f"{realizadas}__estado": ACTIVA, f"{realizadas}__huerto__comunidad_id": comunidad.pk})),
+            0, output_field=IntegerField()))
+        .order_by("-total", "usuario__nombre_completo", "pk")
+    )
+    filas = []
+    for indice, miembro in enumerate(miembros, start=1):
+        empatado = bool(filas) and filas[-1]["puntos"] == miembro.total
+        filas.append({
+            "puesto": filas[-1]["puesto"] if empatado else indice,
+            "nombre": miembro.usuario.get_full_name() or miembro.usuario.username,
+            "puntos": miembro.total,
+            "nivel": calcular_nivel(miembro.total, miembro.pk == maestro_id),
+            "es_maestro": miembro.pk == maestro_id,
+            "es_responsable": miembro.usuario_id == comunidad.responsable_id,
+            "es_usuario": miembro.usuario_id == usuario.pk,
+        })
+    return {"comunidad": comunidad, "huerto": huerto, "filas": filas}
 
 def _estado(actividades):
     estado = "planeada"

@@ -219,6 +219,19 @@ def nombrar_maestro(request, huerto_id):
         "maestro": huerto.maestro,
     })
 
+@require_GET
+def ranking(request):
+    """Rankings (HU-020): el nacional lo ve toda cuenta; el de la comunidad, quien pertenece a una.
+
+    Recibe: GET. Valida: cuenta activa. No guarda nada.
+    Permiso: cuenta autenticada. El MSP no pertenece a una comunidad y solo ve el nacional.
+    """
+    es_msp = request.user.es_msp
+    return render(request, "actividades/ranking.html", {
+        "nacional": servicios.ranking_nacional(),
+        "propia": None if es_msp else servicios.ranking_de_comunidad(request.user),
+        "es_msp": es_msp,
+    })
 
 @require_GET
 def mi_historial(request):
