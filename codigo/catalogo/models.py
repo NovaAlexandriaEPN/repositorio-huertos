@@ -1,5 +1,9 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
+
+DESCRIPCION_IMAGEN_MAX = 150
 
 
 class OpcionHuerto(models.Model):
@@ -87,8 +91,55 @@ class Planta(models.Model):
     )
     observaciones = models.TextField("observaciones", blank=True)
 
+    # Gestión del catálogo por el MSP (M3a). Una planta retirada no se borra.
+    activa = models.BooleanField("activa", default=True)
+    # Foto subida por el MSP; si existe, tiene prioridad sobre imagen_ruta (las 18 fotos de static/).
+    imagen_archivo = models.ImageField("foto subida", upload_to="", max_length=200, blank=True)
+    imagen_descripcion = models.CharField(
+        "descripción de la foto", max_length=DESCRIPCION_IMAGEN_MAX, blank=True
+    )
+    actualizada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="plantas_actualizadas", verbose_name="actualizada por",
+    )
+    actualizada_fecha = models.DateTimeField("actualizada el", null=True, blank=True)
+
     class Meta:
         ordering = ["nombre_comun", "pk"]
+        constraints = [
+            # En SQLite, Lower() solo cambia letras sin tilde; servicios.nombre_repetido
+            # completa la comparación (tildes y mayúsculas) antes de guardar.
+            models.UniqueConstraint(
+                Lower("nombre_comun"), name="catalogo_planta_nombre_unico",
+                violation_error_message="Ya existe una planta con ese nombre común.",
+            ),
+            models.CheckConstraint(
+                name="catalogo_planta_actualizacion_completa",
+                condition=(
+                    models.Q(actualizada_por__isnull=True, actualizada_fecha__isnull=True)
+                    | models.Q(actualizada_por__isnull=False, actualizada_fecha__isnull=False)
+                ),
+                violation_error_message="La última edición guarda juntos su autor y su fecha.",
+            ),
+            models.CheckConstraint(
+                name="catalogo_planta_foto_con_creditos",
+                condition=(
+                    models.Q(imagen_archivo="")
+                    | (
+                        models.Q(imagen_autor__isnull=False, imagen_fuente__isnull=False,
+                                 imagen_licencia__isnull=False)
+                        & ~models.Q(imagen_autor="") & ~models.Q(imagen_fuente="")
+                        & ~models.Q(imagen_licencia="") & ~models.Q(imagen_descripcion="")
+                    )
+                ),
+                violation_error_message="Una foto subida necesita autor, fuente, licencia y descripción.",
+            ),
+        ]
+
+    @property
+    def editada_por_msp(self) -> bool:
+        """Indica si el MSP editó la ficha desde la aplicación."""
+        return self.actualizada_fecha is not None
 
     def clean(self):
         super().clean()

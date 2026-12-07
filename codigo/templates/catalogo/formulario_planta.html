@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block titulo %}{% if planta %}Editar {{ planta.nombre_comun }}{% else %}Nueva planta{% endif %} · Gestión del catálogo · Huertos{% endblock %}
+{% block ancho %}contenido contenido-amplio{% endblock %}
+
+{% block contenido %}
+<p class="volver"><a href="{% url 'catalogo:gestion_plantas' %}"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg>Volver a la gestión del catálogo</a></p>
+
+<div class="introduccion">
+  {% if planta %}
+    <h1>Editar {{ planta.nombre_comun }}</h1>
+    <p>Código <code class="text-body">{{ planta.codigo }}</code>: no cambia aunque cambies el nombre común.
+      {% if planta.editada_por_msp %}Última edición: {{ planta.actualizada_fecha|date:"j \d\e F \d\e Y, H:i" }}.{% else %}La ficha viene de la carga inicial.{% endif %}</p>
+  {% else %}
+    <h1>Nueva planta</h1>
+    <p>Los campos con * son obligatorios. La foto se agrega después de crear la ficha.</p>
+  {% endif %}
+</div>
+
+{% include "componentes/errores.html" with form=form %}
+<form method="post" class="formulario" novalidate
+      action="{% if planta %}{% url 'catalogo:editar_planta' planta.codigo %}{% else %}{% url 'catalogo:crear_planta' %}{% endif %}">
+  {% csrf_token %}
+  {% if planta %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
+  <fieldset>
+    <legend>Identificación</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.nombre_comun %}
+      {% include "catalogo/_campo_planta.html" with campo=form.nombre_cientifico %}
+      {% include "catalogo/_campo_planta.html" with campo=form.familia %}
+      {% include "catalogo/_campo_planta.html" with campo=form.otros_nombres %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Distribución en Ecuador</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.altitud_msnm %}
+      {% include "catalogo/_casillas_planta.html" with campo=form.provincias_ecuador %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Clasificación ancestral</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.ciclo %}
+      {% include "catalogo/_campo_planta.html" with campo=form.cualidad_ancestral %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Partes utilizadas, usos y precauciones</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.parte_utilizada ancho=True %}
+      {% include "catalogo/_campo_planta.html" with campo=form.usos_documentados ancho=True %}
+      {% include "catalogo/_campo_planta.html" with campo=form.contraindicaciones ancho=True %}
+      {% include "catalogo/_campo_planta.html" with campo=form.observaciones ancho=True %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Fuentes y verificación</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.fuentes ancho=True %}
+      {% include "catalogo/_casillas_planta.html" with campo=form.campos_no_verificados %}
+    </div>
+  </fieldset>
+
+  <div class="acciones">
+    <button type="submit">{% if planta %}Guardar cambios{% else %}Crear planta{% endif %}</button>
+    <a href="{% url 'catalogo:gestion_plantas' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

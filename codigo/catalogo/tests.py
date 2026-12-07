@@ -110,7 +110,9 @@ class CargaIntegradaTests(TestCase):
         from pathlib import Path
         from django.conf import settings
         from .datos import PLANTAS
-        campos = {f.name for f in Planta._meta.fields} - {"id"}
+        # Los campos de gestión del MSP (M3a) no forman parte de los archivos de datos.
+        gestion = {"activa", "imagen_archivo", "imagen_descripcion", "actualizada_por", "actualizada_fecha"}
+        campos = {f.name for f in Planta._meta.fields} - {"id"} - gestion
         for ficha in PLANTAS:
             with self.subTest(codigo=ficha["codigo"]):
                 self.assertEqual(set(ficha), campos)

@@ -1,10 +1,15 @@
 from datetime import date
 
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_http_methods
+
+from cuentas.permisos import msp_requerido
 
 from . import servicios
+from .forms import PlantaForm
 from .models import Planta
 
 
@@ -17,7 +22,10 @@ def lista_plantas(request):
 @require_GET
 def detalle_planta(request, codigo):
     planta = get_object_or_404(Planta, codigo=codigo)
-    omitidos = {"id", "codigo", "nombre_comun", "imagen_ruta", "fuentes", "campos_no_verificados"}
+    omitidos = {
+        "id", "codigo", "nombre_comun", "imagen_ruta", "fuentes", "campos_no_verificados",
+        "activa", "imagen_archivo", "imagen_descripcion", "actualizada_por", "actualizada_fecha",
+    }
     campos = []
     for campo in Planta._meta.fields:
         if campo.name in omitidos:
@@ -64,3 +72,70 @@ def calendario(request):
     return render(request, "catalogo/calendario.html", {
         "anio": anio, "mes": mes, "fecha": fecha, **servicios.calendario_local(anio, mes, fecha),
     })
+
+
+# --- Gestión del catálogo por el MSP (M3a) -----------------------------------
+
+
+@msp_requerido
+@require_GET
+def gestion_plantas(request):
+    """Lista del MSP con todas las fichas, activas y retiradas."""
+    plantas = servicios.listar_plantas_gestion(request.user)
+    return render(request, "catalogo/gestion_plantas.html", {"plantas": plantas})
+
+
+def _errores_al_formulario(form, error):
+    """Muestra en el formulario los errores que devuelve el servicio."""
+    if not hasattr(error, "error_dict"):
+        form.add_error(None, error)
+        return
+    for campo, mensajes in error.message_dict.items():
+        form.add_error(campo if campo in form.fields else None, mensajes)
+
+
+def _formulario_planta(request, form, planta=None, status=200, version=None):
+    if version is None and planta is not None:
+        version = servicios.version_ficha(planta)
+    contexto = {"form": form, "planta": planta, "version": version}
+    return render(request, "catalogo/formulario_planta.html", contexto, status=status)
+
+
+@msp_requerido
+@require_http_methods(["GET", "POST"])
+def crear_planta(request):
+    """Formulario de una ficha nueva (sin foto hasta M3b)."""
+    if request.method != "POST":
+        return _formulario_planta(request, PlantaForm())
+    form = PlantaForm(request.POST)
+    if form.is_valid():
+        try:
+            planta = servicios.crear_planta(request.user, form.datos_ficha())
+        except ValidationError as error:
+            _errores_al_formulario(form, error)
+        else:
+            messages.success(request, f"Se creó la ficha de {planta.nombre_comun}.")
+            return redirect("catalogo:detalle_planta", codigo=planta.codigo)
+    return _formulario_planta(request, form, status=400)
+
+
+@msp_requerido
+@require_http_methods(["GET", "POST"])
+def editar_planta(request, codigo):
+    """Formulario con la ficha actual. El código no se edita."""
+    planta = get_object_or_404(Planta, codigo=codigo)
+    if request.method != "POST":
+        return _formulario_planta(request, PlantaForm(planta=planta), planta)
+    form = PlantaForm(request.POST, planta=planta)
+    # Se reenvía la versión con la que se abrió el formulario, no la actual: si otra
+    # cuenta guardó entretanto, hay que volver a abrir la ficha para no borrar su cambio.
+    version = request.POST.get("version", "")
+    if form.is_valid():
+        try:
+            planta = servicios.editar_planta(request.user, codigo, form.datos_ficha(), version=version)
+        except ValidationError as error:
+            _errores_al_formulario(form, error)
+        else:
+            messages.success(request, f"Se guardaron los cambios de {planta.nombre_comun}.")
+            return redirect("catalogo:detalle_planta", codigo=planta.codigo)
+    return _formulario_planta(request, form, planta, status=400, version=version)
