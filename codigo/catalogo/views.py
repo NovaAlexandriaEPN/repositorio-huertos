@@ -3,6 +3,7 @@ from datetime import date
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -97,17 +98,19 @@ def _errores_al_formulario(form, error):
 def _formulario_planta(request, form, planta=None, status=200, version=None):
     if version is None and planta is not None:
         version = servicios.version_ficha(planta)
-    contexto = {"form": form, "planta": planta, "version": version}
+    # El navegador no conserva un archivo elegido cuando el formulario vuelve con errores.
+    foto_descartada = request.method == "POST" and bool(request.FILES.get("foto"))
+    contexto = {"form": form, "planta": planta, "version": version, "foto_descartada": foto_descartada}
     return render(request, "catalogo/formulario_planta.html", contexto, status=status)
 
 
 @msp_requerido
 @require_http_methods(["GET", "POST"])
 def crear_planta(request):
-    """Formulario de una ficha nueva (sin foto hasta M3b)."""
+    """Formulario de una ficha nueva, con foto opcional."""
     if request.method != "POST":
         return _formulario_planta(request, PlantaForm())
-    form = PlantaForm(request.POST)
+    form = PlantaForm(request.POST, request.FILES)
     if form.is_valid():
         try:
             planta = servicios.crear_planta(request.user, form.datos_ficha())
@@ -126,10 +129,10 @@ def editar_planta(request, codigo):
     planta = get_object_or_404(Planta, codigo=codigo)
     if request.method != "POST":
         return _formulario_planta(request, PlantaForm(planta=planta), planta)
-    form = PlantaForm(request.POST, planta=planta)
     # Se reenvía la versión con la que se abrió el formulario, no la actual: si otra
     # cuenta guardó entretanto, hay que volver a abrir la ficha para no borrar su cambio.
     version = request.POST.get("version", "")
+    form = PlantaForm(request.POST, request.FILES, planta=planta, version=version)
     if form.is_valid():
         try:
             planta = servicios.editar_planta(request.user, codigo, form.datos_ficha(), version=version)
@@ -139,3 +142,57 @@ def editar_planta(request, codigo):
             messages.success(request, f"Se guardaron los cambios de {planta.nombre_comun}.")
             return redirect("catalogo:detalle_planta", codigo=planta.codigo)
     return _formulario_planta(request, form, planta, status=400, version=version)
+
+
+def _confirmar_estado(request, codigo, retirar):
+    """Pantalla de confirmación y cambio de estado: retirar o reactivar (M3b)."""
+    planta = get_object_or_404(Planta, codigo=codigo)
+    url_gestion = reverse("catalogo:gestion_plantas")
+    if request.method == "POST":
+        try:
+            if retirar:
+                planta = servicios.retirar_planta(request.user, codigo)
+                messages.success(request, f"{planta.nombre_comun} se retiró del catálogo.")
+            else:
+                planta = servicios.reactivar_planta(request.user, codigo)
+                messages.success(request, f"{planta.nombre_comun} volvió al catálogo.")
+        except ValidationError as error:
+            # Doble clic o dos pestañas: la planta ya estaba en ese estado.
+            messages.info(request, error.messages[0])
+        return redirect(url_gestion)
+    if planta.activa != retirar:
+        messages.info(request, f"{planta.nombre_comun} ya estaba {'retirada' if retirar else 'activa'}.")
+        return redirect(url_gestion)
+    resumen = [
+        ("Planta", planta.nombre_comun),
+        ("Código", planta.codigo),
+        ("Huertos que la tienen", planta.selecciones_huerto.count() or "Ninguno"),
+        ("Temas del foro con esta planta", planta.temas_foro.count() or "Ninguno"),
+    ]
+    if retirar:
+        avisos = [
+            "Deja de aparecer en el catálogo, en la elección de plantas del huerto y al crear temas del foro.",
+            "Los huertos que ya la tienen la conservan con su historial, y el foro conserva sus temas. "
+            "Se muestra con la etiqueta «Retirada del catálogo por el MSP».",
+            "No se borra nada: puedes reactivarla cuando quieras.",
+        ]
+    else:
+        avisos = ["Vuelve a aparecer en el catálogo, en la elección de plantas del huerto y al crear temas del foro."]
+    contexto = {
+        "planta": planta, "retirar": retirar, "resumen": resumen, "avisos": avisos,
+        "url_accion": reverse("catalogo:retirar_planta" if retirar else "catalogo:reactivar_planta", args=[codigo]),
+        "url_gestion": url_gestion,
+    }
+    return render(request, "catalogo/confirmar_estado.html", contexto)
+
+
+@msp_requerido
+@require_http_methods(["GET", "POST"])
+def retirar_planta(request, codigo):
+    return _confirmar_estado(request, codigo, retirar=True)
+
+
+@msp_requerido
+@require_http_methods(["GET", "POST"])
+def reactivar_planta(request, codigo):
+    return _confirmar_estado(request, codigo, retirar=False)

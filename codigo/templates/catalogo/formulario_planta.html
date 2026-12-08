@@ -13,12 +13,12 @@
       {% if planta.editada_por_msp %}Última edición: {{ planta.actualizada_fecha|date:"j \d\e F \d\e Y, H:i" }}.{% else %}La ficha viene de la carga inicial.{% endif %}</p>
   {% else %}
     <h1>Nueva planta</h1>
-    <p>Los campos con * son obligatorios. La foto se agrega después de crear la ficha.</p>
+    <p>Los campos con * son obligatorios. Si agregas una foto, su autor, fuente y licencia también lo son.</p>
   {% endif %}
 </div>
 
 {% include "componentes/errores.html" with form=form %}
-<form method="post" class="formulario" novalidate
+<form method="post" class="formulario" novalidate enctype="multipart/form-data"
       action="{% if planta %}{% url 'catalogo:editar_planta' planta.codigo %}{% else %}{% url 'catalogo:crear_planta' %}{% endif %}">
   {% csrf_token %}
   {% if planta %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
@@ -55,6 +55,33 @@
       {% include "catalogo/_campo_planta.html" with campo=form.usos_documentados ancho=True %}
       {% include "catalogo/_campo_planta.html" with campo=form.contraindicaciones ancho=True %}
       {% include "catalogo/_campo_planta.html" with campo=form.observaciones ancho=True %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Foto</legend>
+    {% if planta.foto_url %}
+      {% include "componentes/imagen.html" with url=planta.foto_url descripcion=planta.foto_descripcion clase="imagen-miniatura" %}
+      <p class="ayuda">{% if planta.imagen_archivo %}Foto subida por el MSP.{% else %}Foto inicial del catálogo.{% endif %} Si subes otra, la reemplaza: escribe también su descripción y sus créditos.</p>
+    {% elif planta.imagen_archivo or planta.imagen_ruta %}
+      <p class="ayuda">La ficha tiene foto, pero está marcada como no verificada y no se muestra. Desmárcala en «Campos no verificados» para mostrarla.</p>
+    {% else %}
+      <p class="ayuda">La ficha no tiene foto.</p>
+    {% endif %}
+    {% if foto_descartada %}<p class="error-campo" role="alert">Vuelve a elegir la foto: el navegador no la conserva cuando el formulario tiene errores.</p>{% endif %}
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.foto %}
+      {% if form.quitar_foto %}
+      <div class="campo">
+        <div class="d-flex align-items-center gap-2">{{ form.quitar_foto }} <label class="mb-0" for="{{ form.quitar_foto.id_for_label }}">{{ form.quitar_foto.label }}</label></div>
+        {% for error in form.quitar_foto.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+        <div class="ayuda" id="{{ form.quitar_foto.auto_id }}_helptext">{{ form.quitar_foto.help_text }}</div>
+      </div>
+      {% endif %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_descripcion %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_autor %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_fuente %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_licencia %}
     </div>
   </fieldset>
 

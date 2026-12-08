@@ -33,7 +33,7 @@
           <div class="nombre-cientifico">{{ planta.nombre_cientifico|default:"Nombre científico no verificado" }}</div>
         </td>
         <td class="d-none d-md-table-cell"><code class="text-body">{{ planta.codigo }}</code></td>
-        <td>{% if planta.activa %}<span class="etiqueta">Activa</span>{% else %}<span class="etiqueta etiqueta-acento">Retirada</span>{% endif %}</td>
+        <td>{% if planta.activa %}<span class="etiqueta">Activa</span>{% else %}{% include "componentes/etiqueta_estado.html" with estado="retirada" texto="Retirada" %}{% endif %}</td>
         <td>
           {% if planta.editada_por_msp %}
             {{ planta.actualizada_fecha|date:"d/m/Y H:i" }}
@@ -42,7 +42,15 @@
             Carga inicial
           {% endif %}
         </td>
-        <td class="text-nowrap"><a href="{% url 'catalogo:editar_planta' planta.codigo %}" aria-label="Editar la ficha de {{ planta.nombre_comun }}">Editar</a></td>
+        <td class="text-nowrap">
+          <a href="{% url 'catalogo:editar_planta' planta.codigo %}" aria-label="Editar la ficha de {{ planta.nombre_comun }}">Editar</a>
+          ·
+          {% if planta.activa %}
+            <a href="{% url 'catalogo:retirar_planta' planta.codigo %}" aria-label="Retirar {{ planta.nombre_comun }} del catálogo">Retirar</a>
+          {% else %}
+            <a href="{% url 'catalogo:reactivar_planta' planta.codigo %}" aria-label="Reactivar {{ planta.nombre_comun }}">Reactivar</a>
+          {% endif %}
+        </td>
       </tr>
       {% endfor %}
     </tbody>
