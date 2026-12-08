@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404
 
 from cuentas.permisos import es_msp
 
+from .automatica import crear_respuesta_automatica
 from .models import TEMAS_POR_PAGINA, Respuesta, Tema
 
 
@@ -76,13 +77,13 @@ def obtener_tema(usuario, tema_id):
 
 @transaction.atomic
 def crear_tema(usuario, titulo, texto, planta=None, imagen=None, descripcion_imagen=""):
-    """Publica un tema. Si tiene planta, J5 añade aquí la respuesta automática.
+    """Publica un tema. Si tiene planta, añade en la misma transacción la respuesta automática.
 
     imagen es el archivo ya procesado por procesar_imagen (lo hace el formulario).
     """
     tema = Tema.objects.create(autor=usuario, titulo=titulo, texto=texto, planta=planta,
                                imagen=imagen or "", descripcion_imagen=descripcion_imagen if imagen else "")
-    # J5 (Juan): if planta: crear_respuesta_automatica(tema), en esta misma transacción.
+    crear_respuesta_automatica(tema)
     return tema
 
 
