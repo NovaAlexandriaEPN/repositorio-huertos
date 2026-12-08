@@ -1,0 +1,7 @@
+{% comment %}Un campo del formulario de ficha con su error y su ayuda. Recibe: campo.{% endcomment %}
+<div class="campo{% if ancho %} ancho-completo{% endif %}">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} <span aria-hidden="true">*</span>{% endif %}</label>
+  {{ campo }}
+  {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+  {% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
+</div>
