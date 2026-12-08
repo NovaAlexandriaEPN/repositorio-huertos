@@ -123,7 +123,7 @@
           <tbody>
             {% for tarjeta in tarjetas %}
               <tr>
-                <td>{{ tarjeta.nombre }}</td>
+                <td>{{ tarjeta.nombre }} {% include "catalogo/_etiqueta_retirada.html" with planta=tarjeta.seleccion.planta %}</td>
                 <td>{{ tarjeta.metodo }}</td>
                 <td>{% include "componentes/etiqueta_estado.html" with estado=tarjeta.estado texto=tarjeta.etapa %}</td>
                 <td>{{ tarjeta.progreso|floatformat:"-1" }} %</td>

@@ -9,9 +9,9 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from comunidades.provincias import Provincia
 from cuentas.models import Usuario
 from cuentas.pruebas import con_aceptaciones_vigentes
+from huertos.provincias import Provincia
 
 from . import servicios
 from .forms import CAMPOS_VERIFICABLES, PlantaForm
@@ -45,6 +45,16 @@ def _post_valido(**cambios):
     }
     datos.update(cambios)
     return datos
+
+
+CREDITOS_MATICO = {
+    "imagen_autor": "Autora", "imagen_fuente": "https://ejemplo.org/f", "imagen_licencia": "CC BY 4.0",
+}
+
+
+def _post_edicion(**cambios):
+    """Como _post_valido, con los créditos de la foto inicial de la planta de prueba."""
+    return _post_valido(**{**CREDITOS_MATICO, **cambios})
 
 
 class GestionCatalogoBase(TestCase):
@@ -200,7 +210,9 @@ class CrearPlantaTests(GestionCatalogoBase):
         respuesta = self.client.get(self.url_crear)
         self.assertContains(respuesta, "Nueva planta")
         self.assertContains(respuesta, "Santo Domingo de los Tsáchilas")
-        self.assertNotContains(respuesta, 'type="file"')
+        self.assertContains(respuesta, 'type="file"')
+        self.assertContains(respuesta, 'enctype="multipart/form-data"')
+        self.assertNotContains(respuesta, "quitar_foto")
 
 
 class EditarPlantaTests(GestionCatalogoBase):
@@ -214,10 +226,10 @@ class EditarPlantaTests(GestionCatalogoBase):
 
     def test_edicion_guarda_autor_y_conserva_codigo_fuentes_y_marcas_ocultas(self):
         self.client.force_login(self.msp)
-        datos = _post_valido(
+        datos = _post_edicion(
             nombre_comun="Matico andino",
             fuentes="Plants of the World Online | https://powo.science.kew.org/\nFuente nueva | https://ejemplo.org/n",
-            campos_no_verificados=["familia"],
+            campos_no_verificados=["familia", "imagen_ruta"],
         )
         respuesta = self.client.post(self.url_editar, datos)
         self.assertRedirects(respuesta, reverse("catalogo:detalle_planta", args=["matico"]))
@@ -228,20 +240,20 @@ class EditarPlantaTests(GestionCatalogoBase):
         self.assertEqual(self.planta.fuentes[0]["referencia"], "Nombre aceptado.")
         self.assertEqual(self.planta.fuentes[1]["titulo"], "Fuente nueva")
         self.assertEqual(len(self.planta.fuentes), 2)
-        # La marca de la foto no está en el formulario de M3a y no se pierde.
-        self.assertEqual(self.planta.campos_no_verificados, ["familia", "imagen_ruta"])
+        # Las marcas que ya tenía la ficha conservan su orden; las nuevas van al final.
+        self.assertEqual(self.planta.campos_no_verificados, ["imagen_ruta", "familia"])
         self.assertEqual(self.planta.imagen_ruta, "img/plantas/matico.jpg")
         self.assertEqual(self.planta.actualizada_por, self.msp)
 
     def test_editar_con_su_propio_nombre_en_otra_capitalizacion_se_permite(self):
         self.client.force_login(self.msp)
-        respuesta = self.client.post(self.url_editar, _post_valido(nombre_comun="MATICO"))
+        respuesta = self.client.post(self.url_editar, _post_edicion(nombre_comun="MATICO"))
         self.assertEqual(respuesta.status_code, 302)
 
     def test_no_puede_tomar_el_nombre_de_otra_planta(self):
         Planta.objects.create(codigo="ruda", nombre_comun="Ruda", fuentes=[{"titulo": "F"}])
         self.client.force_login(self.msp)
-        respuesta = self.client.post(self.url_editar, _post_valido(nombre_comun="ruda"))
+        respuesta = self.client.post(self.url_editar, _post_edicion(nombre_comun="ruda"))
         self.assertContains(respuesta, servicios.NOMBRE_REPETIDO, status_code=400)
         self.planta.refresh_from_db()
         self.assertEqual(self.planta.nombre_comun, "Matico")
@@ -249,7 +261,7 @@ class EditarPlantaTests(GestionCatalogoBase):
 
     def test_codigo_enviado_en_el_formulario_se_ignora(self):
         self.client.force_login(self.msp)
-        self.client.post(self.url_editar, _post_valido(codigo="otro-codigo"))
+        self.client.post(self.url_editar, _post_edicion(codigo="otro-codigo"))
         self.assertTrue(Planta.objects.filter(codigo="matico").exists())
         self.assertFalse(Planta.objects.filter(codigo="otro-codigo").exists())
 
@@ -289,7 +301,7 @@ class ServiciosYModeloTests(GestionCatalogoBase):
         with self.assertRaises(ValidationError):
             servicios.editar_planta(self.msp, "matico", {"nombre_comun": "LLANTÉN"})
         self.client.force_login(self.msp)
-        respuesta = self.client.post(self.url_editar, _post_valido(nombre_comun="LLANTÉN"))
+        respuesta = self.client.post(self.url_editar, _post_edicion(nombre_comun="LLANTÉN"))
         self.assertContains(respuesta, servicios.NOMBRE_REPETIDO, status_code=400)
 
     def test_editar_sin_cambios_deja_igual_cada_ficha_cargada(self):
@@ -313,7 +325,7 @@ class ServiciosYModeloTests(GestionCatalogoBase):
     def test_provincias_nuevas_se_agregan_al_final_sin_reordenar_las_existentes(self):
         Planta.objects.filter(pk=self.planta.pk).update(provincias_ecuador=[Provincia.PICHINCHA, Provincia.AZUAY])
         self.planta.refresh_from_db()
-        form = PlantaForm(_post_valido(
+        form = PlantaForm(_post_edicion(
             nombre_comun="Matico", provincias_ecuador=[Provincia.LOJA, Provincia.AZUAY, Provincia.PICHINCHA]
         ), planta=self.planta)
         self.assertTrue(form.is_valid(), form.errors)
@@ -351,7 +363,7 @@ class ServiciosYModeloTests(GestionCatalogoBase):
         self.assertEqual(version, "")
         # Otra cuenta MSP guarda antes.
         servicios.editar_planta(otro_msp, "matico", {"familia": "Asteraceae"})
-        respuesta = self.client.post(self.url_editar, _post_valido(nombre_comun="Matico", version=version))
+        respuesta = self.client.post(self.url_editar, _post_edicion(nombre_comun="Matico", version=version))
         self.assertContains(respuesta, "Esta ficha se guardó de nuevo mientras la editabas", status_code=400)
         # El formulario conserva la versión antigua: hay que volver a abrir la ficha.
         self.assertContains(respuesta, f'name="version" value="{version}"', status_code=400)
@@ -361,13 +373,13 @@ class ServiciosYModeloTests(GestionCatalogoBase):
         # Con la versión actual sí guarda.
         nueva = self.client.get(self.url_editar).context["version"]
         self.assertNotEqual(nueva, "")
-        respuesta = self.client.post(self.url_editar, _post_valido(nombre_comun="Matico", version=nueva))
+        respuesta = self.client.post(self.url_editar, _post_edicion(nombre_comun="Matico", version=nueva))
         self.assertEqual(respuesta.status_code, 302)
 
     def test_doble_envio_del_mismo_formulario_no_da_un_falso_conflicto(self):
         self.client.force_login(self.msp)
         version = self.client.get(self.url_editar).context["version"]
-        datos = _post_valido(nombre_comun="Matico", version=version)
+        datos = _post_edicion(nombre_comun="Matico", version=version)
         self.assertEqual(self.client.post(self.url_editar, datos).status_code, 302)
         fecha = Planta.objects.get(codigo="matico").actualizada_fecha
         segundo = self.client.post(self.url_editar, datos)
@@ -378,8 +390,8 @@ class ServiciosYModeloTests(GestionCatalogoBase):
         # Por ejemplo, la misma cuenta con la ficha abierta en dos pestañas.
         self.client.force_login(self.msp)
         version = self.client.get(self.url_editar).context["version"]
-        self.client.post(self.url_editar, _post_valido(nombre_comun="Matico", version=version))
-        otra_pestana = _post_valido(nombre_comun="Matico", familia="Otra", version=version)
+        self.client.post(self.url_editar, _post_edicion(nombre_comun="Matico", version=version))
+        otra_pestana = _post_edicion(nombre_comun="Matico", familia="Otra", version=version)
         respuesta = self.client.post(self.url_editar, otra_pestana)
         self.assertContains(respuesta, "Esta ficha se guardó de nuevo mientras la editabas", status_code=400)
         self.assertEqual(Planta.objects.get(codigo="matico").familia, "Lamiaceae")

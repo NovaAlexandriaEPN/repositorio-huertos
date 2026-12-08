@@ -1,0 +1,7 @@
+{% comment %}
+Etiqueta «Retirada del catálogo por el MSP» (M3b). Recibe: planta. Si la planta está activa
+no muestra nada, así que se puede incluir siempre junto al nombre de una planta.
+Ejemplo:
+  {% include "catalogo/_etiqueta_retirada.html" with planta=seleccion.planta %}
+{% endcomment %}
+{% if not planta.activa %}{% include "componentes/etiqueta_estado.html" with estado="retirada" texto="Retirada del catálogo por el MSP" %}{% endif %}

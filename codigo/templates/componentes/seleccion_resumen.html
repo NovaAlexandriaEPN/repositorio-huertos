@@ -1,8 +1,8 @@
 {% load static %}
 {% comment %}Resumen de una especie elegida del huerto. Recibe: seleccion.{% endcomment %}
 <div class="seleccion-resumen">
-  {% if seleccion.planta.imagen_ruta and "imagen_ruta" not in seleccion.planta.campos_no_verificados %}
-    <img class="foto-miniatura" src="{% static seleccion.planta.imagen_ruta %}" alt="{{ seleccion.planta.nombre_comun }}">
+  {% if seleccion.planta.foto_url %}
+    <img class="foto-miniatura" src="{{ seleccion.planta.foto_url }}" alt="{{ seleccion.planta.foto_descripcion }}">
   {% else %}
     <span class="foto-miniatura foto-pendiente" role="img" aria-label="Foto pendiente"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg></span>
   {% endif %}

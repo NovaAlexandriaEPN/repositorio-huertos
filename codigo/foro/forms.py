@@ -2,7 +2,7 @@
 
 from django import forms
 
-from catalogo.models import Planta
+from catalogo.servicios import plantas_activas
 from huertos.imagenes import procesar_imagen
 
 from .models import (
@@ -79,7 +79,7 @@ class TemaForm(ImagenOpcionalMixin, forms.Form):
         help_text=f"De {TEXTO_TEMA_MIN} a {TEXTO_MAX} caracteres. Sin formato: los saltos de línea se conservan.")
     planta = forms.ModelChoiceField(
         label="Planta del catálogo (opcional)", required=False, empty_label="Ninguna",
-        queryset=Planta.objects.order_by("nombre_comun"),
+        queryset=plantas_activas().order_by("nombre_comun"),
         error_messages={"invalid_choice": "Elige una planta de la lista o deja «Ninguna»."},
         help_text="Si eliges una planta, el tema muestra su ficha del catálogo.")
 

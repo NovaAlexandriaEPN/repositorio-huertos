@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
+from django.templatetags.static import static
 
 DESCRIPCION_IMAGEN_MAX = 150
 
@@ -140,6 +141,25 @@ class Planta(models.Model):
     def editada_por_msp(self) -> bool:
         """Indica si el MSP editó la ficha desde la aplicación."""
         return self.actualizada_fecha is not None
+
+    @property
+    def foto_url(self):
+        """Dirección de la foto que se muestra, o None si no hay o si está sin verificar.
+
+        La foto subida por el MSP tiene prioridad sobre las 18 fotos iniciales de static/.
+        """
+        if "imagen_ruta" in (self.campos_no_verificados or []):
+            return None
+        if self.imagen_archivo:
+            return self.imagen_archivo.url
+        if self.imagen_ruta:
+            return static(self.imagen_ruta)
+        return None
+
+    @property
+    def foto_descripcion(self):
+        """Texto alternativo de la foto: la descripción de la foto subida o el nombre común."""
+        return self.imagen_descripcion if self.imagen_archivo else self.nombre_comun
 
     def clean(self):
         super().clean()

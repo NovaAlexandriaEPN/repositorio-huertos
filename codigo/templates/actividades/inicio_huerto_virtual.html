@@ -31,8 +31,8 @@
     <p>Revisa tus plantas y registra lo que hiciste hoy. El avance, los puntos y el nivel se actualizan con cada actividad.</p>
     <a class="boton boton-secundario" href="{% url 'actividades:registrar_actividad' huerto.id %}">Registrar actividad <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
   </div>
-  {% if destacada and destacada.seleccion.planta.imagen_ruta and "imagen_ruta" not in destacada.seleccion.planta.campos_no_verificados %}
-    <div class="heroe-imagen" role="img" aria-label="{{ destacada.nombre }}" style="background-image: url('{% static destacada.seleccion.planta.imagen_ruta %}')"></div>
+  {% if destacada and destacada.seleccion.planta.foto_url %}
+    <div class="heroe-imagen" role="img" aria-label="{{ destacada.seleccion.planta.foto_descripcion }}" style="background-image: url('{{ destacada.seleccion.planta.foto_url }}')"></div>
   {% else %}
     <div class="heroe-imagen heroe-imagen-hojas" aria-hidden="true"></div>
   {% endif %}
@@ -82,13 +82,14 @@
     <div class="rejilla-tarjetas rejilla-plantas">
       {% for tarjeta in tarjetas %}
       <article class="tarjeta">
-        {% if tarjeta.seleccion.planta.imagen_ruta and "imagen_ruta" not in tarjeta.seleccion.planta.campos_no_verificados %}
-          <img class="foto-planta" src="{% static tarjeta.seleccion.planta.imagen_ruta %}" alt="{{ tarjeta.nombre }}" loading="lazy">
+        {% if tarjeta.seleccion.planta.foto_url %}
+          <img class="foto-planta" src="{{ tarjeta.seleccion.planta.foto_url }}" alt="{{ tarjeta.seleccion.planta.foto_descripcion }}" loading="lazy">
         {% else %}
           <div class="foto-pendiente" role="img" aria-label="Foto pendiente"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg></div>
         {% endif %}
         <div class="tarjeta-cuerpo">
           <h3><a href="{% url 'catalogo:detalle_planta' tarjeta.seleccion.planta.codigo %}">{{ tarjeta.nombre }}</a></h3>
+          {% include "catalogo/_etiqueta_retirada.html" with planta=tarjeta.seleccion.planta %}
           <p class="nombre-cientifico">{{ tarjeta.seleccion.planta.nombre_cientifico|default:"Nombre científico no verificado" }}</p>
           <p class="etiquetas">
             <span class="etiqueta{% if tarjeta.estado == 'planeada' %} etiqueta-acento{% endif %}">{{ tarjeta.etapa }}</span>
