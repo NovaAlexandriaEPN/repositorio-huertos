@@ -1,0 +1,45 @@
+{% comment %}
+Respuesta automática con la ficha del catálogo (J5, HU-018, RC-15). Recibe:
+  respuesta - la Respuesta con automatica=True.
+  planta    - la planta del tema.
+No guarda texto: muestra los datos vigentes de la ficha cada vez, así una corrección
+del MSP en la ficha también corrige esta respuesta. Siempre incluye las
+contraindicaciones, las fuentes y el aviso médico. La incluye foro/_publicacion.html,
+que ya resuelve lo oculto y la moderación igual que en las demás respuestas.
+{% endcomment %}
+<div class="respuesta-automatica">
+  <p class="meta-publicacion ayuda">
+    <span class="etiqueta">Respuesta automática: ficha del catálogo</span> ·
+    <time datetime="{{ respuesta.fecha|date:'c' }}">{{ respuesta.fecha|date:"j M Y, H:i" }}</time>
+  </p>
+  <h3>{{ planta.nombre_comun }}{% if planta.nombre_cientifico %} <em>({{ planta.nombre_cientifico }})</em>{% endif %}</h3>
+  {% if not planta.activa %}<p>{% include "catalogo/_etiqueta_retirada.html" with planta=planta %}</p>{% endif %}
+
+  <dl class="datos-ficha">
+    {% include "componentes/dato_ficha.html" with etiqueta="Usos documentados" valor=planta.usos_documentados campo="usos_documentados" %}
+  </dl>
+
+  <h4>Contraindicaciones y precauciones</h4>
+  {% if planta.contraindicaciones %}
+    <p>{{ planta.contraindicaciones|linebreaksbr }}</p>
+    {% if "contraindicaciones" in planta.campos_no_verificados %}<p><span class="etiqueta etiqueta-acento">No verificado</span></p>{% endif %}
+  {% else %}
+    <p>No verificado. Consulta a personal de salud antes de usar esta planta.</p>
+  {% endif %}
+
+  <h4>Fuentes</h4>
+  <ol class="lista-fuentes">
+    {% for fuente in planta.fuentes %}
+      <li>
+        {% if fuente.autor %}{{ fuente.autor }}. {% endif %}
+        {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo }}</a>{% else %}<cite>{{ fuente.titulo }}</cite>{% endif %}.
+      </li>
+    {% empty %}
+      <li>Fuentes pendientes.</li>
+    {% endfor %}
+  </ol>
+
+  <p><a href="{% url 'catalogo:detalle_planta' planta.codigo %}">Ver la ficha completa de {{ planta.nombre_comun }}</a></p>
+  {% include "foro/_aviso.html" %}
+  <p class="ayuda">Respuesta generada por el sistema con la ficha vigente del catálogo. No usa inteligencia artificial.</p>
+</div>

@@ -14,12 +14,16 @@ solo la ve el MSP, igual que el texto.
   {% if item.ver_motivo %}<p class="ayuda"><strong>Motivo:</strong> {{ item.motivo }}</p>{% endif %}
 {% endif %}
 {% if item.ver_contenido %}
+  {% if p.automatica %}
+  {% include "foro/_respuesta_automatica.html" with respuesta=p planta=p.tema.planta %}
+  {% else %}
   <p class="meta-publicacion ayuda">
     {% if p.autor %}<span class="autor">{{ p.autor.nombre_completo }}</span>{% if item.es_msp_autor %} <span class="etiqueta">MSP</span>{% endif %} · {% endif %}
     <time datetime="{{ p.fecha|date:'c' }}">{{ p.fecha|date:"j M Y, H:i" }}</time>
   </p>
   <div class="texto-publicacion">{{ p.texto|linebreaksbr }}</div>
   {% include "componentes/imagen.html" with imagen=p.imagen descripcion=p.descripcion_imagen %}
+  {% endif %}
 {% endif %}
 {# B4 (Bryan): una línea {% include "foro/_moderacion.html" with item=item %} para reportar, ocultar y restaurar #}
 {% endwith %}
