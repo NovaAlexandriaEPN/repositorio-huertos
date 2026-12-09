@@ -13,7 +13,7 @@ que ya resuelve lo oculto y la moderación igual que en las demás respuestas.
     <time datetime="{{ respuesta.fecha|date:'c' }}">{{ respuesta.fecha|date:"j M Y, H:i" }}</time>
   </p>
   <h3>{{ planta.nombre_comun }}{% if planta.nombre_cientifico %} <em>({{ planta.nombre_cientifico }})</em>{% endif %}</h3>
-  {% if not planta.activa %}<p><span class="etiqueta etiqueta-acento">Retirada del catálogo por el MSP</span></p>{% endif %}
+  {% if not planta.activa %}<p>{% include "catalogo/_etiqueta_retirada.html" with planta=planta %}</p>{% endif %}
 
   <dl class="datos-ficha">
     {% include "componentes/dato_ficha.html" with etiqueta="Usos documentados" valor=planta.usos_documentados campo="usos_documentados" %}

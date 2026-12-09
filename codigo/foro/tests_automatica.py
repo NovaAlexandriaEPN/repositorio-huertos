@@ -60,6 +60,14 @@ class CrearRespuestaAutomaticaTests(TestCase):
         self.assertEqual(Respuesta.objects.filter(tema=tema, automatica=True).count(), 1)
         self.assertEqual(otra, tema.respuestas.get())
 
+    def test_no_adivina_la_planta_a_partir_del_titulo(self):
+        Planta.objects.create(codigo="menta_prueba", nombre_comun="Menta de prueba")
+
+        tema = servicios.crear_tema(self.autora, "Menta o toronjil para dormir", "¿Cuál conviene más?",
+                                    planta=self.planta)
+
+        self.assertEqual(tema.respuestas.get(automatica=True).tema.planta, self.planta)
+
     def test_publicar_desde_el_formulario_con_planta_crea_la_respuesta(self):
         self.client.force_login(self.autora)
 
