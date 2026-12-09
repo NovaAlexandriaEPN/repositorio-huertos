@@ -1,9 +1,8 @@
 """
-Formularios del módulo actividades (tareas F1, F3 y F4).
+Formularios del módulo actividades (tareas F1 y F3).
 
-Validan la forma de los datos (campos obligatorios, fecha no futura, planta del huerto
-y foto de evidencia opcional). Las reglas del dominio (plazos, puntos, permisos, Maestro)
-están en servicios.py.
+Validan la forma de los datos (campos obligatorios, fecha no futura, planta del huerto).
+Las reglas del dominio (plazos, puntos, permisos, Maestro) están en servicios.py.
 """
 import uuid
 
@@ -11,19 +10,13 @@ from django import forms
 from django.utils import timezone
 
 from comunidades.models import Miembro
-from huertos.imagenes import procesar_imagen
 
+from .models import Actividad
 from . import servicios
-from .models import EVIDENCIA_DESCRIPCION_MAX, EVIDENCIA_DESCRIPCION_MIN, Actividad
-
-LONGITUD_DESCRIPCION = {
-    "min_length": "Escribe al menos %(limit_value)d caracteres (ahora tiene %(show_value)d).",
-    "max_length": "Acórtalo a %(limit_value)d caracteres como máximo (ahora tiene %(show_value)d).",
-}
 
 
 class RegistroActividadForm(forms.Form):
-    """Registro de una actividad con foto de evidencia opcional (HU-008 y HU-024).
+    """Registro de una actividad (HU-008).
 
     El campo oculto `uuid` identifica este envío: si el formulario se envía dos veces,
     el servicio reconoce el mismo UUID y no duplica la actividad ni sus puntos.
@@ -36,10 +29,7 @@ class RegistroActividadForm(forms.Form):
         queryset=None,
         required=False,
         empty_label="Todo el huerto (preparación, diseño o ritual)",
-        help_text=(
-            "Preparación, diseño y ritual se registran para todo el huerto; "
-            "las demás actividades, para una planta."
-        ),
+        help_text="Preparación, diseño y ritual se registran para todo el huerto; las demás actividades, para una planta.",
     )
     fecha = forms.DateTimeField(
         label="Fecha y hora en que se realizó (Ecuador)",
@@ -50,23 +40,6 @@ class RegistroActividadForm(forms.Form):
         required=False,
         max_length=1000,
         widget=forms.Textarea(attrs={"rows": 3}),
-    )
-    evidencia = forms.FileField(
-        label="Foto de evidencia",
-        required=False,
-        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png"}),
-        help_text="JPG o PNG de hasta 2 MB y 4000 × 4000 píxeles. Sin rostros ni datos personales.",
-    )
-    evidencia_descripcion = forms.CharField(
-        label="Descripción de la foto",
-        required=False,
-        min_length=EVIDENCIA_DESCRIPCION_MIN,
-        max_length=EVIDENCIA_DESCRIPCION_MAX,
-        error_messages=LONGITUD_DESCRIPCION,
-        help_text=(
-            f"Obligatoria si adjuntas una foto, de {EVIDENCIA_DESCRIPCION_MIN} a "
-            f"{EVIDENCIA_DESCRIPCION_MAX} caracteres. Se usa como texto alternativo."
-        ),
     )
 
     def __init__(self, *args, huerto, **kwargs):
@@ -87,33 +60,14 @@ class RegistroActividadForm(forms.Form):
             raise forms.ValidationError("La fecha no puede ser futura.")
         return fecha
 
-    def clean_evidencia(self):
-        archivo = self.cleaned_data.get("evidencia")
-        return procesar_imagen(archivo, "actividades") if archivo else None
-
     def clean(self):
         datos = super().clean()
         tipo = datos.get("tipo")
         planta = datos.get("planta")
         if tipo in Actividad.TIPOS_GENERALES and planta is not None:
-            self.add_error(
-                "planta",
-                "Preparación, diseño y ritual se registran para todo el huerto: deja la planta vacía.",
-            )
+            self.add_error("planta", "Preparación, diseño y ritual se registran para todo el huerto: deja la planta vacía.")
         elif tipo and tipo not in Actividad.TIPOS_GENERALES and planta is None:
             self.add_error("planta", "Elige la planta sobre la que se hizo esta actividad.")
-
-        tiene_foto = bool(datos.get("evidencia"))
-        descripcion = (datos.get("evidencia_descripcion") or "").strip()
-        datos["evidencia_descripcion"] = descripcion
-        if tiene_foto and not descripcion and "evidencia_descripcion" not in self.errors:
-            self.add_error(
-                "evidencia_descripcion",
-                f"Describe la foto en {EVIDENCIA_DESCRIPCION_MIN} a "
-                f"{EVIDENCIA_DESCRIPCION_MAX} caracteres para guardarla.",
-            )
-        if descripcion and not tiene_foto and "evidencia" not in self.errors:
-            self.add_error("evidencia", "Adjunta la foto que describes o deja la descripción vacía.")
         return datos
 
 

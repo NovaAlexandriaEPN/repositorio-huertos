@@ -56,7 +56,7 @@ def registrar_actividad(request, huerto_id):
     servicios.miembro_del_huerto(request.user, huerto)
 
     if request.method == "POST":
-        form = RegistroActividadForm(request.POST, request.FILES, huerto=huerto)
+        form = RegistroActividadForm(request.POST, huerto=huerto)
         if form.is_valid():
             datos = form.cleaned_data
             try:
@@ -68,8 +68,6 @@ def registrar_actividad(request, huerto_id):
                     planta=datos["planta"],
                     detalles=datos["detalles"],
                     request_uuid=datos["uuid"],
-                    evidencia=datos["evidencia"],
-                    evidencia_descripcion=datos["evidencia_descripcion"],
                 )
             except ValidationError as error:
                 form.add_error(None, _texto_error(error))

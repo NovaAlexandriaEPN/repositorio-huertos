@@ -12,7 +12,7 @@
 
 {% include "componentes/errores.html" with form=form %}
 
-<form method="post" action="{% url 'actividades:registrar_actividad' huerto.id %}" class="formulario" enctype="multipart/form-data">
+<form method="post" action="{% url 'actividades:registrar_actividad' huerto.id %}" class="formulario">
   {% csrf_token %}
   {{ form.uuid }}
   <div class="cuadricula">
@@ -41,18 +41,6 @@
     <div class="campo ancho-completo">
       <label for="{{ form.detalles.id_for_label }}">{{ form.detalles.label }} <span class="opcional">Opcional</span></label>
       {{ form.detalles }}
-    </div>
-    <div class="campo">
-      <label for="{{ form.evidencia.id_for_label }}">{{ form.evidencia.label }} <span class="opcional">Opcional</span></label>
-      {{ form.evidencia }}
-      {% for error in form.evidencia.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
-      <div class="ayuda">{{ form.evidencia.help_text }}</div>
-    </div>
-    <div class="campo">
-      <label for="{{ form.evidencia_descripcion.id_for_label }}">{{ form.evidencia_descripcion.label }} <span class="opcional">Obligatoria con foto</span></label>
-      {{ form.evidencia_descripcion }}
-      {% for error in form.evidencia_descripcion.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
-      <div class="ayuda">{{ form.evidencia_descripcion.help_text }}</div>
     </div>
   </div>
 
