@@ -52,7 +52,7 @@
           <p class="etiqueta-menu" id="menu-supervision">Supervisión</p>
           <ul class="list-unstyled" aria-labelledby="menu-supervision">
             {% include "componentes/enlace_menu.html" with ruta="supervision:panel" texto="Panel de huertos" icono="inicio" tambien="supervision:ficha_huerto" %}
-            {# B4 (Bryan): Reportes del foro #}
+            {% include "componentes/enlace_menu.html" with ruta="foro:reportes" texto="Reportes del foro" icono="conversacion" tambien="foro:descartar_reportes" %}
             {# M3a (Matthew): cambia esta línea por la gestión del catálogo #}
             {% include "componentes/enlace_menu.html" with ruta="catalogo:gestion_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:crear_planta catalogo:editar_planta catalogo:detalle_planta catalogo:lista_plantas" %}
           </ul>

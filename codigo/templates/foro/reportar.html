@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block titulo %}Reportar publicación · Foro · Huertos{% endblock %}
+
+{% block contenido %}
+<p><a class="enlace-flecha" href="{{ volver_url }}">Volver al tema</a></p>
+
+<div class="introduccion">
+  <h1>Reportar publicación</h1>
+  <p>Indica el motivo del reporte. El personal del MSP revisará la publicación.</p>
+</div>
+
+<section class="resumen mb-4" aria-label="Publicación a reportar">
+  <dl class="datos-ficha datos-dos-columnas">
+    {% for etiqueta, valor in resumen %}
+    <div class="dato"><dt>{{ etiqueta }}</dt><dd>{{ valor|default:"-" }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+
+{% include "componentes/errores.html" with form=form %}
+
+<form method="post" class="formulario" novalidate>
+  {% csrf_token %}
+  {% for campo in form %}
+  <div class="campo">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+  <div class="acciones">
+    <button type="submit" class="boton-acento">Enviar reporte</button>
+    <a href="{{ volver_url }}">Volver sin cambios</a>
+  </div>
+</form>
+{% endblock %}

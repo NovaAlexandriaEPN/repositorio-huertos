@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block titulo %}Reportes del foro · Huertos{% endblock %}
+
+{% block contenido %}
+<div class="introduccion">
+  <h1>Reportes del foro</h1>
+  <p>Publicaciones con reportes pendientes de revisión por el MSP.</p>
+</div>
+
+{% if grupos %}
+<ul class="list-unstyled d-grid gap-3">
+  {% for grupo in grupos %}
+  <li class="tarjeta">
+    <h2 class="tarjeta-titulo">
+      <a href="{% url 'foro:tema' grupo.tema_id %}{% if grupo.tipo == 'respuesta' %}#respuesta-{{ grupo.pk }}{% endif %}">{{ grupo.titulo }}</a>
+    </h2>
+    <p class="ayuda">
+      {{ grupo.total_reportes }} reporte{{ grupo.total_reportes|pluralize }} pendiente{{ grupo.total_reportes|pluralize }}
+      · Primer reporte: <time datetime="{{ grupo.primer_reporte|date:'c' }}">{{ grupo.primer_reporte|date:"j M Y, H:i" }}</time>
+    </p>
+    <p>{{ grupo.resumen }}</p>
+    <ul>
+      {% for rep in grupo.reportes %}
+      <li>
+        <strong>{{ rep.get_motivo_display }}</strong>
+        {% if rep.detalle %} — {{ rep.detalle }}{% endif %}
+        <span class="ayuda">({{ rep.cuenta.username }}, {{ rep.fecha|date:"j M Y, H:i" }})</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="acciones">
+      <a class="boton boton-acento" href="{% url 'foro:ocultar' grupo.tipo grupo.pk %}?origen=reportes">Ocultar</a>
+      <a class="boton" href="{% url 'foro:descartar_reportes' grupo.tipo grupo.pk %}">Descartar reportes</a>
+      <a href="{% url 'foro:tema' grupo.tema_id %}{% if grupo.tipo == 'respuesta' %}#respuesta-{{ grupo.pk }}{% endif %}">Ver en el foro</a>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No hay reportes pendientes en el foro.</p>
+{% endif %}
+{% endblock %}

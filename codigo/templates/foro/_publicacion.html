@@ -25,5 +25,5 @@ solo la ve el MSP, igual que el texto.
   {% include "componentes/imagen.html" with imagen=p.imagen descripcion=p.descripcion_imagen %}
   {% endif %}
 {% endif %}
-{# B4 (Bryan): una línea {% include "foro/_moderacion.html" with item=item %} para reportar, ocultar y restaurar #}
+{% include "foro/_moderacion.html" with item=item %}
 {% endwith %}
