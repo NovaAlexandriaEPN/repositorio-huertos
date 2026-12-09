@@ -9,12 +9,20 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import F, Prefetch
 from django.db.models.deletion import ProtectedError
+from django.utils import timezone
 
 from catalogo.datos.huerto import RECOMENDACION_BODEGA
 from catalogo.models import Material, OpcionHuerto, Planta
 from cuentas.permisos import es_msp
 
-from .models import Comunidad, Huerto, MarcaMaterial, Miembro, PlantaHuerto
+from .models import (
+    Comunidad,
+    Huerto,
+    MarcaMaterial,
+    Miembro,
+    PlantaHuerto,
+    RevisionHuerto,
+)
 from .ubicacion import validar_coordenadas
 
 
@@ -207,8 +215,27 @@ def configurar_huerto(
             abonos, categoria=OpcionHuerto.Categoria.ABONO, campo="abonos"
         )
         huerto = Huerto.objects.filter(comunidad=comunidad).first()
-        if huerto is None:
+        es_nuevo = huerto is None
+        if es_nuevo:
             huerto = Huerto(comunidad=comunidad)
+            estado_anterior = None
+            disenos_anteriores = set()
+            abonos_anteriores = set()
+        else:
+            estado_anterior = (
+                huerto.provincia,
+                huerto.parroquia,
+                huerto.direccion,
+                huerto.latitud,
+                huerto.longitud,
+                huerto.area_m2,
+                huerto.cerca_id,
+                huerto.suelo_id,
+                huerto.fuente_agua_id,
+            )
+            disenos_anteriores = set(huerto.disenos.values_list("pk", flat=True))
+            abonos_anteriores = set(huerto.abonos.values_list("pk", flat=True))
+
         huerto.provincia = provincia.strip()
         huerto.parroquia = parroquia.strip()
         huerto.direccion = direccion.strip()
@@ -219,16 +246,74 @@ def configurar_huerto(
         huerto.suelo = suelo
         huerto.fuente_agua = fuente_agua
         huerto.full_clean()
-        if huerto.pk:
-            huerto.save(update_fields=[
-                "provincia", "parroquia", "direccion", "latitud", "longitud",
-                "area_m2", "cerca", "suelo", "fuente_agua",
-            ])
-        else:
+
+        disenos_nuevos = {opcion.pk for opcion in disenos_validos}
+        abonos_nuevos = {opcion.pk for opcion in abonos_validos}
+        if es_nuevo:
             huerto.save()
-        huerto.disenos.set(disenos_validos)
-        huerto.abonos.set(abonos_validos)
+            huerto.disenos.set(disenos_validos)
+            huerto.abonos.set(abonos_validos)
+        else:
+            estado_nuevo = (
+                huerto.provincia,
+                huerto.parroquia,
+                huerto.direccion,
+                huerto.latitud,
+                huerto.longitud,
+                huerto.area_m2,
+                huerto.cerca_id,
+                huerto.suelo_id,
+                huerto.fuente_agua_id,
+            )
+            hubo_cambio = (
+                estado_nuevo != estado_anterior
+                or disenos_nuevos != disenos_anteriores
+                or abonos_nuevos != abonos_anteriores
+            )
+            if hubo_cambio:
+                huerto.configuracion_actualizada = timezone.now()
+                campos = [
+                    "provincia", "parroquia", "direccion", "latitud", "longitud",
+                    "area_m2", "cerca", "suelo", "fuente_agua",
+                    "configuracion_actualizada",
+                ]
+                volvio_a_pendiente = (
+                    huerto.validacion_estado != Huerto.EstadoValidacion.PENDIENTE
+                )
+                if volvio_a_pendiente:
+                    huerto.validacion_estado = Huerto.EstadoValidacion.PENDIENTE
+                    campos.append("validacion_estado")
+                huerto.save(update_fields=campos)
+                huerto.disenos.set(disenos_validos)
+                huerto.abonos.set(abonos_validos)
+                if volvio_a_pendiente:
+                    revision = RevisionHuerto(
+                        huerto=huerto,
+                        estado_resultante=Huerto.EstadoValidacion.PENDIENTE,
+                        motivo="Cambio de configuración por el responsable",
+                        autor=actor,
+                    )
+                    revision.full_clean()
+                    revision.save()
     return huerto
+
+
+def registrar_revision(
+    huerto: Huerto, *, autor, estado_resultante: str, motivo: str = ""
+) -> RevisionHuerto:
+    """Actualiza el estado de validación del huerto y guarda una revisión inmutable."""
+    with _escritura_atomica():
+        huerto.validacion_estado = estado_resultante
+        huerto.save(update_fields=["validacion_estado"])
+        revision = RevisionHuerto(
+            huerto=huerto,
+            estado_resultante=estado_resultante,
+            motivo=(motivo or "").strip(),
+            autor=autor,
+        )
+        revision.full_clean()
+        revision.save()
+    return revision
 
 
 def _huerto_editable(*, actor) -> Huerto:

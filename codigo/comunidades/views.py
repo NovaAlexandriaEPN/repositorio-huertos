@@ -156,7 +156,9 @@ def configurar(request):
         else:
             messages.success(request, "La configuración del huerto se ha guardado.")
             return redirect("comunidades:mi_huerto")
-    return render(request, "comunidades/configurar_huerto.html", {"form": form})
+    return render(
+        request, "comunidades/configurar_huerto.html", {"form": form, "huerto": huerto}
+    )
 
 
 @never_cache

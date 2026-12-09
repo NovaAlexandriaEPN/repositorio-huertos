@@ -14,6 +14,9 @@
   <p>Indica la ubicación, el área y las opciones de tu huerto. Las especies se eligen después, desde el huerto.</p>
 </div>
 <p class="recomendacion">Se recomienda orientar el huerto de Este a Oeste. Es una recomendación, no un requisito para guardar.</p>
+{% if huerto and huerto.validacion_estado == "validado" %}
+  <p class="alert alert-warning" role="status">Este huerto está validado por el MSP. Si guardas cambios en su configuración, volverá a estado pendiente de validación.</p>
+{% endif %}
 {% if form.categorias_pendientes %}
   <p class="alert alert-warning" role="status">Aún faltan opciones disponibles de:
     {{ form.categorias_pendientes|join:", " }}. Podrás guardar cuando estén disponibles.</p>

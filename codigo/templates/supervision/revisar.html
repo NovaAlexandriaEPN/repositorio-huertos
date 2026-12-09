@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo_accion }} · Supervisión MSP · Huertos{% endblock %}
+
+{% block contenido %}
+<div class="introduccion">
+  <h1>{{ titulo_accion }}</h1>
+  <p>Revisa el resumen antes de registrar la decisión en el historial del huerto.</p>
+</div>
+
+{% url 'supervision:revisar' huerto.pk as url_revisar %}
+{% include "componentes/confirmacion.html" with accion=url_revisar boton=texto_boton volver_url=url_ficha resumen=resumen avisos=avisos form=form destructiva=es_rechazo %}
+{% endblock %}

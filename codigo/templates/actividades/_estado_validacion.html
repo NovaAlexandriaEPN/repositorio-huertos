@@ -1,0 +1,16 @@
+{% if es_responsable %}
+<section class="tarjeta mb-4" aria-labelledby="titulo-validacion-msp">
+  <div class="tarjeta-cuerpo d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <h2 id="titulo-validacion-msp" class="titulo-seccion mb-1">Validación del MSP</h2>
+      <p class="mb-0">
+        Estado actual:
+        {% include "componentes/etiqueta_estado.html" with estado=huerto.validacion_estado texto=huerto.get_validacion_estado_display %}
+      </p>
+      {% if ultima_revision and ultima_revision.motivo %}
+        <p class="ayuda mb-0 mt-1">Última observación: {{ ultima_revision.motivo }}</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
