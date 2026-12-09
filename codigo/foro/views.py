@@ -24,8 +24,13 @@ def nuevo_tema(request):
     """Formulario para publicar un tema; tras publicar lleva al tema."""
     form = TemaForm(request.POST, request.FILES) if request.method == "POST" else TemaForm()
     if request.method == "POST" and form.is_valid():
-        tema = servicios.crear_tema(request.user, **form.cleaned_data)
-        return redirect("foro:tema", tema_id=tema.pk)
+        try:
+            tema = servicios.crear_tema(request.user, **form.cleaned_data)
+        except ValidationError as error:
+            # La planta se retiró del catálogo entre que se abrió el formulario y se envió.
+            form.add_error("planta", error)
+        else:
+            return redirect("foro:tema", tema_id=tema.pk)
     return render(request, "foro/nuevo_tema.html", {"form": form})
 
 

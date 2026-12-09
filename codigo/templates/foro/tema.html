@@ -8,7 +8,7 @@
 <article class="tema" aria-labelledby="titulo-tema">
   <div class="introduccion">
     <h1 id="titulo-tema">{% if tema.ver_contenido %}{{ t.titulo }}{% else %}Tema ocultado por moderación{% endif %}</h1>
-    {% if tema.ver_contenido and t.planta %}<p>Planta: <a href="{% url 'catalogo:detalle_planta' t.planta.codigo %}">{{ t.planta.nombre_comun }}</a></p>{% endif %}
+    {% if tema.ver_contenido and t.planta %}<p>Planta: <a href="{% url 'catalogo:detalle_planta' t.planta.codigo %}">{{ t.planta.nombre_comun }}</a> {% include "catalogo/_etiqueta_retirada.html" with planta=t.planta %}</p>{% endif %}
   </div>
   {% include "foro/_aviso.html" %}
   {% include "foro/_publicacion.html" with item=tema %}

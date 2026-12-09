@@ -25,7 +25,7 @@
       <h2 class="tarjeta-titulo">{% if tema.oculto %}{% include "componentes/etiqueta_estado.html" with estado="oculto" texto="Oculta" %} {% endif %}<a href="{% url 'foro:tema' tema.pk %}">{{ tema.titulo }}</a></h2>
       <p class="ayuda">
         {{ tema.autor.nombre_completo }}{% if tema.autor_es_msp %} <span class="etiqueta">MSP</span>{% endif %}
-        · {% if tema.planta %}{{ tema.planta.nombre_comun }} · {% endif %}
+        · {% if tema.planta %}{{ tema.planta.nombre_comun }} {% include "catalogo/_etiqueta_retirada.html" with planta=tema.planta %} · {% endif %}
         {{ tema.num_respuestas }} respuesta{{ tema.num_respuestas|pluralize }}
         · Última actividad: <time datetime="{{ tema.ultima_actividad|date:'c' }}">{{ tema.ultima_actividad|date:"j M Y, H:i" }}</time>
       </p>

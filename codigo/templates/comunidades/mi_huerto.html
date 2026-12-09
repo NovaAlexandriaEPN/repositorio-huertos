@@ -42,12 +42,13 @@
     <div class="rejilla-tarjetas">
       {% for seleccion in selecciones %}
         <article class="tarjeta">
-          {% if seleccion.planta.imagen_ruta and "imagen_ruta" not in seleccion.planta.campos_no_verificados %}
-            <img class="foto-planta" src="{% static seleccion.planta.imagen_ruta %}" alt="{{ seleccion.planta.nombre_comun }}" loading="lazy">
+          {% if seleccion.planta.foto_url %}
+            <img class="foto-planta" src="{{ seleccion.planta.foto_url }}" alt="{{ seleccion.planta.foto_descripcion }}" loading="lazy">
           {% else %}
             <div class="foto-pendiente" role="img" aria-label="Foto pendiente"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg></div>
           {% endif %}
           <h3><a href="{% url 'catalogo:detalle_planta' seleccion.planta.codigo %}">{{ seleccion.planta.nombre_comun }}</a></h3>
+          {% include "catalogo/_etiqueta_retirada.html" with planta=seleccion.planta %}
           <p class="etiquetas"><span class="etiqueta">{{ seleccion.get_metodo_siembra_display }}</span></p>
           {% if seleccion.tiene_historial %}
             <p class="ayuda">Conserva historial. Su método no se puede cambiar y la selección no se puede retirar.</p>
