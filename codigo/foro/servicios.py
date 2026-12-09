@@ -48,6 +48,7 @@ def _vista_publicacion(publicacion, usuario, oculta_por=None):
     autor_de_lo_oculto = oculta_por is not None and oculta_por.autor_id == usuario.pk
     return {
         "publicacion": publicacion,
+        "tipo": "tema" if isinstance(publicacion, Tema) else "respuesta",
         "oculta": oculta_por is not None,
         "ver_contenido": oculta_por is None or msp,
         "ver_motivo": oculta_por is not None and (autor_de_lo_oculto or msp),
@@ -55,6 +56,8 @@ def _vista_publicacion(publicacion, usuario, oculta_por=None):
         "fecha_ocultamiento": oculta_por.ocultado_en if oculta_por else None,
         # La etiqueta depende del perfil del autor, no de que su cuenta siga activa (alcance §4).
         "es_msp_autor": bool(publicacion.autor and publicacion.autor.es_msp),
+        "usuario_es_msp": msp,
+        "puede_reportar": oculta_por is None,
     }
 
 
