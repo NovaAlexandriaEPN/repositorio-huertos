@@ -1,0 +1,10 @@
+{% comment %}
+Foto de evidencia opcional de una actividad (F4, HU-024).
+Se incluye en el historial de actividades y en la ficha de solo lectura del MSP.
+Sin foto no muestra nada.
+{% endcomment %}
+{% if actividad.evidencia %}
+<div class="mt-2">
+  {% include "componentes/imagen.html" with imagen=actividad.evidencia descripcion=actividad.evidencia_descripcion clase="imagen-miniatura" %}
+</div>
+{% endif %}
