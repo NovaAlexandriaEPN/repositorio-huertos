@@ -8,6 +8,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.template import Context, Template
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone, translation
 
 from catalogo.models import OpcionHuerto
@@ -15,7 +16,9 @@ from comunidades.models import Huerto
 from comunidades.servicios import configurar_huerto, crear_comunidad
 from cuentas.models import Usuario
 from cuentas.pruebas import con_aceptaciones_vigentes
+from supervision import servicios as supervision
 
+from . import servicios
 from .templatetags import gemelo as tag
 
 ESTADOS_PLANTA = ("planeada", "sembrada", "creciendo", "cosechada", "secando", "empacada")
@@ -38,7 +41,7 @@ class GemeloBase(TestCase):
             for categoria in OpcionHuerto.Categoria.values
         }
         cls.por_codigo = {o.codigo: o for o in OpcionHuerto.objects.all()}
-        responsable = con_aceptaciones_vigentes(Usuario.objects.create_user(
+        cls.responsable = responsable = con_aceptaciones_vigentes(Usuario.objects.create_user(
             username="resp_gemelo", password="ClaveDePrueba_2026!", nombre_completo="Responsable Gemelo",
             fecha_nacimiento=timezone.localdate() - timedelta(days=7000)))
         crear_comunidad(actor=responsable, nombre="Huerto Gemelo", tipo="barrio", contacto_nombre="Responsable",
@@ -351,3 +354,53 @@ class LeyendaTests(GemeloBase):
         )
         with self.assertNumQueries(0):
             self.html([tarjeta("Menta", "creciendo")], huerto=huerto)
+
+
+class PantallasTests(GemeloBase):
+    """El gemelo aparece en «Mi huerto» y en la ficha MSP, sin consultas propias (D3-04)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.huerto.disenos.set([cls.por_codigo["diseno-tierra"], cls.por_codigo["diseno-colgante"]])
+        cls.msp = con_aceptaciones_vigentes(Usuario.objects.create_user(
+            username="msp_gemelo", password="ClaveDePrueba_2026!", nombre_completo="Supervisora Gemelo",
+            fecha_nacimiento=timezone.localdate() - timedelta(days=9000), es_msp=True))
+
+    def test_mi_huerto_muestra_el_gemelo_encima_de_las_tarjetas(self):
+        self.client.force_login(self.responsable)
+        respuesta = self.client.get(reverse("actividades:inicio_huerto_virtual", args=[self.huerto.pk]))
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.content.decode()
+        self.assertEqual(html.count('class="gemelo-dibujo"'), 1)
+        self.assertIn("Leyenda del gemelo", html)
+        self.assertIn("Gemelo digital del huerto de Huerto Gemelo", html)
+        self.assertLess(html.index('class="gemelo-dibujo"'), html.index('id="titulo-plantas"'))
+
+    def test_la_ficha_msp_muestra_el_gemelo(self):
+        self.client.force_login(self.msp)
+        respuesta = self.client.get(reverse("supervision:ficha_huerto", args=[self.huerto.pk]))
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.content.decode()
+        self.assertEqual(html.count('class="gemelo-dibujo"'), 1)
+        self.assertIn("Zona colgante, una pérgola de la que cuelgan las plantas", html)
+        self.assertNotIn("D3 (Doménica)", html)
+
+    def test_quien_no_es_de_la_comunidad_no_ve_el_gemelo(self):
+        ajeno = con_aceptaciones_vigentes(Usuario.objects.create_user(
+            username="ajeno_gemelo", password="ClaveDePrueba_2026!", nombre_completo="Persona Ajena",
+            fecha_nacimiento=timezone.localdate() - timedelta(days=7000)))
+        self.client.force_login(ajeno)
+        respuesta = self.client.get(reverse("actividades:inicio_huerto_virtual", args=[self.huerto.pk]))
+        self.assertNotEqual(respuesta.status_code, 200)
+        self.assertNotIn("gemelo-dibujo", respuesta.content.decode())
+
+    def test_mi_huerto_trae_la_configuracion_para_que_el_gemelo_no_consulte(self):
+        resumen = servicios.obtener_resumen_huerto(self.huerto, self.responsable)
+        with self.assertNumQueries(0):
+            self.html(resumen["tarjetas"], huerto=resumen["huerto"])
+
+    def test_la_ficha_msp_trae_la_configuracion_para_que_el_gemelo_no_consulte(self):
+        ficha = supervision.ficha_huerto(self.msp, self.huerto.pk)
+        with self.assertNumQueries(0):
+            self.html(ficha["tarjetas"], huerto=ficha["huerto"])
