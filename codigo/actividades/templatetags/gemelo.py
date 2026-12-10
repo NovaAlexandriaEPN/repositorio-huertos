@@ -96,21 +96,27 @@ COLORES_BOTELLAS = ("#2f7fa8", "#d0822c", "#4f9a55")
 
 # Fuente de agua. «forma» elige el ícono de la etiqueta y la pieza del fondo.
 AGUAS = {
-    "agua-rio": {"forma": "rio"},
-    "agua-canal": {"forma": "canal"},
-    "agua-goteo": {"forma": "goteo"},
-    "agua-otro": {"forma": "gota"},
+    "agua-rio": {"forma": "rio", "aspecto": "una corriente de agua al fondo del terreno"},
+    "agua-canal": {"forma": "canal", "aspecto": "un canal con borde de piedra al fondo del terreno"},
+    "agua-goteo": {"forma": "goteo", "aspecto": "un tanque con una manguera de goteo al fondo del terreno"},
+    "agua-otro": {"forma": "gota", "aspecto": "un barril con agua al fondo del terreno"},
 }
-AGUA_NEUTRA = {"forma": "gota"}
+AGUA_NEUTRA = {"forma": "gota", "aspecto": "un barril con agua al fondo del terreno"}
 
 # Zona por diseño, en el orden en que se ubican. «forma» elige la estructura.
+# «aspecto» es lo que la descripción y la leyenda dicen de la estructura dibujada.
 DISENOS = {
-    "diseno-tierra": {"orden": 1, "forma": "tierra", "fondo": "#5a3d26", "detalle": "#8a5a34"},
-    "diseno-vertical": {"orden": 2, "forma": "vertical", "fondo": "#e9dcc0", "detalle": "#a8814f"},
-    "diseno-colgante": {"orden": 3, "forma": "colgante", "fondo": "#eef1ea", "detalle": "#6b5a45"},
-    "diseno-piso": {"orden": 4, "forma": "piso", "fondo": "#dcd6c8", "detalle": "#b3ab98"},
+    "diseno-tierra": {"orden": 1, "forma": "tierra", "fondo": "#5a3d26", "detalle": "#8a5a34",
+                      "aspecto": "un cantero de madera con surcos"},
+    "diseno-vertical": {"orden": 2, "forma": "vertical", "fondo": "#e9dcc0", "detalle": "#a8814f",
+                        "aspecto": "una plataforma con un estante de repisas"},
+    "diseno-colgante": {"orden": 3, "forma": "colgante", "fondo": "#eef1ea", "detalle": "#6b5a45",
+                        "aspecto": "una pérgola de la que cuelgan las plantas"},
+    "diseno-piso": {"orden": 4, "forma": "piso", "fondo": "#dcd6c8", "detalle": "#b3ab98",
+                    "aspecto": "un piso de baldosas con las plantas en macetas"},
 }
-DISENO_NEUTRO = {"orden": 99, "forma": "", "fondo": "#eceae3", "detalle": "#b3ab98"}
+DISENO_NEUTRO = {"orden": 99, "forma": "", "fondo": "#eceae3", "detalle": "#b3ab98",
+                 "aspecto": "un espacio de cultivo sin estructura"}
 
 # Colores por estado de la planta: los mismos de --estado-<clave> y
 # --estado-<clave>-fondo en static/css/estilos.css (una prueba los compara).
@@ -147,7 +153,7 @@ def estilo_planta(tarjeta):
     """Color, forma y textos del ícono de una planta según su estado."""
     estado = tarjeta.get("estado", "")
     nombre = tarjeta.get("nombre", "")
-    etapa = tarjeta.get("etapa") or estado.capitalize()
+    etapa = tarjeta.get("etapa") or estado.capitalize() or "Sin estado"
     corto = nombre if len(nombre) <= NOMBRE_MAXIMO else nombre[:NOMBRE_MAXIMO - 1].rstrip() + "..."
     return {
         **ESTADOS.get(estado, ESTADO_NEUTRO),
@@ -378,24 +384,45 @@ def _piezas_planta(lienzo, zona, planta):
     return pieza
 
 
+def enumerar(elementos):
+    """«a», «a y b», «a, b y c»."""
+    elementos = list(elementos)
+    if len(elementos) <= 1:
+        return "".join(elementos)
+    return f"{', '.join(elementos[:-1])} y {elementos[-1]}"
+
+
 def _descripcion(suelo, cerca, agua, zonas, plantas):
+    """Dice con palabras lo mismo que muestra el dibujo, en el mismo orden: terreno,
+    cerca, agua y cada zona con sus plantas y su estado."""
     partes = [
-        f"Vista en perspectiva del huerto. Suelo {suelo['nombre']}: {suelo['aspecto']}.",
+        "Vista en perspectiva del huerto.",
+        f"Suelo {suelo['nombre']}: {suelo['aspecto']}.",
         f"Cerca {cerca['nombre']}: {cerca['aspecto']}.",
-        f"Fuente de agua: {agua['nombre']}.",
+        f"Fuente de agua {agua['nombre']}: {agua['aspecto']}.",
     ]
-    nombres = [z["nombre"].lower() for z in zonas]
-    if len(nombres) == 1:
-        partes.append(f"Una zona de diseño: {nombres[0]}.")
-    else:
-        partes.append(f"{len(nombres)} zonas de diseño: {', '.join(nombres[:-1])} y {nombres[-1]}.")
     if plantas:
-        lista = ", ".join(f"{p['nombre']} ({p['etapa'].lower()})" for p in plantas)
-        cantidad = f"{len(plantas)} planta{'s' if len(plantas) != 1 else ''}"
-        partes.append(f"{cantidad}: {lista}.")
+        total = f"{len(plantas)} planta{'s' if len(plantas) != 1 else ''}"
     else:
-        partes.append("Todavía no hay plantas elegidas.")
+        total = "todavía sin plantas elegidas"
+    zonas_texto = "Una zona" if len(zonas) == 1 else f"{len(zonas)} zonas"
+    partes.append(f"{zonas_texto} de diseño, {total}.")
+    for zona in zonas:
+        contenido = enumerar(f"{p['nombre']} ({p['etapa'].lower()})" for p in zona["plantas"]) or "sin plantas"
+        partes.append(f"Zona {zona['nombre'].lower()}, {zona['aspecto']}: {contenido}.")
     return " ".join(partes)
+
+
+def _leyenda(suelo, cerca, agua, zonas):
+    """Lo que explica la leyenda en HTML: los seis estados y la configuración dibujada."""
+    return {
+        "estados": [{"estado": clave, "etapa": clave.capitalize(), **estilo} for clave, estilo in ESTADOS.items()],
+        "configuracion": [
+            ("Suelo", suelo["nombre"], suelo["aspecto"]),
+            ("Cerca", cerca["nombre"], cerca["aspecto"]),
+            ("Fuente de agua", agua["nombre"], agua["aspecto"]),
+        ] + [("Zona", z["nombre"].lower(), z["aspecto"]) for z in zonas],
+    }
 
 
 @register.inclusion_tag("actividades/_gemelo.html")
@@ -451,4 +478,5 @@ def gemelo(huerto, tarjetas=None):
         "sin_plantas": not plantas,
         "titulo": f"Gemelo digital del huerto de {huerto.comunidad.nombre}",
         "descripcion": _descripcion(suelo, cerca, agua, zonas, plantas),
+        "leyenda": _leyenda(suelo, cerca, agua, zonas),
     }

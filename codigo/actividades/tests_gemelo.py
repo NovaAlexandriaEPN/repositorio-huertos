@@ -153,6 +153,13 @@ class ZonasPorDisenoTests(GemeloBase):
         self.assertEqual(len(zonas), 1)
         self.assertEqual(zonas[0]["nombre"], "Sin diseño elegido")
         self.assertEqual(len(zonas[0]["plantas"]), 2)
+        descripcion = self.contexto([tarjeta("Menta")])["descripcion"]
+        self.assertIn("Zona sin diseño elegido, un espacio de cultivo sin estructura: Menta (planeada).", descripcion)
+
+    def test_planta_sin_estado_no_deja_parentesis_vacios(self):
+        descripcion = self.contexto([{"nombre": "Menta", "estado": ""}])["descripcion"]
+        self.assertIn("Menta (sin estado)", descripcion)
+        self.assertNotIn("()", descripcion)
 
 
 class PlantasPorEstadoTests(GemeloBase):
@@ -239,11 +246,86 @@ class DescripcionYConsultasTests(GemeloBase):
         descripcion = self.contexto([tarjeta("Menta", "creciendo"), tarjeta("Ruda", "planeada")])["descripcion"]
         self.assertIn("Suelo arcilloso", descripcion)
         self.assertIn("Cerca viva", descripcion)
-        self.assertIn("Fuente de agua: río", descripcion)
-        self.assertIn("2 zonas de diseño: tierra y vertical", descripcion)
-        self.assertIn("2 plantas: Menta (creciendo), Ruda (planeada)", descripcion)
+        self.assertIn("Fuente de agua río: una corriente de agua al fondo del terreno.", descripcion)
+        self.assertIn("2 zonas de diseño, 2 plantas.", descripcion)
+        self.assertIn("Zona tierra, un cantero de madera con surcos: Menta (creciendo).", descripcion)
+        self.assertIn("Zona vertical, una plataforma con un estante de repisas: Ruda (planeada).", descripcion)
         for caracter in NO_ESTANDAR:
             self.assertNotIn(caracter, descripcion)
+
+    def test_la_descripcion_dice_lo_mismo_que_el_dibujo(self):
+        """Cada zona del dibujo aparece en la descripción con exactamente las plantas que tiene dibujadas."""
+        self.disenos("diseno-tierra", "diseno-vertical", "diseno-colgante", "diseno-piso")
+        estados = ["planeada", "sembrada", "creciendo", "cosechada", "secando", "empacada"]
+        nombres = ["Albahaca", "Cedrón", "Hierba luisa de monte", "Manzanilla", "Menta", "Ruda", "Toronjil"]
+        contexto = self.contexto([tarjeta(n, estados[i % 6]) for i, n in enumerate(nombres)])
+        descripcion = contexto["descripcion"]
+        oraciones = {o.split(",")[0]: o for o in descripcion.split(". ") if o.startswith("Zona ")}
+        self.assertEqual(len(oraciones), len(contexto["zonas"]))
+        for zona in contexto["zonas"]:
+            oracion = oraciones[f"Zona {zona['nombre'].lower()}"]
+            self.assertIn(zona["aspecto"], oracion)
+            dibujadas = [p for p in contexto["piezas"] if p["tipo"] == "planta"
+                         and zona["u0"] <= p["u"] <= zona["u1"] and zona["v0"] <= p["v"] <= zona["v1"]]
+            self.assertEqual(len(dibujadas), len(zona["plantas"]))
+            for planta in dibujadas:
+                self.assertIn(f"{planta['nombre']} ({planta['etapa'].lower()})", oracion)
+        # El nombre completo va en la descripción aunque el dibujo lo acorte.
+        self.assertIn("Hierba luisa de monte", descripcion)
+
+    def test_zona_sin_plantas_y_huerto_sin_plantas(self):
+        self.disenos("diseno-tierra", "diseno-piso")
+        descripcion = self.contexto([tarjeta("Menta")])["descripcion"]
+        self.assertIn("Zona piso, un piso de baldosas con las plantas en macetas: sin plantas.", descripcion)
+        vacio = self.contexto([])["descripcion"]
+        self.assertIn("2 zonas de diseño, todavía sin plantas elegidas.", vacio)
+        self.assertIn("Zona tierra, un cantero de madera con surcos: sin plantas.", vacio)
+
+    def test_enumerar_une_con_comas_y_la_ultima_con_y(self):
+        self.assertEqual(tag.enumerar([]), "")
+        self.assertEqual(tag.enumerar(["a"]), "a")
+        self.assertEqual(tag.enumerar(["a", "b"]), "a y b")
+        self.assertEqual(tag.enumerar(["a", "b", "c"]), "a, b y c")
+
+
+class LeyendaTests(GemeloBase):
+    def test_la_leyenda_explica_los_seis_estados_con_icono_y_texto(self):
+        html = self.html([tarjeta("Menta", "creciendo")])
+        leyenda = html[html.index("<figcaption"):html.index("</figcaption>")]
+        prefijo = f"gemelo-{self.huerto.pk}"
+        for estado in ESTADOS_PLANTA:
+            with self.subTest(estado=estado):
+                forma = tag.ESTADOS[estado]["forma"]
+                self.assertIn(f'href="#{prefijo}-icono-{forma}"', leyenda)
+                self.assertIn(f"estado-{estado}", leyenda)          # etiqueta de estado del sitio
+                self.assertIn(f">{estado.capitalize()}</span>", leyenda)
+        posiciones = [leyenda.index(f">{e.capitalize()}</span>") for e in ESTADOS_PLANTA]
+        self.assertEqual(posiciones, sorted(posiciones))  # en orden de avance
+
+    def test_el_dibujo_y_la_leyenda_usan_los_mismos_iconos(self):
+        html = self.html([tarjeta(f"Planta {e}", e) for e in ESTADOS_PLANTA])
+        dibujo = html[:html.index("</svg>")]
+        prefijo = f"gemelo-{self.huerto.pk}"
+        for estado in ESTADOS_PLANTA:
+            forma = tag.ESTADOS[estado]["forma"]
+            self.assertIn(f'<symbol id="{prefijo}-icono-{forma}"', dibujo)
+            self.assertIn(f'href="#{prefijo}-icono-{forma}"', dibujo)
+
+    def test_la_leyenda_muestra_la_configuracion_dibujada(self):
+        self.disenos("diseno-tierra", "diseno-colgante")
+        html = self.html()
+        leyenda = html[html.index("<figcaption"):html.index("</figcaption>")]
+        self.assertIn("Arcilloso: tierra rojiza que se agrieta al secarse.", leyenda)
+        self.assertIn("Viva: arbustos y plantas que crecen alrededor.", leyenda)
+        self.assertIn("Río: una corriente de agua al fondo del terreno.", leyenda)
+        self.assertIn("Tierra: un cantero de madera con surcos.", leyenda)
+        self.assertIn("Colgante: una pérgola de la que cuelgan las plantas.", leyenda)
+        self.assertIn("solo para dibujarlas", leyenda)
+
+    def test_los_iconos_de_la_leyenda_no_se_leen_dos_veces(self):
+        html = self.html()
+        leyenda = html[html.index("<figcaption"):html.index("</figcaption>")]
+        self.assertEqual(leyenda.count("<svg"), leyenda.count('aria-hidden="true"'))
 
     def test_titulo_y_descripcion_van_en_el_svg(self):
         html = self.html([tarjeta("Menta")])
