@@ -19,8 +19,8 @@ from django.utils import timezone
 from catalogo.models import TipoActividad
 from comunidades.models import Huerto, Miembro, PlantaHuerto
 from huertos.imagenes import procesar_imagen
-from .insignias import insignias_de, insignias_de_miembros
 
+from .insignias import insignias_de, insignias_de_miembros
 from .models import EVIDENCIA_DESCRIPCION_MAX, EVIDENCIA_DESCRIPCION_MIN, Actividad
 from .reglas import HITOS, UMBRAL_MAESTRO, calcular_nivel, calcular_progreso
 

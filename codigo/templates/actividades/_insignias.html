@@ -25,8 +25,10 @@
         <small>{{ insignia.requisito }}</small>
         {% if not insignia.obtenida %}
         {% widthratio insignia.actual insignia.meta 100 as porcentaje %}
-            <span class="avance">
-            <span class="avance-barra" aria-hidden="true"><span class="avance-relleno" style="width: {{ porcentaje }}%"></span></span>
+        <span class="avance">
+          <span class="avance-barra" aria-hidden="true"><span class="avance-relleno" style="width: {{ porcentaje }}%"></span></span>
+          <span class="avance-texto">{{ insignia.actual }} de {{ insignia.meta }}. {{ insignia.pendiente }}</span>
+        </span>
         {% endif %}
       </span>
       <span class="etiqueta {% if insignia.obtenida %}etiqueta-acento{% else %}etiqueta-neutra{% endif %}">{% if insignia.obtenida %}Obtenida{% else %}Pendiente{% endif %}</span>
