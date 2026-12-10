@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block titulo %}{% if retirar %}Retirar{% else %}Reactivar{% endif %} {{ planta.nombre_comun }} · Gestión del catálogo · Huertos{% endblock %}
+
+{% block contenido %}
+<p class="volver"><a href="{{ url_gestion }}"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg>Volver a la gestión del catálogo</a></p>
+
+<div class="introduccion">
+  {% if retirar %}
+    <h1>¿Retirar {{ planta.nombre_comun }} del catálogo?</h1>
+  {% else %}
+    <h1>¿Reactivar {{ planta.nombre_comun }}?</h1>
+  {% endif %}
+</div>
+
+{% if retirar %}
+  {% include "componentes/confirmacion.html" with accion=url_accion boton="Confirmar retiro" volver_url=url_gestion resumen=resumen avisos=avisos destructiva=True %}
+{% else %}
+  {% include "componentes/confirmacion.html" with accion=url_accion boton="Confirmar reactivación" volver_url=url_gestion resumen=resumen avisos=avisos %}
+{% endif %}
+{% endblock %}

@@ -1,16 +1,27 @@
 """Servicios de consulta para el panel y la ficha de solo lectura del MSP."""
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Case, IntegerField, Max, Value, When
 from django.shortcuts import get_object_or_404
 
 from actividades.servicios import resumen_para_supervision
-from comunidades.models import Huerto
+from comunidades.models import Huerto, RevisionHuerto
 from comunidades.provincias import Provincia
+from comunidades.servicios import registrar_revision
 from cuentas.permisos import es_msp
 
 HUERTOS_POR_PAGINA = 20
+DECISIONES_VALIDAS = {
+    Huerto.EstadoValidacion.VALIDADO,
+    Huerto.EstadoValidacion.RECHAZADO,
+}
+
+
+def marca_configuracion(huerto: Huerto) -> str:
+    """Devuelve la marca textual estable de configuracion_actualizada para el formulario."""
+    return huerto.configuracion_actualizada.isoformat()
 
 
 def _exigir_msp(actor) -> None:
@@ -68,5 +79,35 @@ def ficha_huerto(msp, huerto_id: int) -> dict:
         "disenos": list(huerto.disenos.all()),
         "abonos": list(huerto.abonos.all()),
         "revisiones": revisiones,
+        "configuracion_vista": marca_configuracion(huerto),
         **resumen,
     }
+
+
+def revisar_huerto(
+    msp,
+    huerto_id: int,
+    decision: str,
+    motivo: str = "",
+    configuracion_vista: str = "",
+) -> RevisionHuerto:
+    """Valida o rechaza un huerto verificando que su configuración no haya cambiado."""
+    _exigir_msp(msp)
+    if decision not in DECISIONES_VALIDAS:
+        raise ValidationError({"decision": "Elige una decisión válida (validar o rechazar)."})
+    motivo_limpio = (motivo or "").strip()
+    if decision == Huerto.EstadoValidacion.RECHAZADO and not motivo_limpio:
+        raise ValidationError({"motivo": "Explica el motivo del rechazo."})
+
+    with transaction.atomic():
+        huerto = get_object_or_404(Huerto.objects.select_related("comunidad"), pk=huerto_id)
+        if (configuracion_vista or "").strip() != marca_configuracion(huerto):
+            raise ValidationError(
+                "El huerto cambió mientras lo revisabas; vuelve a cargar la ficha."
+            )
+        return registrar_revision(
+            huerto,
+            autor=msp,
+            estado_resultante=decision,
+            motivo=motivo_limpio,
+        )

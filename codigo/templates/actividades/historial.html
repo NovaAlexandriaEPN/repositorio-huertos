@@ -73,8 +73,9 @@
         <td data-titulo="Actividad">
           <strong>{{ act.get_tipo_display }}</strong>
           {% if act.detalles %}<span class="nota-actividad">{{ act.detalles|linebreaksbr }}</span>{% endif %}
+          {% include "actividades/_evidencia.html" with actividad=act %}
         </td>
-        <td data-titulo="Planta">{{ act.nombre_planta }}</td>
+        <td data-titulo="Planta">{{ act.nombre_planta }}{% if act.planta_id %} {% include "catalogo/_etiqueta_retirada.html" with planta=act.planta.planta %}{% endif %}</td>
         <td data-titulo="Realizó">{{ act.actor_original.get_full_name|default:act.actor_original.username }}</td>
         <td data-titulo="Puntos"><span class="puntos">{{ act.puntos }}</span></td>
         <td data-titulo="Estado">

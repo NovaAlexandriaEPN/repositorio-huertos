@@ -54,14 +54,14 @@
             {% include "componentes/enlace_menu.html" with ruta="supervision:panel" texto="Panel de huertos" icono="inicio" tambien="supervision:ficha_huerto" %}
             {# B4 (Bryan): Reportes del foro #}
             {# M3a (Matthew): cambia esta línea por la gestión del catálogo #}
-            {% include "componentes/enlace_menu.html" with ruta="catalogo:lista_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:detalle_planta" %}
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:gestion_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:crear_planta catalogo:editar_planta catalogo:detalle_planta catalogo:lista_plantas" %}
           </ul>
         </div>
 
         <div class="grupo-menu">
           <p class="etiqueta-menu" id="menu-explorar">Explorar</p>
           <ul class="list-unstyled" aria-labelledby="menu-explorar">
-            {# F3 (Fernando): Mapa #}
+            {% include "componentes/enlace_menu.html" with ruta="mapa:mapa" texto="Mapa" icono="mapa" %}
             {% include "componentes/enlace_menu.html" with ruta="foro:lista" texto="Foro" icono="conversacion" tambien="foro:nuevo_tema foro:tema foro:responder" %}
             {% include "componentes/enlace_menu.html" with ruta="actividades:ranking" texto="Rankings" icono="trofeo" %}
           </ul>
@@ -90,7 +90,7 @@
         <div class="grupo-menu">
           <p class="etiqueta-menu" id="menu-explorar">Explorar</p>
           <ul class="list-unstyled" aria-labelledby="menu-explorar">
-            {# F3 (Fernando): Mapa #}
+            {% include "componentes/enlace_menu.html" with ruta="mapa:mapa" texto="Mapa" icono="mapa" %}
             {% include "componentes/enlace_menu.html" with ruta="actividades:ranking" texto="Rankings" icono="trofeo" %}
             {% include "componentes/enlace_menu.html" with ruta="foro:lista" texto="Foro" icono="conversacion" tambien="foro:nuevo_tema foro:tema foro:responder" %}
           </ul>

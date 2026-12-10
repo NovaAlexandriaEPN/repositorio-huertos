@@ -10,15 +10,15 @@
 
 <div class="ficha">
   <div class="ficha-foto">
-    {% if planta.imagen_ruta and "imagen_ruta" not in pendientes %}
+    {% if planta.foto_url %}
       <figure>
-        <img class="foto-planta foto-planta-ficha" src="{% static planta.imagen_ruta %}" alt="{{ planta.nombre_comun }}">
+        <img class="foto-planta foto-planta-ficha" src="{{ planta.foto_url }}" alt="{{ planta.foto_descripcion }}">
         <figcaption class="atribucion">
           {% with lic=planta.imagen_licencia|licencia %}
           Foto: {{ planta.imagen_autor }} ·
           {% if lic.url %}<a href="{{ lic.url }}" rel="noreferrer">{{ lic.nombre }}</a>{% else %}{{ planta.imagen_licencia }}{% endif %}
           {% if planta.imagen_fuente %}· <a href="{{ planta.imagen_fuente }}" rel="noreferrer">Fuente</a>{% endif %}
-          · copia reducida
+          {% if not planta.imagen_archivo %}· copia reducida{% endif %}
           {% endwith %}
         </figcaption>
       </figure>
@@ -34,6 +34,18 @@
       <p class="nombre-cientifico ficha-cientifico">{{ planta.nombre_cientifico|default:"Nombre científico no verificado" }}</p>
     </div>
     <p class="aviso-educativo">Información educativa; no reemplaza la atención médica. Los datos y créditos provienen de las referencias de esta ficha.</p>
+    {% if not planta.activa %}<p>{% include "catalogo/_etiqueta_retirada.html" %}</p>{% endif %}
+    {% if planta.editada_por_msp %}<p class="ayuda">Actualizada por el MSP el {{ planta.actualizada_fecha|date:"j \d\e F \d\e Y" }}.</p>{% endif %}
+    {% if user.es_msp %}
+    <p class="acciones">
+      <a class="boton boton-secundario" href="{% url 'catalogo:editar_planta' planta.codigo %}">Editar ficha</a>
+      {% if planta.activa %}
+        <a href="{% url 'catalogo:retirar_planta' planta.codigo %}">Retirar del catálogo</a>
+      {% else %}
+        <a href="{% url 'catalogo:reactivar_planta' planta.codigo %}">Reactivar</a>
+      {% endif %}
+    </p>
+    {% endif %}
 
     <section aria-labelledby="titulo-identificacion">
       <h2 id="titulo-identificacion" class="titulo-seccion">Identificación</h2>

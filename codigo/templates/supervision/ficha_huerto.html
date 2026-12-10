@@ -13,9 +13,10 @@
     <h1>{{ comunidad.nombre }}</h1>
     <p>{{ comunidad.get_tipo_display }} · {{ huerto.provincia }}, {{ huerto.parroquia }}</p>
   </div>
-  <div class="acciones d-flex align-items-center gap-2">
+  <div class="acciones d-flex align-items-center gap-2 flex-wrap">
     {% include "componentes/etiqueta_estado.html" with estado=huerto.validacion_estado texto=huerto.get_validacion_estado_display %}
-    {# B3 (Bryan): botones de validar y rechazar #}
+    <a class="boton" href="{% url 'supervision:revisar' huerto.pk %}?decision=validado&amp;v={{ configuracion_vista|urlencode }}">Validar</a>
+    <a class="boton boton-acento" href="{% url 'supervision:revisar' huerto.pk %}?decision=rechazado&amp;v={{ configuracion_vista|urlencode }}">Rechazar</a>
   </div>
 </div>
 
@@ -123,7 +124,7 @@
           <tbody>
             {% for tarjeta in tarjetas %}
               <tr>
-                <td>{{ tarjeta.nombre }}</td>
+                <td>{{ tarjeta.nombre }} {% include "catalogo/_etiqueta_retirada.html" with planta=tarjeta.seleccion.planta %}</td>
                 <td>{{ tarjeta.metodo }}</td>
                 <td>{% include "componentes/etiqueta_estado.html" with estado=tarjeta.estado texto=tarjeta.etapa %}</td>
                 <td>{{ tarjeta.progreso|floatformat:"-1" }} %</td>
@@ -203,7 +204,7 @@
                 </td>
                 <td>
                   {{ actividad.detalles|default:"—" }}
-                  {# F4 (Fernando): foto de evidencia #}
+                  {% include "actividades/_evidencia.html" with actividad=actividad %}
                 </td>
               </tr>
             {% endfor %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mapa de huertos · Huertos{% endblock %}
+{% block ancho %}contenido contenido-amplio{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="introduccion">
+  <h1>Mapa de huertos del Ecuador</h1>
+  {% if es_msp %}
+  <p>Visualizas todos los huertos con ubicación registrada y su estado de validación. El color acompaña siempre al texto del estado.</p>
+  {% else %}
+  <p>Visualizas los huertos validados por el MSP en el Ecuador y tu propio huerto si tiene ubicación registrada. Las ubicaciones de otras comunidades se muestran de forma aproximada.</p>
+  {% endif %}
+</div>
+
+<section class="mb-4" aria-label="Leyenda de estados">
+  <h2 class="h6 mb-2">Leyenda de estados</h2>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    {% include "componentes/etiqueta_estado.html" with estado="validado" texto="Validado" %}
+    {% include "componentes/etiqueta_estado.html" with estado="pendiente" texto="Pendiente" %}
+    {% include "componentes/etiqueta_estado.html" with estado="rechazado" texto="Rechazado" %}
+    {% if not es_msp %}
+    <span class="badge text-bg-dark">Tu huerto</span>
+    {% endif %}
+  </div>
+</section>
+
+<p id="mapa-estado" class="ayuda" role="status" aria-live="polite"></p>
+<div
+  id="mapa-ecuador"
+  class="border rounded mb-4"
+  style="height: 440px;"
+  hidden
+  aria-label="Mapa interactivo de huertos medicinales del Ecuador"
+></div>
+
+{{ huertos|json_script:"datos-mapa-huertos" }}
+
+<section aria-labelledby="titulo-lista-huertos">
+  <h2 id="titulo-lista-huertos" class="h4 mb-3">Listado accesible de huertos ({{ huertos|length }})</h2>
+  {% if huertos %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Comunidad</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Provincia</th>
+          <th scope="col">Parroquia</th>
+          <th scope="col">Plantas</th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for huerto in huertos %}
+        <tr>
+          <td>
+            <strong>{{ huerto.comunidad }}</strong>
+            {% if huerto.es_propio %}
+            <span class="badge text-bg-dark ms-1">Tu huerto</span>
+            {% endif %}
+          </td>
+          <td>{{ huerto.tipo }}</td>
+          <td>{{ huerto.provincia }}</td>
+          <td>{{ huerto.parroquia }}</td>
+          <td>{{ huerto.plantas }}</td>
+          <td>
+            {% include "componentes/etiqueta_estado.html" with estado=huerto.estado texto=huerto.estado_texto %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="alert alert-info" role="status">Todavía no hay huertos con coordenadas registradas para mostrar en el mapa.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'js/mapa.js' %}" defer></script>
+{% endblock %}

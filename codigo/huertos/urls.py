@@ -11,6 +11,7 @@ urlpatterns = [
     path('catalogo/', include('catalogo.urls')),
     path('comunidades/', include('comunidades.urls')),
     path('actividades/', include('actividades.urls')),
+    path('mapa/', include('mapa.urls')),
     path('foro/', include('foro.urls')),
     path('supervision/', include('supervision.urls')),
 ]

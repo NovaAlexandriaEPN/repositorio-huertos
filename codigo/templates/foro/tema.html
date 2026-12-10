@@ -8,7 +8,7 @@
 <article class="tema" aria-labelledby="titulo-tema">
   <div class="introduccion">
     <h1 id="titulo-tema">{% if tema.ver_contenido %}{{ t.titulo }}{% else %}Tema ocultado por moderación{% endif %}</h1>
-    {% if tema.ver_contenido and t.planta %}<p>Planta: <a href="{% url 'catalogo:detalle_planta' t.planta.codigo %}">{{ t.planta.nombre_comun }}</a></p>{% endif %}
+    {% if tema.ver_contenido and t.planta %}<p>Planta: <a href="{% url 'catalogo:detalle_planta' t.planta.codigo %}">{{ t.planta.nombre_comun }}</a> {% include "catalogo/_etiqueta_retirada.html" with planta=t.planta %}</p>{% endif %}
   </div>
   {% include "foro/_aviso.html" %}
   {% include "foro/_publicacion.html" with item=tema %}
@@ -18,11 +18,8 @@
   <h2 id="titulo-respuestas" class="titulo-seccion">Respuestas ({{ num_respuestas_visibles }})</h2>
   {% for item in respuestas %}
   <article class="tarjeta respuesta mb-3" id="respuesta-{{ item.publicacion.pk }}">
-    {% if item.publicacion.automatica %}
-      {# J5 (Juan): respuesta automática con la ficha vigente de la planta del tema; se reporta y oculta como las demás (B4) #}
-    {% else %}
-      {% include "foro/_publicacion.html" with item=item %}
-    {% endif %}
+    {# La respuesta automática (J5) pasa por el mismo componente: lo oculto y la moderación se aplican igual. #}
+    {% include "foro/_publicacion.html" with item=item %}
   </article>
   {% empty %}
   <p>Este tema todavía no tiene respuestas.</p>

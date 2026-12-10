@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block titulo %}{% if planta %}Editar {{ planta.nombre_comun }}{% else %}Nueva planta{% endif %} · Gestión del catálogo · Huertos{% endblock %}
+{% block ancho %}contenido contenido-amplio{% endblock %}
+
+{% block contenido %}
+<p class="volver"><a href="{% url 'catalogo:gestion_plantas' %}"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg>Volver a la gestión del catálogo</a></p>
+
+<div class="introduccion">
+  {% if planta %}
+    <h1>Editar {{ planta.nombre_comun }}</h1>
+    <p>Código <code class="text-body">{{ planta.codigo }}</code>: no cambia aunque cambies el nombre común.
+      {% if planta.editada_por_msp %}Última edición: {{ planta.actualizada_fecha|date:"j \d\e F \d\e Y, H:i" }}.{% else %}La ficha viene de la carga inicial.{% endif %}</p>
+  {% else %}
+    <h1>Nueva planta</h1>
+    <p>Los campos con * son obligatorios. Si agregas una foto, su autor, fuente y licencia también lo son.</p>
+  {% endif %}
+</div>
+
+{% include "componentes/errores.html" with form=form %}
+<form method="post" class="formulario" novalidate enctype="multipart/form-data"
+      action="{% if planta %}{% url 'catalogo:editar_planta' planta.codigo %}{% else %}{% url 'catalogo:crear_planta' %}{% endif %}">
+  {% csrf_token %}
+  {% if planta %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
+  <fieldset>
+    <legend>Identificación</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.nombre_comun %}
+      {% include "catalogo/_campo_planta.html" with campo=form.nombre_cientifico %}
+      {% include "catalogo/_campo_planta.html" with campo=form.familia %}
+      {% include "catalogo/_campo_planta.html" with campo=form.otros_nombres %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Distribución en Ecuador</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.altitud_msnm %}
+      {% include "catalogo/_casillas_planta.html" with campo=form.provincias_ecuador %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Clasificación ancestral</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.ciclo %}
+      {% include "catalogo/_campo_planta.html" with campo=form.cualidad_ancestral %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Partes utilizadas, usos y precauciones</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.parte_utilizada ancho=True %}
+      {% include "catalogo/_campo_planta.html" with campo=form.usos_documentados ancho=True %}
+      {% include "catalogo/_campo_planta.html" with campo=form.contraindicaciones ancho=True %}
+      {% include "catalogo/_campo_planta.html" with campo=form.observaciones ancho=True %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Foto</legend>
+    {% if planta.foto_url %}
+      {% include "componentes/imagen.html" with url=planta.foto_url descripcion=planta.foto_descripcion clase="imagen-miniatura" %}
+      <p class="ayuda">{% if planta.imagen_archivo %}Foto subida por el MSP.{% else %}Foto inicial del catálogo.{% endif %} Si subes otra, la reemplaza: escribe también su descripción y sus créditos.</p>
+    {% elif planta.imagen_archivo or planta.imagen_ruta %}
+      <p class="ayuda">La ficha tiene foto, pero está marcada como no verificada y no se muestra. Desmárcala en «Campos no verificados» para mostrarla.</p>
+    {% else %}
+      <p class="ayuda">La ficha no tiene foto.</p>
+    {% endif %}
+    {% if foto_descartada %}<p class="error-campo" role="alert">Vuelve a elegir la foto: el navegador no la conserva cuando el formulario tiene errores.</p>{% endif %}
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.foto %}
+      {% if form.quitar_foto %}
+      <div class="campo">
+        <div class="d-flex align-items-center gap-2">{{ form.quitar_foto }} <label class="mb-0" for="{{ form.quitar_foto.id_for_label }}">{{ form.quitar_foto.label }}</label></div>
+        {% for error in form.quitar_foto.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+        <div class="ayuda" id="{{ form.quitar_foto.auto_id }}_helptext">{{ form.quitar_foto.help_text }}</div>
+      </div>
+      {% endif %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_descripcion %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_autor %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_fuente %}
+      {% include "catalogo/_campo_planta.html" with campo=form.imagen_licencia %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Fuentes y verificación</legend>
+    <div class="cuadricula">
+      {% include "catalogo/_campo_planta.html" with campo=form.fuentes ancho=True %}
+      {% include "catalogo/_casillas_planta.html" with campo=form.campos_no_verificados %}
+    </div>
+  </fieldset>
+
+  <div class="acciones">
+    <button type="submit">{% if planta %}Guardar cambios{% else %}Crear planta{% endif %}</button>
+    <a href="{% url 'catalogo:gestion_plantas' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

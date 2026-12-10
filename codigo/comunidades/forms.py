@@ -132,7 +132,7 @@ class ElegirPlantaForm(forms.ModelForm):
     def __init__(self, *args, huerto, **kwargs):
         super().__init__(*args, **kwargs)
         self.catalogo_vacio = not Planta.objects.exists()
-        self.fields["planta"].queryset = Planta.objects.exclude(
+        self.fields["planta"].queryset = Planta.objects.filter(activa=True).exclude(
             selecciones_huerto__huerto=huerto
         )
 

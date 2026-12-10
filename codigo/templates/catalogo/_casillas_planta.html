@@ -1,0 +1,7 @@
+{% comment %}Un grupo de casillas (selección múltiple) con leyenda, error y ayuda. Recibe: campo.{% endcomment %}
+<fieldset class="campo ancho-completo"{% if campo.help_text %} aria-describedby="{{ campo.auto_id }}_helptext"{% endif %}>
+  <legend class="form-label fs-6">{{ campo.label }}</legend>
+  <div class="opciones-multiples">{{ campo }}</div>
+  {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+  {% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
+</fieldset>

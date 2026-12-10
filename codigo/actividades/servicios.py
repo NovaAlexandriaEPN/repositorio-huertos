@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.base import ContentFile
 from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import IntegerField, Q, Sum
 from django.db.models.functions import Coalesce
@@ -17,8 +18,9 @@ from django.utils import timezone
 
 from catalogo.models import TipoActividad
 from comunidades.models import Huerto, Miembro, PlantaHuerto
+from huertos.imagenes import procesar_imagen
 
-from .models import Actividad
+from .models import EVIDENCIA_DESCRIPCION_MAX, EVIDENCIA_DESCRIPCION_MIN, Actividad
 from .reglas import HITOS, UMBRAL_MAESTRO, calcular_nivel, calcular_progreso
 
 Tipo = Actividad.Tipo
@@ -198,12 +200,41 @@ def _normalizar_fecha(fecha):
     return fecha.astimezone(UTC)
 
 
-def registrar_actividad(huerto, usuario, tipo, fecha, planta=None, detalles="", request_uuid=None):
-    """Devuelve (registro, creado). Un reenvío idéntico devuelve incluso un registro anulado."""
+def registrar_actividad(
+    huerto,
+    usuario,
+    tipo,
+    fecha,
+    planta=None,
+    detalles="",
+    request_uuid=None,
+    evidencia=None,
+    evidencia_descripcion="",
+):
+    """Devuelve (registro, creado). Un reenvío idéntico devuelve incluso un registro anulado.
+
+    Acepta una foto de evidencia opcional con descripción de 5 a 150 caracteres;
+    la foto no modifica estados, plazos ni puntos.
+    """
     fecha = _normalizar_fecha(fecha)
     if not isinstance(detalles, str):
         raise ValidationError("La nota debe ser un texto.")
     detalles = detalles.strip()
+    if not isinstance(evidencia_descripcion, str):
+        raise ValidationError("La descripción de la foto debe ser un texto.")
+    evidencia_descripcion = evidencia_descripcion.strip()
+    if evidencia is not None and not isinstance(evidencia, ContentFile):
+        evidencia = procesar_imagen(evidencia, "actividades")
+    tiene_evidencia = bool(evidencia)
+    if tiene_evidencia and not (
+        EVIDENCIA_DESCRIPCION_MIN <= len(evidencia_descripcion) <= EVIDENCIA_DESCRIPCION_MAX
+    ):
+        raise ValidationError(
+            f"Describe la foto en {EVIDENCIA_DESCRIPCION_MIN} a "
+            f"{EVIDENCIA_DESCRIPCION_MAX} caracteres."
+        )
+    if evidencia_descripcion and not tiene_evidencia:
+        raise ValidationError("Adjunta la foto que describes o deja la descripción vacía.")
     tipo_codigo = tipo.codigo if isinstance(tipo, TipoActividad) else tipo
     try:
         envio = uuid.UUID(str(request_uuid)) if request_uuid is not None else uuid.uuid4()
@@ -211,8 +242,15 @@ def registrar_actividad(huerto, usuario, tipo, fecha, planta=None, detalles="", 
         raise ValidationError("El identificador del envío no es válido. Recarga el formulario.") from error
     with _escritura_atomica():
         huerto = _huerto_actual(huerto, usuario)
-        carga = {"huerto": huerto.pk, "planta": planta.pk if planta is not None else None,
-                 "tipo": tipo_codigo, "fecha": fecha.isoformat(), "nota": detalles}
+        carga = {
+            "huerto": huerto.pk,
+            "planta": planta.pk if planta is not None else None,
+            "tipo": tipo_codigo,
+            "fecha": fecha.isoformat(),
+            "nota": detalles,
+            "tiene_evidencia": tiene_evidencia,
+            "evidencia_descripcion": evidencia_descripcion,
+        }
         existente = Actividad.objects.filter(uuid=envio).first()
         if existente is not None:
             if (
@@ -262,9 +300,21 @@ def registrar_actividad(huerto, usuario, tipo, fecha, planta=None, detalles="", 
             raise ValidationError("La repetibilidad del catálogo no coincide con el alcance.")
         if not repetible and previas.exists():
             raise ValidationError("Ya existe una actividad activa de este tipo en ese alcance.")
-        actividad = Actividad(uuid=envio, huerto=huerto, planta=planta, tipo=guia, fecha=fecha,
-            actor_original=usuario, detalles=detalles, puntos_base=guia.puntos_base,
-            repetible=repetible, puntos=0 if previas.exists() else guia.puntos_base, carga=carga)
+        actividad = Actividad(
+            uuid=envio,
+            huerto=huerto,
+            planta=planta,
+            tipo=guia,
+            fecha=fecha,
+            actor_original=usuario,
+            detalles=detalles,
+            evidencia=evidencia or "",
+            evidencia_descripcion=evidencia_descripcion if tiene_evidencia else "",
+            puntos_base=guia.puntos_base,
+            repetible=repetible,
+            puntos=0 if previas.exists() else guia.puntos_base,
+            carga=carga,
+        )
         actividad.full_clean()
         actividad.save()
         return actividad, True
@@ -451,5 +501,6 @@ def obtener_resumen_huerto(huerto, usuario):
         "puntos_usuario": puntos.get(usuario.pk, 0),
         "nivel_usuario": calcular_nivel(puntos.get(usuario.pk, 0), miembro.pk == huerto.maestro_id),
         "es_responsable": es_responsable(usuario, huerto),
+        "ultima_revision": huerto.revisiones.select_related("autor").first(),
     })
     return resumen

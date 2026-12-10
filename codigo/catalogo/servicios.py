@@ -1,17 +1,35 @@
-"""Consultas del catálogo local. No cambian datos del huerto ni del historial."""
+"""Consultas del catálogo local y gestión de fichas por el MSP.
+
+Las consultas no cambian datos del huerto ni del historial. Las funciones de
+gestión (M3a) solo las usa una cuenta MSP y guardan quién editó y cuándo.
+"""
+import hashlib
 from calendar import monthrange
 from datetime import date, datetime, time
 
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.text import slugify
+
+from cuentas.permisos import es_msp
 
 from .datos.actividades import FASES_RECOMENDADAS
 from .datos.luna import NOMBRES_ANCESTRALES
 from .models import EventoLunar, Planta, TipoActividad
 
 
+def plantas_activas():
+    """Plantas que se pueden elegir: no retiradas por el MSP (M3b).
+
+    La usan el catálogo público, la elección de plantas del huerto y los temas del foro.
+    """
+    return Planta.objects.filter(activa=True)
+
+
 def listar_plantas():
-    """Todas las fichas del catálogo en su orden por defecto."""
-    return Planta.objects.all()
+    """Fichas del catálogo público: solo las activas, en su orden por defecto."""
+    return plantas_activas()
 
 
 def listar_guias():
@@ -120,3 +138,222 @@ def calendario_local(anio, mes, fecha):
         "navegacion": navegacion_meses(anio, mes, periodo),
         "clave_mes": f"{anio}-{mes:02d}",
     }
+
+
+# --- Gestión del catálogo por el MSP (M3a) -----------------------------------
+
+# Campos de la ficha que el MSP edita en el formulario (M3a) y la foto (M3b).
+# imagen_archivo recibe el archivo ya procesado por procesar_imagen, o "" para quitar la foto subida;
+# imagen_ruta solo cambia a None, cuando una foto nueva reemplaza o se quita una de las 18 iniciales.
+CAMPOS_EDITABLES = (
+    "nombre_comun", "nombre_cientifico", "familia", "altitud_msnm", "otros_nombres",
+    "provincias_ecuador", "ciclo", "cualidad_ancestral", "parte_utilizada",
+    "usos_documentados", "contraindicaciones", "fuentes", "campos_no_verificados",
+    "observaciones", "imagen_archivo", "imagen_ruta", "imagen_descripcion", "imagen_autor",
+    "imagen_fuente", "imagen_licencia",
+)
+CARPETA_FOTOS = "catalogo/"
+CODIGO_MAX = Planta._meta.get_field("codigo").max_length
+NOMBRE_REPETIDO = (
+    "Ya existe una planta con ese nombre común o con uno equivalente "
+    "(solo cambian mayúsculas, tildes, la ñ por n o signos)."
+)
+
+
+def _exigir_msp(usuario):
+    if not es_msp(usuario):
+        raise PermissionDenied("Solo el MSP gestiona el catálogo.")
+
+
+def listar_plantas_gestion(usuario):
+    """Todas las fichas, activas y retiradas, con el autor de la última edición."""
+    _exigir_msp(usuario)
+    return Planta.objects.select_related("actualizada_por")
+
+
+def generar_codigo(nombre_comun):
+    """Código estable de una planta nueva: el nombre común en minúsculas, sin tildes ni espacios."""
+    return slugify(nombre_comun)[:CODIGO_MAX].strip("-")
+
+
+def combinar_fuentes(anteriores, nuevas):
+    """Fuentes en el formato de las fichas a partir de pares (título, enlace).
+
+    Si una fuente ya existía con el mismo título y enlace, se conserva completa
+    (autor, referencia y campos), para que editar la ficha no pierda esos datos.
+    """
+    resultado = []
+    for titulo, url in nuevas:
+        url = url or None
+        existente = next(
+            (f for f in anteriores if f.get("titulo") == titulo and (f.get("url") or None) == url), None
+        )
+        resultado.append(existente or {"autor": "", "titulo": titulo, "url": url, "referencia": "", "campos": []})
+    return resultado
+
+
+def clave_nombre(nombre_comun):
+    """Forma de comparar nombres: sin mayúsculas, tildes, signos ni espacios de más.
+
+    «Ruda», «RUDA» y «Rúda» dan la misma clave, igual que el código que se genera al
+    crear. Así crear y editar usan el mismo criterio. Como el código, trata la «ñ»
+    como «n» («Peña» y «Pena» se consideran el mismo nombre).
+    """
+    return slugify(nombre_comun) or nombre_comun.casefold().strip()
+
+
+def nombre_repetido(nombre_comun, excluir_pk=None):
+    """Indica si otra planta ya usa ese nombre común o uno equivalente (ver clave_nombre).
+
+    Se compara en Python porque SQLite solo ignora mayúsculas en letras sin tilde
+    (para SQLite «LLANTÉN» y «Llantén» serían distintos). El catálogo es pequeño.
+    """
+    buscada = clave_nombre(nombre_comun)
+    otras = Planta.objects.exclude(pk=excluir_pk).values_list("nombre_comun", flat=True)
+    return any(clave_nombre(nombre) == buscada for nombre in otras)
+
+
+def version_ficha(planta):
+    """Marca de la última edición, para detectar si otra cuenta guardó la ficha mientras se editaba."""
+    return planta.actualizada_fecha.isoformat() if planta.actualizada_fecha else ""
+
+
+def _validar_datos(datos):
+    desconocidos = sorted(set(datos) - set(CAMPOS_EDITABLES))
+    if desconocidos:
+        raise ValueError(f"Campos que el formulario del MSP no edita: {', '.join(desconocidos)}")
+
+
+def _borrar_foto(nombre):
+    """Borra del disco una foto subida que ya no usa la ficha. Solo toca media/catalogo/."""
+    if nombre and nombre.startswith(CARPETA_FOTOS):
+        Planta._meta.get_field("imagen_archivo").storage.delete(nombre)
+
+
+def _guardar(planta, autor, foto_anterior=""):
+    """Valida la ficha completa, registra la edición y la guarda.
+
+    Si la ficha cambió o quitó su foto subida, la anterior se borra cuando la
+    transacción se confirma; si el guardado falla, se borra la foto nueva.
+    """
+    errores = {}
+    if nombre_repetido(planta.nombre_comun, planta.pk):
+        errores["nombre_comun"] = NOMBRE_REPETIDO
+    if not planta.fuentes:
+        errores["fuentes"] = "Agrega al menos una fuente."
+    if errores:
+        raise ValidationError(errores)
+    planta.actualizada_por = autor
+    planta.actualizada_fecha = timezone.now()
+    planta.full_clean()
+    foto_nueva = bool(planta.imagen_archivo) and not planta.imagen_archivo._committed
+    try:
+        with transaction.atomic():
+            planta.save()
+    except IntegrityError as error:
+        if foto_nueva:
+            _borrar_foto(planta.imagen_archivo.name)
+        # Otra cuenta MSP guardó el mismo nombre o código en el mismo instante.
+        raise ValidationError({"nombre_comun": NOMBRE_REPETIDO}) from error
+    if foto_anterior and foto_anterior != planta.imagen_archivo.name:
+        transaction.on_commit(lambda: _borrar_foto(foto_anterior))
+    return planta
+
+
+def crear_planta(autor, datos):
+    """Crea una ficha nueva. El código se genera del nombre común y no cambia después."""
+    _exigir_msp(autor)
+    _validar_datos(datos)
+    datos = dict(datos)
+    codigo = generar_codigo(datos.get("nombre_comun", ""))
+    if not codigo:
+        raise ValidationError({"nombre_comun": "El nombre común necesita al menos una letra o un número."})
+    if nombre_repetido(datos.get("nombre_comun", "")):
+        raise ValidationError({"nombre_comun": NOMBRE_REPETIDO})
+    if Planta.objects.filter(codigo=codigo).exists():
+        raise ValidationError({"nombre_comun": (
+            f"Ya existe una planta con el código «{codigo}», que se generaría con este nombre. "
+            "Revisa si es la misma planta antes de crearla."
+        )})
+    datos["fuentes"] = combinar_fuentes([], datos.get("fuentes", []))
+    return _guardar(Planta(codigo=codigo, **datos), autor)
+
+
+def editar_planta(autor, codigo, datos, version=None):
+    """Actualiza la ficha indicada. El código no se edita.
+
+    Si llega la versión con la que se abrió el formulario y la ficha cambió desde
+    entonces, no guarda: así una edición no borra sin aviso la de otra cuenta MSP.
+    """
+    _exigir_msp(autor)
+    _validar_datos(datos)
+    with transaction.atomic():
+        planta = Planta.objects.select_for_update().get(codigo=codigo)
+        nuevos = {
+            campo: combinar_fuentes(planta.fuentes, valor) if campo == "fuentes" else valor
+            for campo, valor in datos.items()
+        }
+        if version is not None and version != version_ficha(planta):
+            # Doble clic en «Guardar»: el mismo autor reenvía lo que ya quedó guardado.
+            # Una foto repetida se reconoce por su contenido; otra foto distinta es un conflicto.
+            if planta.actualizada_por_id == autor.pk and all(
+                _misma_foto(valor, planta.imagen_archivo) if campo == "imagen_archivo" and hasattr(valor, "read")
+                else getattr(planta, campo) == valor
+                for campo, valor in nuevos.items()
+            ):
+                return planta
+            raise ValidationError(
+                "Esta ficha se guardó de nuevo mientras la editabas (por otra cuenta del MSP o desde otra pestaña). "
+                "Abre la ficha de nuevo para ver la versión actual y vuelve a hacer tus cambios."
+            )
+        foto_anterior = planta.imagen_archivo.name
+        for campo, valor in nuevos.items():
+            setattr(planta, campo, valor)
+        return _guardar(planta, autor, foto_anterior)
+
+
+def _huella(contenido):
+    return hashlib.sha256(contenido).hexdigest()
+
+
+def _misma_foto(nueva, guardada):
+    """Compara por contenido una foto recién procesada con la que ya tiene la ficha.
+
+    procesar_imagen da el mismo resultado para el mismo archivo, así que un doble clic
+    produce la misma huella; una foto distinta (por ejemplo, desde otra pestaña) no.
+    """
+    if not guardada:
+        return False
+    nueva.seek(0)
+    huella_nueva = _huella(nueva.read())
+    nueva.seek(0)
+    try:
+        with guardada.open("rb") as archivo:
+            return _huella(archivo.read()) == huella_nueva
+    except OSError:
+        return False
+
+
+def _cambiar_estado(autor, codigo, activa):
+    _exigir_msp(autor)
+    with transaction.atomic():
+        planta = Planta.objects.select_for_update().get(codigo=codigo)
+        if planta.activa == activa:
+            raise ValidationError(
+                f"{planta.nombre_comun} ya estaba {'activa' if activa else 'retirada'}; no se cambió nada."
+            )
+        planta.activa = activa
+        planta.actualizada_por = autor
+        planta.actualizada_fecha = timezone.now()
+        planta.save(update_fields=["activa", "actualizada_por", "actualizada_fecha"])
+    return planta
+
+
+def retirar_planta(autor, codigo):
+    """Retira la planta del catálogo sin borrarla. Los huertos y el foro que ya la usan la conservan."""
+    return _cambiar_estado(autor, codigo, activa=False)
+
+
+def reactivar_planta(autor, codigo):
+    """Vuelve a mostrar una planta retirada en el catálogo y en las listas de elección."""
+    return _cambiar_estado(autor, codigo, activa=True)
