@@ -405,9 +405,10 @@ def _agrupar_fuentes(citas):
     """
     grupos = {}
     for fuente, origen in citas:
+        # Sin el punto final: la plantilla lo añade tras el autor y el título.
         grupo = grupos.setdefault(_clave_fuente(fuente), {
-            "autor": (fuente.get("autor") or "").strip(),
-            "titulo": (fuente.get("titulo") or "").strip(),
+            "autor": (fuente.get("autor") or "").strip().rstrip("."),
+            "titulo": (fuente.get("titulo") or "").strip().rstrip("."),
             "url": (fuente.get("url") or "").strip(),
             "citada_en": [],
         })
