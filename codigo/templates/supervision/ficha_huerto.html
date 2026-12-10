@@ -204,7 +204,7 @@
                 </td>
                 <td>
                   {{ actividad.detalles|default:"—" }}
-                  {# F4 (Fernando): foto de evidencia #}
+                  {% include "actividades/_evidencia.html" with actividad=actividad %}
                 </td>
               </tr>
             {% endfor %}
