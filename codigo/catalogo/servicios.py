@@ -15,6 +15,7 @@ from django.utils.text import slugify
 from cuentas.permisos import es_msp
 
 from .datos.actividades import FASES_RECOMENDADAS
+from .datos.huerto import FUENTES_HUERTO
 from .datos.luna import NOMBRES_ANCESTRALES
 from .models import EventoLunar, Planta, TipoActividad
 
@@ -357,3 +358,106 @@ def retirar_planta(autor, codigo):
 def reactivar_planta(autor, codigo):
     """Vuelve a mostrar una planta retirada en el catálogo y en las listas de elección."""
     return _cambiar_estado(autor, codigo, activa=True)
+
+
+# --- Página de fuentes (J6, HU-021, alcance §9) ------------------------------
+
+# Documento principal del dominio. Las fichas, las guías y el configurador lo citan
+# con títulos distintos y no siempre con enlace; aquí se muestra una sola vez.
+DOCUMENTO_MSP = {
+    "autor": "Ministerio de Salud Pública del Ecuador, Dirección Nacional de Salud Intercultural",
+    "titulo": "Implementación de huertos medicinales en los establecimientos de salud del primer nivel "
+              "de atención. Lineamientos, 1.ª ed., Quito, 2017",
+    "url": "https://www.salud.gob.ec/wp-content/uploads/2022/09/"
+           "MSP-Lineamientos-implementaci%D0%B2n-huertos-medicinales-PNA-2017-2.pdf",
+}
+
+FUENTE_MAPA = {
+    "autor": "Colaboradores de OpenStreetMap",
+    "titulo": "OpenStreetMap: fondo del mapa (teselas), datos bajo la licencia ODbL",
+    "url": "https://www.openstreetmap.org/copyright",
+}
+
+FUENTE_USNO = "U.S. Naval Observatory (USNO), Astronomical Applications Department: «Phases of the Moon»"
+
+
+def _es_documento_msp(fuente):
+    """Indica si una cita corresponde a los lineamientos de huertos medicinales del MSP (2017)."""
+    return "implementación de huertos medicinales" in (fuente.get("titulo") or "").casefold()
+
+
+def _normalizar(texto):
+    return " ".join((texto or "").split()).casefold()
+
+
+def _clave_fuente(fuente):
+    """Dos citas son la misma fuente si tienen el mismo enlace o, sin enlace, el mismo autor y título."""
+    url = (fuente.get("url") or "").strip().rstrip("/").casefold()
+    if url:
+        return ("url", url)
+    return ("texto", _normalizar(fuente.get("autor")), _normalizar(fuente.get("titulo")))
+
+
+def _agrupar_fuentes(citas):
+    """Une las citas repetidas en una sola fuente con la lista de lo que la cita, en orden alfabético.
+
+    citas son pares (fuente, objeto que la cita); el objeto puede ser None.
+    """
+    grupos = {}
+    for fuente, origen in citas:
+        grupo = grupos.setdefault(_clave_fuente(fuente), {
+            "autor": (fuente.get("autor") or "").strip(),
+            "titulo": (fuente.get("titulo") or "").strip(),
+            "url": (fuente.get("url") or "").strip(),
+            "citada_en": [],
+        })
+        if origen is not None and origen not in grupo["citada_en"]:
+            grupo["citada_en"].append(origen)
+    return sorted(grupos.values(), key=lambda f: (_normalizar(f["titulo"]), _normalizar(f["autor"])))
+
+
+def fuentes_del_producto():
+    """Fuentes de la información del producto por secciones y sin repetir (HU-021).
+
+    Secciones: documento principal del MSP (2017) con las fichas y guías que lo citan;
+    demás fuentes de las fichas y de las guías, cada una una vez con lo que la cita;
+    fotos de las fichas con autor y licencia; fuentes del configurador del huerto;
+    calendario lunar y mapa. Incluye las plantas retiradas, cuyas fichas siguen
+    visibles en los huertos y el foro. Hace una consulta por modelo.
+    """
+    plantas = list(Planta.objects.order_by("nombre_comun", "pk"))
+    guias = list(TipoActividad.objects.order_by("pk"))
+
+    principal = {**DOCUMENTO_MSP, "fichas": [], "guias": [], "configurador": False}
+    citas_fichas, citas_guias, citas_huerto = [], [], []
+    for planta in plantas:
+        for fuente in planta.fuentes or []:
+            if not _es_documento_msp(fuente):
+                citas_fichas.append((fuente, planta))
+            elif planta not in principal["fichas"]:
+                principal["fichas"].append(planta)
+    for guia in guias:
+        for fuente in guia.fuentes or []:
+            if not _es_documento_msp(fuente):
+                citas_guias.append((fuente, guia))
+            elif guia not in principal["guias"]:
+                principal["guias"].append(guia)
+    for fuente in FUENTES_HUERTO:
+        if _es_documento_msp(fuente):
+            principal["configurador"] = True
+        else:
+            citas_huerto.append((fuente, None))
+
+    calendario = [
+        {"titulo": FUENTE_USNO if "usno" in url.casefold() else url, "url": url}
+        for url in sorted(set(EventoLunar.objects.values_list("fuente", flat=True)))
+    ]
+    return {
+        "principal": principal,
+        "fuentes_fichas": _agrupar_fuentes(citas_fichas),
+        "fotos": [planta for planta in plantas if planta.foto_url],
+        "fuentes_guias": _agrupar_fuentes(citas_guias),
+        "fuentes_huerto": _agrupar_fuentes(citas_huerto),
+        "fuentes_calendario": calendario,
+        "fuente_mapa": FUENTE_MAPA,
+    }

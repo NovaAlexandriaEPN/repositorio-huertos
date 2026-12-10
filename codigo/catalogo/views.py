@@ -43,6 +43,14 @@ def guia(request):
 
 
 @require_GET
+def fuentes(request):
+    """Fuentes de la información del producto, por secciones y sin repetir (HU-021)."""
+    return render(request, "catalogo/fuentes.html", {
+        **servicios.fuentes_del_producto(), "periodo": servicios.periodo_calendario(),
+    })
+
+
+@require_GET
 def calendario(request):
     """Mes del calendario lunar: ?anio=AAAA&mes=M&fecha=AAAA-MM-DD, todos opcionales.
 
