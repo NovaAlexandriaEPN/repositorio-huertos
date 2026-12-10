@@ -69,7 +69,8 @@ class CatalogoConEstiloTests(GemeloBase):
         for categoria, tabla in tablas.items():
             for opcion in self.opciones[categoria]:
                 with self.subTest(codigo=opcion.codigo):
-                    self.assertIn(opcion.codigo, tabla, "Una opción nueva del catálogo necesita su estilo en el gemelo.")
+                    self.assertIn(opcion.codigo, tabla,
+                                  "Una opción nueva del catálogo necesita su estilo en el gemelo.")
 
     def test_suelos_cercas_y_aguas_se_ven_distintos(self):
         self.assertEqual(len({s["textura"] for s in tag.SUELOS.values()}), len(tag.SUELOS))
@@ -342,7 +343,8 @@ class LeyendaTests(GemeloBase):
         with translation.override("es"):
             html = self.html([tarjeta(f"Planta {n}") for n in range(7)])
         self.assertRegex(html, r'cx="\d+\.\d+"')
-        self.assertIsNone(re.search(r'(?:x|y|cx|cy|x1|y1|x2|y2|width|height|transform|viewBox|patternTransform)="[^"]*\d,\d', html))
+        atributos = r"(?:x|y|cx|cy|x1|y1|x2|y2|width|height|transform|viewBox|patternTransform)"
+        self.assertIsNone(re.search(atributos + r'="[^"]*\d,\d', html))
         for puntos in re.findall(r'points="([^"]+)"', html):
             for par in puntos.split():
                 self.assertRegex(par, r"^-?\d+\.\d,-?\d+\.\d$")
@@ -404,3 +406,63 @@ class PantallasTests(GemeloBase):
         ficha = supervision.ficha_huerto(self.msp, self.huerto.pk)
         with self.assertNumQueries(0):
             self.html(ficha["tarjetas"], huerto=ficha["huerto"])
+
+
+class CombinacionesTests(GemeloBase):
+    """Suelo, cerca, agua, diseños y estados probados juntos, no solo uno por uno (CP-22)."""
+
+    GRUPOS_DE_DISENOS = (
+        (),
+        ("diseno-tierra",),
+        ("diseno-vertical", "diseno-piso"),
+        ("diseno-colgante", "diseno-tierra", "diseno-piso"),
+        ("diseno-tierra", "diseno-vertical", "diseno-colgante", "diseno-piso"),
+    )
+
+    def test_cada_suelo_con_cada_cerca_da_un_dibujo_distinto(self):
+        vistos = set()
+        for suelo in self.opciones["suelo"]:
+            for cerca in self.opciones["cerca"]:
+                with self.subTest(suelo=suelo.codigo, cerca=cerca.codigo):
+                    self.huerto.suelo, self.huerto.cerca = suelo, cerca
+                    html = self.html([tarjeta("Menta", "creciendo")])
+                    self.assertIn(f'fill="{tag.SUELOS[suelo.codigo]["color"]}"', html)
+                    self.assertIn("cerca-pieza", html)
+                    self.assertIn(f"Suelo {suelo.nombre.lower()}: {tag.SUELOS[suelo.codigo]['aspecto']}.", html)
+                    self.assertIn(f"Cerca {cerca.nombre.lower()}: {tag.CERCAS[cerca.codigo]['aspecto']}.", html)
+                    self.assertNotIn(html, vistos)
+                    vistos.add(html)
+        self.assertEqual(len(vistos), len(self.opciones["suelo"]) * len(self.opciones["cerca"]))
+
+    def test_disenos_agua_y_estados_combinados_se_dibujan_y_describen_igual(self):
+        for indice, grupo in enumerate(self.GRUPOS_DE_DISENOS):
+            for cantidad in (0, 1, 6, 9):
+                with self.subTest(disenos=grupo, plantas=cantidad):
+                    if grupo:
+                        self.disenos(*grupo)
+                    else:
+                        self.huerto.disenos.clear()
+                    agua = self.opciones["agua"][indice % len(self.opciones["agua"])]
+                    self.huerto.fuente_agua = agua
+                    tarjetas = [tarjeta(f"Planta {n}", ESTADOS_PLANTA[(n + indice) % 6]) for n in range(cantidad)]
+                    contexto = self.contexto(tarjetas)
+                    html = self.html(tarjetas)
+                    descripcion = contexto["descripcion"]
+
+                    self.assertEqual(len(contexto["zonas"]), max(1, len(grupo)))
+                    for codigo in grupo:
+                        self.assertIn(f"zona-{tag.DISENOS[codigo]['forma']}", html)
+                    self.assertIn(f"agua-{tag.AGUAS[agua.codigo]['forma']}", html)
+                    self.assertIn(f"Fuente de agua {agua.nombre.lower()}", descripcion)
+
+                    dibujadas = [p for p in contexto["piezas"] if p["tipo"] == "planta"]
+                    self.assertEqual(sorted(p["nombre"] for p in dibujadas), sorted(t["nombre"] for t in tarjetas))
+                    for estado in ESTADOS_PLANTA:
+                        esperadas = sum(t["estado"] == estado for t in tarjetas)
+                        self.assertEqual(html.count(f'class="gemelo-planta estado-{estado}"'), esperadas)
+                    for planta in tarjetas:
+                        self.assertIn(f"{planta['nombre']} ({planta['estado']})", descripcion)
+                    if cantidad:
+                        self.assertNotIn("Sin plantas elegidas", html)
+                    else:
+                        self.assertIn("Sin plantas elegidas", html)

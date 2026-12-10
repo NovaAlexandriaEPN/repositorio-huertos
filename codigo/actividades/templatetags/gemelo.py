@@ -25,6 +25,7 @@ Uso en una plantilla:
     {% gemelo huerto tarjetas %}
 """
 import math
+from itertools import pairwise
 
 from django import template
 
@@ -277,10 +278,12 @@ def _piezas_agua(lienzo, agua, ancho, prefijo):
     forma = agua["forma"]
     clase = f"agua-{forma}"
     if forma == "rio":
-        return [lienzo.poligono([(u0, v0), (u1, v0), (u1, v1), (u0, v1)], f"url(#{prefijo}-agua)", "#2f7fa8", 1.5, 1, clase)]
+        corriente = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+        return [lienzo.poligono(corriente, f"url(#{prefijo}-agua)", "#2f7fa8", 1.5, 1, clase)]
     if forma == "canal":
         return [
-            lienzo.poligono([(u0 - 5, v0 - 5), (u1 + 5, v0 - 5), (u1 + 5, v1 + 5), (u0 - 5, v1 + 5)], "#a7a49b", "#7d7a72", 1, 1, clase),
+            lienzo.poligono([(u0 - 5, v0 - 5), (u1 + 5, v0 - 5), (u1 + 5, v1 + 5), (u0 - 5, v1 + 5)],
+                            "#a7a49b", "#7d7a72", 1, 1, clase),
             lienzo.poligono([(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "#5d9fc4", "#2f7fa8", 1, 1, clase),
         ]
     if forma == "goteo":
@@ -299,10 +302,12 @@ def _piezas_zona(lienzo, zona, prefijo):
     clase = f"gemelo-zona zona-{forma or 'neutra'}"
     detras, delante = [], []
     if forma == "tierra":
-        detras += lienzo.caja(u0, v0, u1, v1, 0, 12, f"url(#{prefijo}-surcos)", detalle, oscurecer(detalle), "#4a3220", clase)
+        detras += lienzo.caja(u0, v0, u1, v1, 0, 12, f"url(#{prefijo}-surcos)",
+                              detalle, oscurecer(detalle), "#4a3220", clase)
     elif forma == "vertical":
         detras += lienzo.caja(u0, v0, u1, v1, 0, 4, fondo, oscurecer(fondo), oscurecer(fondo, 0.7), "#a8814f", clase)
-        detras.append(lienzo.poligono([(u0, v0, 4), (u1, v0, 4), (u1, v0, PANEL), (u0, v0, PANEL)], "#c9a66b", "#8a6a3e", 1.5, 1, clase))
+        estante = [(u0, v0, 4), (u1, v0, 4), (u1, v0, PANEL), (u0, v0, PANEL)]
+        detras.append(lienzo.poligono(estante, "#c9a66b", "#8a6a3e", 1.5, 1, clase))
         for altura in (22, 40, PANEL - 2):
             detras.append(lienzo.linea((u0, v0, altura), (u1, v0, altura), "#8a6a3e", 3, clase))
     elif forma == "colgante":
@@ -310,11 +315,12 @@ def _piezas_zona(lienzo, zona, prefijo):
         for u, v in ((u0, v0), (u1, v0), (u0, v1)):
             detras.append(lienzo.linea((u, v, 3), (u, v, PERGOLA), detalle, 4, clase))
         esquinas = [(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)]
-        for (ua, va), (ub, vb) in zip(esquinas, esquinas[1:]):
+        for (ua, va), (ub, vb) in pairwise(esquinas):
             detras.append(lienzo.linea((ua, va, PERGOLA), (ub, vb, PERGOLA), detalle, 4, clase))
         delante.append(lienzo.linea((u1, v1, 3), (u1, v1, PERGOLA), detalle, 4, clase))
     elif forma == "piso":
-        detras += lienzo.caja(u0, v0, u1, v1, 0, 3, f"url(#{prefijo}-baldosas)", oscurecer(fondo), oscurecer(fondo, 0.7), "#b3ab98", clase)
+        detras += lienzo.caja(u0, v0, u1, v1, 0, 3, f"url(#{prefijo}-baldosas)",
+                              oscurecer(fondo), oscurecer(fondo, 0.7), "#b3ab98", clase)
     else:
         detras += lienzo.caja(u0, v0, u1, v1, 0, 3, fondo, oscurecer(fondo), oscurecer(fondo, 0.7), "#b3ab98", clase)
     return detras, delante
@@ -349,7 +355,7 @@ def _distribucion(disenos, plantas):
     fondo = MARGEN + AGUA_FONDO + zonas_filas * zona_fondo + (zonas_filas - 1) * ZONA_SEPARACION + MARGEN
     inicio_u = (ancho - usado) / 2
     zonas = []
-    for indice, (diseno, grupo) in enumerate(zip(disenos, grupos)):
+    for indice, (diseno, grupo) in enumerate(zip(disenos, grupos, strict=True)):
         u0 = inicio_u + (indice % zonas_columnas) * (zona_ancho + ZONA_SEPARACION)
         v0 = MARGEN + AGUA_FONDO + (indice // zonas_columnas) * (zona_fondo + ZONA_SEPARACION)
         estilo = DISENOS.get(getattr(diseno, "codigo", ""), DISENO_NEUTRO)

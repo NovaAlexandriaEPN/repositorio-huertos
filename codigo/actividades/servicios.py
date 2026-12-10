@@ -89,7 +89,8 @@ def miembro_del_huerto(usuario, huerto):
 def _huerto_actual(huerto, usuario, con_configuracion=False):
     consulta = Huerto.objects.select_related("comunidad", "maestro__usuario", "maestro_nombrado_por")
     if con_configuracion:
-        # El gemelo digital (D3) dibuja suelo, cerca, agua y diseños: se traen con el huerto para que el dibujo no haga consultas propias.
+        # El gemelo digital (D3) dibuja suelo, cerca, agua y diseños: se traen con el
+        # huerto para que el dibujo no haga consultas propias.
         consulta = consulta.select_related("cerca", "suelo", "fuente_agua").prefetch_related("disenos")
     actual = consulta.get(pk=huerto.pk)
     miembro_del_huerto(usuario, actual)
