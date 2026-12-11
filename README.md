@@ -455,10 +455,12 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py cargar_catalogo
 python manage.py collectstatic --noinput
+python manage.py check --deploy
 ```
 
-Después se pulsa **Reload** en la pestaña **Web** y se hace la prueba de humo. La aplicación
-gratuita se renueva cada mes con *Run until 1 month from today*.
+`check --deploy` solo debe mostrar W005, W008 y W021 (sección 5.5). Después se pulsa **Reload**
+en la pestaña **Web** y se hace la prueba de humo. La aplicación gratuita se renueva cada mes
+con *Run until 1 month from today*.
 
 ## 8. Arquitectura
 
