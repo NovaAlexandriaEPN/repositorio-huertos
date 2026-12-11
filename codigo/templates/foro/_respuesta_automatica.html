@@ -7,6 +7,7 @@ del MSP en la ficha también corrige esta respuesta. Siempre incluye las
 contraindicaciones, las fuentes y el aviso médico. La incluye foro/_publicacion.html,
 que ya resuelve lo oculto y la moderación igual que en las demás respuestas.
 {% endcomment %}
+{% load presentacion %}
 <div class="respuesta-automatica">
   <p class="meta-publicacion ayuda">
     <span class="etiqueta">Respuesta automática: ficha del catálogo</span> ·
@@ -19,7 +20,7 @@ que ya resuelve lo oculto y la moderación igual que en las demás respuestas.
     {% include "componentes/dato_ficha.html" with etiqueta="Usos documentados" valor=planta.usos_documentados campo="usos_documentados" %}
   </dl>
 
-  <h4>Contraindicaciones y precauciones</h4>
+  <h4 class="h6 mt-3">Contraindicaciones y precauciones</h4>
   {% if planta.contraindicaciones %}
     <p>{{ planta.contraindicaciones|linebreaksbr }}</p>
     {% if "contraindicaciones" in planta.campos_no_verificados %}<p><span class="etiqueta etiqueta-acento">No verificado</span></p>{% endif %}
@@ -27,12 +28,12 @@ que ya resuelve lo oculto y la moderación igual que en las demás respuestas.
     <p>No verificado. Consulta a personal de salud antes de usar esta planta.</p>
   {% endif %}
 
-  <h4>Fuentes</h4>
+  <h4 class="h6 mt-3">Fuentes</h4>
   <ol class="lista-fuentes">
     {% for fuente in planta.fuentes %}
       <li>
-        {% if fuente.autor %}{{ fuente.autor }}. {% endif %}
-        {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo }}</a>{% else %}<cite>{{ fuente.titulo }}</cite>{% endif %}.
+        {% if fuente.autor %}{{ fuente.autor|sin_punto_final }}. {% endif %}
+        {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo|sin_punto_final }}</a>{% else %}<cite>{{ fuente.titulo|sin_punto_final }}</cite>{% endif %}.
       </li>
     {% empty %}
       <li>Fuentes pendientes.</li>

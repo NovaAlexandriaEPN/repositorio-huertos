@@ -27,6 +27,12 @@ def elementos(texto):
 
 
 @register.filter
+def sin_punto_final(texto):
+    """Texto sin el punto final, para que la plantilla añada uno solo («D.» y no «D..»)."""
+    return (texto or "").strip().rstrip(".").rstrip()
+
+
+@register.filter
 def licencia(texto):
     """Separa «CC BY-SA 4.0 - https://...» en nombre y enlace.
 
