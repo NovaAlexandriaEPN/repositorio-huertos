@@ -20,6 +20,8 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 | Documentación V2 | [`docs/v2/`](docs/v2/) |
 | Código de la versión 1 | Etiqueta [`v1.0`](https://github.com/NovaAlexandriaEPN/repositorio-huertos/tree/v1.0) |
 | Carpeta compartida del equipo | [Documentación en OneDrive](https://epnecuador-my.sharepoint.com/:f:/r/personal/juan_chuga_epn_edu_ec/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fjuan%5Fchuga%5Fepn%5Fedu%5Fec%2FDocuments%2FCalidad%20de%20Software&share=cgpAPIBlWcTlRoYB2Hgn%2DozUEgUC0pr97Omw7s%5F5ECGaECVdCA) |
+| Página del cronograma del equipo | [Tablero de actividades](https://huertos.bryanayala.qzz.io/) |
+
 
 > **Todos los comandos de `manage.py` se ejecutan dentro de la carpeta `codigo/`**, con el
 > Python del entorno virtual de la raíz: `& ..\.venv\Scripts\python.exe manage.py ...`.
