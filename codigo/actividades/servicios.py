@@ -20,6 +20,7 @@ from catalogo.models import TipoActividad
 from comunidades.models import Huerto, Miembro, PlantaHuerto
 from huertos.imagenes import procesar_imagen
 
+from .insignias import insignias_de, insignias_de_miembros
 from .models import EVIDENCIA_DESCRIPCION_MAX, EVIDENCIA_DESCRIPCION_MIN, Actividad
 from .reglas import HITOS, UMBRAL_MAESTRO, calcular_nivel, calcular_progreso
 
@@ -178,6 +179,8 @@ def ranking_de_comunidad(usuario):
             0, output_field=IntegerField()))
         .order_by("-total", "usuario__nombre_completo", "pk")
     )
+    miembros = list(miembros)
+    insignias = insignias_de_miembros([miembro.usuario_id for miembro in miembros])
     filas = []
     for indice, miembro in enumerate(miembros, start=1):
         empatado = bool(filas) and filas[-1]["puntos"] == miembro.total
@@ -189,6 +192,7 @@ def ranking_de_comunidad(usuario):
             "es_maestro": miembro.pk == maestro_id,
             "es_responsable": miembro.usuario_id == comunidad.responsable_id,
             "es_usuario": miembro.usuario_id == usuario.pk,
+            "insignias": [i for i in insignias[miembro.usuario_id] if i["obtenida"]],
         })
     return {"comunidad": comunidad, "huerto": huerto, "filas": filas}
 
@@ -506,6 +510,7 @@ def obtener_resumen_huerto(huerto, usuario):
         "puntos_usuario": puntos.get(usuario.pk, 0),
         "nivel_usuario": calcular_nivel(puntos.get(usuario.pk, 0), miembro.pk == huerto.maestro_id),
         "es_responsable": es_responsable(usuario, huerto),
+        "insignias": insignias_de(usuario),
         "ultima_revision": huerto.revisiones.select_related("autor").first(),
     })
     return resumen

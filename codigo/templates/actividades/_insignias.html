@@ -1,0 +1,40 @@
+{% comment %} Insignias personales (HU-020). Se calculan desde las actividades activas: si se anula una, puede retirarse.
+   Recibe `insignias`, una lista de insignias (ver actividades/insignias.py).
+   - Sin `compacta`: sección completa de «Mi huerto», con las obtenidas y las pendientes y lo que falta.
+   - Con `compacta=True`: solo etiquetas con las obtenidas (la lista ya llega filtrada), para el ranking.
+{% endcomment %}
+{% if compacta %}
+  <ul class="lista-chips" aria-label="Insignias obtenidas">
+    {% for insignia in insignias %}
+      <li><svg class="icono" aria-hidden="true"><use href="#i-check"/></svg> {{ insignia.nombre }}</li>
+    {% empty %}
+      <li class="sin-dato">Sin insignias todavía</li>
+    {% endfor %}
+  </ul>
+{% else %}
+<section class="resumen" aria-labelledby="titulo-insignias">
+  <div class="encabezado-seccion">
+    <h2 id="titulo-insignias" class="titulo-seccion">Tus insignias</h2>
+  </div>
+  <ul class="lista-filas">
+    {% for insignia in insignias %}
+    <li class="fila">
+      <span class="resumen-icono resumen-icono-pequeno{% if insignia.obtenida %} resumen-icono-acento{% endif %}"><svg class="icono" aria-hidden="true"><use href="#i-{% if insignia.obtenida %}check{% else %}trofeo{% endif %}"/></svg></span>
+      <span class="fila-texto">
+        <strong>{{ insignia.nombre }}</strong>
+        <small>{{ insignia.requisito }}</small>
+        {% if not insignia.obtenida %}
+        {% widthratio insignia.actual insignia.meta 100 as porcentaje %}
+        <span class="avance">
+          <span class="avance-barra" aria-hidden="true"><span class="avance-relleno" style="width: {{ porcentaje }}%"></span></span>
+          <span class="avance-texto">{{ insignia.actual }} de {{ insignia.meta }}. {{ insignia.pendiente }}</span>
+        </span>
+        {% endif %}
+      </span>
+      <span class="etiqueta {% if insignia.obtenida %}etiqueta-acento{% else %}etiqueta-neutra{% endif %}">{% if insignia.obtenida %}Obtenida{% else %}Pendiente{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="ayuda">Se calculan con tus actividades activas: si se anula una, la insignia que dependía de ella puede retirarse. No dan puntos ni cambian tu nivel.</p>
+</section>
+{% endif %}

@@ -55,7 +55,6 @@
     <h2 id="titulo-comunidad" class="titulo-seccion">Ranking de {{ propia.comunidad.nombre }}</h2>
     <span class="etiqueta">{{ propia.filas|length }} miembro{{ propia.filas|length|pluralize }}</span>
   </div>
-  {# G4: la columna «Insignias» se añade aquí con _insignias.html. #}
   <table class="tabla-calendario">
     <thead>
       <tr>
@@ -63,6 +62,7 @@
         <th scope="col">Miembro</th>
         <th scope="col">Puntos</th>
         <th scope="col">Nivel</th>
+        <th scope="col">Insignias</th>
       </tr>
     </thead>
     <tbody>
@@ -76,6 +76,7 @@
         </td>
         <td data-titulo="Puntos"><span class="puntos">{{ fila.puntos }}</span></td>
         <td data-titulo="Nivel"><span class="etiqueta{% if fila.es_maestro %} etiqueta-acento{% endif %}">{{ fila.nivel.nombre }}</span></td>
+        <td data-titulo="Insignias">{% include "actividades/_insignias.html" with insignias=fila.insignias compacta=True %}</td>
       </tr>
       {% endfor %}
     </tbody>
