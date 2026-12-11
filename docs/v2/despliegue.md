@@ -244,6 +244,7 @@ Advertencias que se esperan por el dominio compartido `pythonanywhere.com`:
 | 4/12/2026 | H1 de V2 en `codigo/` (JH-01) | 0e65af7 | Juan | db-20261205-0239.sqlite3 | Aprobada |
 | 5/12/2026 | H2 de V2 en `codigo/` (JH-02)| ecaddab | Juan | db-20261206-0245.sqlite3 | Aprobada |
 | 9/12/2026 | H3 de V2 en `codigo/` (JH-03)| dc9a422 | Juan | db-20261210-0000.sqlite3 | Aprobada |
+| 10/12/2026 | H4 de V2 en `codigo/` (JH-04)| 5dc4a35 | Juan | db-20261211-0159.sqlite3 | Aprobada |
 
 
 ## 11. Problemas frecuentes
