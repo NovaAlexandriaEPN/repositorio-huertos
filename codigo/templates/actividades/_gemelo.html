@@ -1,0 +1,186 @@
+{% comment %}
+Gemelo digital del huerto (HU-023), en perspectiva isométrica. Lo arma el tag
+{% gemelo huerto tarjetas %} de actividades/templatetags/gemelo.py, que calcula
+cada pieza ya proyectada y en orden de atrás hacia adelante; esta plantilla solo
+las dibuja:
+  - poligono, linea y circulo: terreno, cerca, agua y estructuras de las zonas;
+  - planta: ícono con color y forma según su estado, su nombre y su etapa;
+  - rotulo: nombre de cada zona (o el aviso de huerto sin plantas).
+Debajo va la leyenda en HTML: los seis estados con el mismo ícono del dibujo
+(<symbol> reutilizados con <use>) y la etiqueta de estado del sitio, más la
+configuración dibujada (suelo, cerca, agua y zonas).
+Las texturas del suelo y de las zonas son patrones inclinados con la misma
+proyección (patternTransform), para que se vean acostadas sobre el terreno.
+El SVG lleva <title> y <desc> para lector de pantalla, y cada planta su propio
+<title>. Sin JavaScript ni animaciones. Las medidas se escriben sin formato
+local (punto decimal), como exige SVG.
+{% endcomment %}
+{% load l10n %}{% localize off %}
+<figure class="gemelo mb-4">
+<svg class="gemelo-dibujo" viewBox="0 0 {{ ancho }} {{ alto }}" role="img"
+     aria-labelledby="{{ prefijo }}-titulo {{ prefijo }}-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="{{ prefijo }}-titulo">{{ titulo }}</title>
+  <desc id="{{ prefijo }}-desc">{{ descripcion }}</desc>
+
+  <defs>
+    <pattern id="{{ prefijo }}-suelo" width="40" height="40" patternUnits="userSpaceOnUse"
+             patternTransform="matrix(1 0.5 -1 0.5 {{ origen_x }} {{ origen_y }})">
+      <rect width="40" height="40" fill="{{ suelo.color }}"/>
+      <g fill="none" stroke="{{ suelo.trazo }}" stroke-width="1.5" stroke-linecap="round">
+        {% if suelo.textura == "grietas" %}
+          <path d="M4 8 l7 5 l-2 7 M24 4 l3 9 l7 3 M14 28 l6 4 l-1 6 M30 26 l5 6"/>
+        {% elif suelo.textura == "lineas" %}
+          <path d="M2 10 q10 -3 18 0 t18 0 M2 30 q10 -3 18 0 t18 0"/>
+        {% elif suelo.textura == "granos" %}
+          <g fill="{{ suelo.trazo }}" stroke="none">
+            <circle cx="5" cy="6" r="1.3"/><circle cx="19" cy="12" r="1"/><circle cx="33" cy="5" r="1.4"/>
+            <circle cx="10" cy="24" r="1"/><circle cx="27" cy="22" r="1.3"/><circle cx="36" cy="33" r="1"/>
+            <circle cx="16" cy="36" r="1.4"/><circle cx="3" cy="35" r="0.9"/>
+          </g>
+        {% elif suelo.textura == "grumos" %}
+          <g fill="{{ suelo.trazo }}" stroke="none">
+            <ellipse cx="9" cy="9" rx="4" ry="3"/><ellipse cx="29" cy="14" rx="3" ry="2.5"/>
+            <ellipse cx="17" cy="30" rx="4.5" ry="3"/><ellipse cx="35" cy="34" rx="2.5" ry="2"/>
+          </g>
+        {% elif suelo.textura == "piedras" %}
+          <g fill="{{ suelo.trazo }}" stroke="none">
+            <path d="M6 8 l5 -2 l3 4 l-4 3 l-4 -1 z"/><path d="M26 18 l6 -1 l2 5 l-5 2 l-4 -2 z"/>
+            <path d="M10 30 l4 -1 l2 3 l-3 3 l-4 -2 z"/>
+          </g>
+        {% elif suelo.textura == "ondas" %}
+          <path d="M2 12 q5 -4 10 0 t10 0 M18 30 q5 -4 10 0 t10 0" stroke="#8fb3b5"/>
+        {% endif %}
+      </g>
+    </pattern>
+    <pattern id="{{ prefijo }}-agua" width="30" height="16" patternUnits="userSpaceOnUse"
+             patternTransform="matrix(1 0.5 -1 0.5 {{ origen_x }} {{ origen_y }})">
+      <rect width="30" height="16" fill="#7fb5d1"/>
+      <path d="M0 8 q7.5 -5 15 0 t15 0" fill="none" stroke="#d6ebf5" stroke-width="2"/>
+    </pattern>
+    <pattern id="{{ prefijo }}-surcos" width="16" height="16" patternUnits="userSpaceOnUse"
+             patternTransform="matrix(1 0.5 -1 0.5 {{ origen_x }} {{ origen_y|add:-12 }})">
+      <rect width="16" height="16" fill="#5a3d26"/>
+      <path d="M0 4 h16" stroke="#7a573a" stroke-width="5"/>
+    </pattern>
+    <pattern id="{{ prefijo }}-baldosas" width="24" height="24" patternUnits="userSpaceOnUse"
+             patternTransform="matrix(1 0.5 -1 0.5 {{ origen_x }} {{ origen_y|add:-3 }})">
+      <rect width="24" height="24" fill="#dcd6c8" stroke="#b3ab98" stroke-width="1.5"/>
+    </pattern>
+    {# Íconos de estado: los usan las plantas del dibujo y la leyenda. Toman el color de «color». #}
+    <symbol id="{{ prefijo }}-icono-hoyo" viewBox="-14 -14 28 28">
+      <circle r="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <circle r="1.5" fill="currentColor"/>
+    </symbol>
+    <symbol id="{{ prefijo }}-icono-semilla" viewBox="-14 -14 28 28">
+      <g fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M-7 7 h14" fill="none"/>
+        <ellipse cx="0" cy="1" rx="3.5" ry="5.5" transform="rotate(-25)"/>
+      </g>
+    </symbol>
+    <symbol id="{{ prefijo }}-icono-brote" viewBox="-14 -14 28 28">
+      <g fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 8 V-3" fill="none"/>
+        <path d="M0 1 C-7 1 -9 -5 -3 -7 C-2 -4 -1 -2 0 1 Z"/>
+        <path d="M0 -2 C7 -2 9 -8 3 -9 C2 -6 1 -4 0 -2 Z"/>
+      </g>
+    </symbol>
+    <symbol id="{{ prefijo }}-icono-manojo" viewBox="-14 -14 28 28">
+      <g fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <ellipse cx="-4.5" cy="-3" rx="2.7" ry="6" transform="rotate(-20 -4.5 -3)"/>
+        <ellipse cx="4.5" cy="-3" rx="2.7" ry="6" transform="rotate(20 4.5 -3)"/>
+        <ellipse cx="0" cy="-4" rx="2.7" ry="6"/>
+        <path d="M-4 5 h8 M0 5 v4" fill="none" stroke-width="2.5"/>
+      </g>
+    </symbol>
+    <symbol id="{{ prefijo }}-icono-colgado" viewBox="-14 -14 28 28">
+      <g fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M-8 -8 h16 M0 -8 v4" fill="none"/>
+        <ellipse cx="-3.5" cy="3" rx="2.3" ry="5.5" transform="rotate(15 -3.5 3)"/>
+        <ellipse cx="3.5" cy="3" rx="2.3" ry="5.5" transform="rotate(-15 3.5 3)"/>
+        <ellipse cx="0" cy="4" rx="2.3" ry="5.5"/>
+      </g>
+    </symbol>
+    <symbol id="{{ prefijo }}-icono-caja" viewBox="-14 -14 28 28">
+      <rect x="-7" y="-5" width="14" height="12" rx="1" fill="currentColor"/>
+      <path d="M-7 0 h14 M0 -5 v12" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.5"/>
+    </symbol>
+  </defs>
+
+  <g class="gemelo-agua-etiqueta agua-{{ agua.forma }}" transform="translate(12 12)">
+    <rect width="210" height="36" rx="18" fill="#ffffff" fill-opacity="0.92" stroke="#2f7fa8"/>
+    <g transform="translate(10 6)" fill="none" stroke="#2f7fa8" stroke-width="2" stroke-linecap="round">
+      {% if agua.forma == "rio" %}
+        <path d="M1 6 q5 -4 10 0 t10 0 M1 12 q5 -4 10 0 t10 0 M1 18 q5 -4 10 0 t10 0"/>
+      {% elif agua.forma == "canal" %}
+        <rect x="1" y="5" width="22" height="14" fill="#9cc9df" stroke="#2f7fa8"/>
+        <path d="M5 12 h4 M13 12 h6"/>
+      {% elif agua.forma == "goteo" %}
+        <path d="M0 5 h24 M8 5 v3"/>
+        <path d="M8 11 c0 0 -4 5 -4 8 a4 4 0 0 0 8 0 c0 -3 -4 -8 -4 -8 z" fill="#9cc9df"/>
+      {% else %}
+        <path d="M12 1 c0 0 -8 9 -8 14 a8 8 0 0 0 16 0 c0 -5 -8 -14 -8 -14 z" fill="#9cc9df"/>
+      {% endif %}
+    </g>
+    <text x="44" y="23" font-size="13" fill="#1f3a4a">Fuente de agua: {{ agua.nombre }}</text>
+  </g>
+
+  {% for pieza in piezas %}
+    {% if pieza.tipo == "poligono" %}
+      <polygon class="{{ pieza.clase }}" points="{{ pieza.puntos }}" fill="{{ pieza.relleno }}"{% if pieza.opacidad != 1 %} fill-opacity="{{ pieza.opacidad }}"{% endif %}
+               stroke="{{ pieza.trazo }}" stroke-width="{{ pieza.ancho }}" stroke-linejoin="round"/>
+    {% elif pieza.tipo == "linea" %}
+      <line class="{{ pieza.clase }}" x1="{{ pieza.x1 }}" y1="{{ pieza.y1 }}" x2="{{ pieza.x2 }}" y2="{{ pieza.y2 }}"
+            stroke="{{ pieza.color }}" stroke-width="{{ pieza.ancho }}" stroke-linecap="round"/>
+    {% elif pieza.tipo == "circulo" %}
+      <circle class="{{ pieza.clase }}" cx="{{ pieza.x }}" cy="{{ pieza.y }}" r="{{ pieza.radio }}" fill="{{ pieza.relleno }}" stroke="{{ pieza.trazo }}"/>
+    {% elif pieza.tipo == "rotulo" %}
+      <g class="{{ pieza.clase }}" transform="translate({{ pieza.x }} {{ pieza.y }})">
+        <rect x="-{{ pieza.mitad }}" y="-13" width="{{ pieza.ancho }}" height="20" rx="10" fill="#ffffff" fill-opacity="0.92" stroke="#8b9a85"/>
+        <text y="2" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2a24">{{ pieza.texto }}</text>
+      </g>
+    {% elif pieza.tipo == "planta" %}
+      <g class="gemelo-planta estado-{{ pieza.estado|default:'neutro' }}" transform="translate({{ pieza.x }} {{ pieza.y }})">
+        <title>{{ pieza.nombre }}: {{ pieza.etapa|lower }}</title>
+        <ellipse rx="13" ry="5" fill="#000000" fill-opacity="0.22"/>
+        {% if pieza.hilo is not None %}
+          <line x1="0" y1="{{ pieza.hilo }}" x2="0" y2="{{ pieza.alzado|add:-14 }}" stroke="#6b5a45" stroke-width="1.5"/>
+        {% endif %}
+        {% if pieza.maceta %}
+          <path d="M-9 -14 h18 l-3 14 h-12 z" fill="#b5653a" stroke="#8a4526"/>
+        {% endif %}
+        <g transform="translate(0 {{ pieza.alzado }})">
+          <circle r="14" fill="{{ pieza.fondo }}" stroke="{{ pieza.color }}" stroke-width="2"/>
+          <use href="#{{ prefijo }}-icono-{{ pieza.forma }}" x="-14" y="-14" width="28" height="28" color="{{ pieza.color }}"/>
+        </g>
+        <g text-anchor="middle" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">
+          <text y="15" font-size="11" font-weight="700" fill="#1f2a24">{{ pieza.nombre_corto }}</text>
+          <text y="27" font-size="10" fill="{{ pieza.color }}">{{ pieza.etapa }}</text>
+        </g>
+      </g>
+    {% endif %}
+  {% endfor %}
+</svg>
+
+<figcaption class="gemelo-leyenda">
+  <p class="fw-bold mb-2">Leyenda del gemelo</p>
+  <ul class="list-unstyled d-flex flex-wrap gap-3 mb-3" aria-label="Estados de las plantas">
+    {% for item in leyenda.estados %}
+    <li class="d-inline-flex align-items-center gap-1">
+      <svg width="24" height="24" viewBox="-15 -15 30 30" aria-hidden="true" focusable="false">
+        <circle r="14" fill="{{ item.fondo }}" stroke="{{ item.color }}" stroke-width="2"/>
+        <use href="#{{ prefijo }}-icono-{{ item.forma }}" x="-14" y="-14" width="28" height="28" color="{{ item.color }}"/>
+      </svg>
+      {% include "componentes/etiqueta_estado.html" with estado=item.estado texto=item.etapa %}
+    </li>
+    {% endfor %}
+  </ul>
+  <dl class="row mb-2">
+    {% for titulo, nombre, aspecto in leyenda.configuracion %}
+      <dt class="col-sm-3">{{ titulo }}</dt>
+      <dd class="col-sm-9 mb-1">{{ nombre|capfirst }}: {{ aspecto }}.</dd>
+    {% endfor %}
+  </dl>
+  <p class="ayuda mb-0">Las plantas se reparten entre las zonas en orden solo para dibujarlas; el sistema no registra en qué zona está cada una. El dibujo cambia al configurar el huerto o al registrar o anular actividades.</p>
+</figcaption>
+</figure>
+{% endlocalize %}
