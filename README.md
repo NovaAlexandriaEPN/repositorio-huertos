@@ -1,11 +1,11 @@
 # Huertos - Nova Alexandria - Versión 2
 
-Aplicación web para configurar un huerto medicinal comunitario, consultar saberes ancestrales,
-registrar actividades y observar plantas, puntos y niveles.
+Aplicación web educativa para fomentar huertos medicinales comunitarios en Ecuador.
 
-> **Versión 2 en desarrollo.** El código de la versión 1 está en la etiqueta `v1.0`; el de la
-> versión 2, en la carpeta `codigo/`. La documentación de la versión 2 está en
-> [`docs/v2/`](docs/v2/). Todos los comandos de `manage.py` se ejecutan dentro de `codigo/`.
+- Las comunidades configuran y ubican su huerto, lo ven dibujado como gemelo digital y eligen plantas del catálogo.
+- Registran las actividades del ciclo con foto de evidencia, según los saberes ancestrales y el calendario lunar.
+- Ganan puntos, niveles, insignias y un lugar en los rankings.
+- El Ministerio de Salud Pública (MSP) valida los huertos, gestiona el catálogo general de plantas y modera un foro común, en el que cada tema sobre una planta recibe una respuesta automática con su ficha.
 
 Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 
@@ -13,18 +13,71 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 - GR1SW
 - Integrantes: Domenica Astudillo, Bryan Ayala, Fernando Carrera, Guillermo Cevallos, Juan Chugá, Matthew Redin
 
-[Enlace de la carpeta compartida de la documentación](https://epnecuador-my.sharepoint.com/:f:/r/personal/juan_chuga_epn_edu_ec/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fjuan%5Fchuga%5Fepn%5Fedu%5Fec%2FDocuments%2FCalidad%20de%20Software&share=cgpAPIBlWcTlRoYB2Hgn%2DozUEgUC0pr97Omw7s%5F5ECGaECVdCA)
+| Enlace | Dirección |
+|---|---|
+| Producto desplegado | <https://huertosnova.pythonanywhere.com> |
+| Repositorio | <https://github.com/NovaAlexandriaEPN/repositorio-huertos> |
+| Documentación V2 | [`docs/v2/`](docs/v2/) |
+| Código de la versión 1 | Etiqueta [`v1.0`](https://github.com/NovaAlexandriaEPN/repositorio-huertos/tree/v1.0) |
+| Carpeta compartida del equipo | [Documentación en OneDrive](https://epnecuador-my.sharepoint.com/:f:/r/personal/juan_chuga_epn_edu_ec/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fjuan%5Fchuga%5Fepn%5Fedu%5Fec%2FDocuments%2FCalidad%20de%20Software&share=cgpAPIBlWcTlRoYB2Hgn%2DozUEgUC0pr97Omw7s%5F5ECGaECVdCA) |
+
+> **Todos los comandos de `manage.py` se ejecutan dentro de la carpeta `codigo/`**, con el
+> Python del entorno virtual de la raíz: `& ..\.venv\Scripts\python.exe manage.py ...`.
 
 ---
 
 ## Estado actual del proyecto
 
-- Estado al 8 de noviembre de 2026. `main` integra el trabajo de todo el equipo y las doce historias de usuario están implementadas, los casos de prueba han sido ejecutados y el informe está terminado.
+Estado al 10 de diciembre de 2026. `main` integra los hitos H1 a H4 del
+[plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md):
 
--  Carga del catálogo contiene **18 fichas**, **13 guías**, **23 opciones**, **18 materiales** y **17 eventos lunares**. Las 188 pruebas automáticas pasan; son comprobaciones de desarrollo y no sustituyen a los casos formales.
+- **H1–H2:**
+  - perfil MSP y su comando;
+  - aceptación de términos, aviso de datos y reglas del foro;
+  - ubicación del huerto con mapa;
+  - foro con imágenes;
+  - rankings;
+  - panel y ficha del MSP;
+  - calendario lunar hasta marzo de 2027.
+- **H3:**
+  - validación de huertos por el MSP y vuelta a pendiente;
+  - mapa del Ecuador;
+  - respuesta automática con la ficha;
+  - gestión del catálogo por el MSP.
+- **H4:**
+  - gemelo digital;
+  - insignias;
+  - fotos de evidencia en las actividades;
+  - reportes y moderación del foro;
+  - página de fuentes.
 
-- El escenario ficticio de demostración está preparado mediante `codigo/scripts/crear_demo.py`. Incluye dos comunidades, cuatro cuentas ficticias, dos huertos, actividades de un ciclo avanzado y un participante nombrado Maestro. La copia de la base se mantiene fuera de Git.
+Medidas sobre `main`:
 
+| Medida | Valor | Línea base V1 |
+|---|---|---|
+| Pruebas automáticas | 597 correctas | 188 |
+| Cobertura de líneas (coverage.py) | 97,2 % | 92,3 % |
+| Hallazgos de Ruff en todo el código | 122, todos en 8 archivos que vienen de V1 | 182 |
+| Catálogo cargado | 18 fichas, 13 guías, 23 opciones, 18 materiales y 29 eventos lunares (101 registros) | 89 registros |
+
+**Pendiente:**
+- para H5 (13 de diciembre, congelación del código): escenario de demostración V2 (G5) y
+  revisión de accesibilidad y diseño (D4);
+- del 14 al 16 de diciembre: ejecución formal de los casos CP-01 a CP-23.
+
+Las pruebas automáticas son comprobaciones de desarrollo y no reemplazan los casos formales.
+
+### Capturas
+
+Tomadas en local con datos ficticios.
+
+| Mi huerto con el estado de validación | Gemelo digital del huerto |
+|---|---|
+| ![Mi huerto con la validación del MSP](docs/v2/capturas/mi_huerto.jpg) | ![Gemelo digital con suelo, cerca, zona en tierra y plantas](docs/v2/capturas/gemelo.jpg) |
+| **Mapa de huertos del Ecuador** | **Respuesta automática del foro** |
+| ![Mapa con OpenStreetMap y el huerto validado](docs/v2/capturas/mapa.jpg) | ![Respuesta automática con usos, contraindicaciones y fuentes de la menta](docs/v2/capturas/foro_respuesta_automatica.jpg) |
+| **Panel de huertos del MSP** | |
+| ![Panel del MSP con filtros y estado de cada huerto](docs/v2/capturas/panel_msp.jpg) | |
 
 ---
 
@@ -34,7 +87,7 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 2. [Requisitos previos](#2-requisitos-previos)
 3. [Instalación paso a paso](#3-instalación-paso-a-paso)
 4. [Uso diario](#4-uso-diario)
-5. [Pruebas](#5-pruebas)
+5. [Pruebas y medición de calidad](#5-pruebas-y-medición-de-calidad)
 6. [Arquitectura](#6-arquitectura)
 7. [Estructura del proyecto](#7-estructura-del-proyecto)
 8. [Reglas de trabajo con Git](#8-reglas-de-trabajo-con-git)
@@ -47,13 +100,17 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 
 | Pieza | Versión | Notas |
 |---|---|---|
-| Python | **3.13.14** | Todo el equipo usa el mismo parche. No se mezclan versiones menores. |
-| Django | **5.2.18 (LTS)** | Fijado exactamente en `requirements.txt`. |
+| Python | **3.13.14** en desarrollo, 3.13.1 en PythonAnywhere | Todo el equipo usa el mismo parche. La diferencia con el servidor es solo de parche. |
+| Django | **5.2.18 (LTS)** | Fijado exactamente en `codigo/requirements.txt`. |
+| Pillow | **13.0.0** | Valida, reduce y limpia las fotos del foro, de las evidencias y del catálogo. |
 | Base de datos | SQLite | Incluida en Python. Transacciones `IMMEDIATE`, espera de 5 s. |
 | tzdata | 2026.5 | Zona horaria `America/Guayaquil` en Windows. |
-| Interfaz | Plantillas Django + Bootstrap 5.3.8 + CSS local | Recursos incorporados: la demo funciona sin internet. |
-| Pruebas | Django `TestCase` + `manage.py test` | Un `tests.py` por aplicación. |
-| Control de versiones | Git y GitHub | Repositorio de la organización NovaAlexandriaEPN. |
+| Interfaz | Plantillas Django + Bootstrap 5.3.8 + CSS local | JavaScript solo en el configurador y el mapa, siempre como mejora. |
+| Mapa | Leaflet 1.9.4 local + teselas de OpenStreetMap | El fondo del mapa necesita internet; sin él queda la lista de huertos. |
+| Pruebas | Django `TestCase` + `manage.py test` | `tests.py` por aplicación y `tests_<función>.py` para funciones en aplicaciones ajenas. |
+| Calidad | coverage.py **7.18.0** y Ruff **0.17.6** | Fijados en `codigo/requirements-dev.txt`; configuración en `codigo/pyproject.toml`. |
+| Despliegue | PythonAnywhere (plan gratuito) | Detalle en [`docs/v2/despliegue.md`](docs/v2/despliegue.md). |
+| Control de versiones | Git y GitHub | Organización NovaAlexandriaEPN. |
 
 ## 2. Requisitos previos
 
@@ -75,8 +132,8 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 
 ## 3. Instalación paso a paso
 
-Todos los comandos se ejecutan en **PowerShell**. Desde el paso 3.2, se ejecutan dentro de la
-carpeta del repositorio.
+Todos los comandos se ejecutan en **PowerShell**. Los pasos 3.2 a 3.4 se ejecutan en la raíz del
+repositorio y, desde el 3.5, dentro de `codigo/`.
 
 ### 3.1 Clonar el repositorio
 
@@ -97,16 +154,22 @@ Debe mostrar `Python 3.13.14`. Los comandos de esta guía llaman directamente al
 
 ### 3.3 Instalar dependencias
 
+`requirements-dev.txt` incluye las dependencias del producto (`requirements.txt`: Django,
+Pillow, tzdata y asgiref) y añade coverage y Ruff para medir la calidad:
+
 ```powershell
-& .\.venv\Scripts\python.exe -m pip install -r codigo\requirements.txt
+& .\.venv\Scripts\python.exe -m pip install -r codigo\requirements-dev.txt
 & .\.venv\Scripts\python.exe -m pip check
 ```
 
+`pip check` debe decir `No broken requirements found.`. En el servidor solo se instala
+`requirements.txt`.
+
 ### 3.4 Clave secreta (`DJANGO_SECRET_KEY`)
 
-`codigo/huertos/settings.py` lee la clave de la variable de entorno `DJANGO_SECRET_KEY`.
-**Cada integrante genera su propia clave local, la conserva y nunca la sube a Git.**
-Esto se hace **una sola vez** por computador y **antes de `migrate`**.
+`codigo/huertos/settings.py` lee la clave de la variable de entorno `DJANGO_SECRET_KEY` y se
+niega a arrancar sin ella. **Cada integrante genera su propia clave local, la conserva y nunca
+la sube a Git.** Esto se hace **una sola vez** por computador y **antes de `migrate`**.
 
 ```powershell
 # Reutilizar la clave del usuario de Windows si ya existe.
@@ -130,8 +193,8 @@ Comprueba que está cargada en esta terminal:
 
 ### 3.5 Crear la base de datos y cargar el catálogo
 
-Desde aquí, los comandos se ejecutan dentro de la carpeta `codigo/`. Por eso el Python del
-entorno se llama con `..\.venv`:
+Desde aquí, los comandos se ejecutan dentro de `codigo/`. Por eso el Python del entorno se llama
+con `..\.venv`:
 
 ```powershell
 Set-Location .\codigo
@@ -140,8 +203,9 @@ Set-Location .\codigo
 & ..\.venv\Scripts\python.exe manage.py cargar_catalogo
 ```
 
-Esto crea las tablas de los cuatro módulos y carga los datos fijos del catálogo. En una base
-nueva, `cargar_catalogo` crea 89 registros y muestra una línea por modelo, por ejemplo:
+`migrate` crea las tablas de las siete aplicaciones. En una base nueva, `cargar_catalogo` crea
+101 registros: 18 fichas, 13 guías, 23 opciones del huerto, 18 materiales y 29 eventos lunares
+(de septiembre de 2026 a marzo de 2027). Muestra una línea por modelo, por ejemplo:
 
 ```text
 Planta: entregados 18, nuevos 18, ya existían 0 (0 con contenido distinto), en la base 18.
@@ -150,14 +214,12 @@ Planta: entregados 18, nuevos 18, ya existían 0 (0 con contenido distinto), en 
 - **nuevos**: códigos que no existían y se crearon ahora.
 - **ya existían**: códigos que se conservaron sin modificar.
 - **con contenido distinto**: códigos existentes cuyo contenido no coincide con el archivo
-  Python. No se sobrescriben; para ver cuáles son, ejecuta
-  `& ..\.venv\Scripts\python.exe manage.py cargar_catalogo -v 2`.
+  Python. No se sobrescriben: así se conservan las ediciones que el MSP hace en el catálogo.
+  Para ver cuáles son, ejecuta `& ..\.venv\Scripts\python.exe manage.py cargar_catalogo -v 2`.
 
-Repetir la carga no duplica registros ni toca cuentas, comunidades, huertos o actividades. Si
-una ficha trae un campo que el modelo no tiene, el comando se detiene sin guardar nada e indica
-la ficha y el campo. Git actualiza los archivos, pero no el contenido de SQLite: para corregir
-una base antigua, consulta
-[la actualización de bases existentes](docs/v1/implementacion/integracion_equipo.md#actualización-de-bases-existentes).
+Repetir la carga no duplica registros ni toca cuentas, comunidades, huertos o actividades. Git
+actualiza los archivos, pero no el contenido de SQLite: con una base de una versión anterior,
+ejecuta `migrate` y `cargar_catalogo` después de cada `git pull`.
 
 ### 3.6 Levantar el servidor
 
@@ -166,10 +228,11 @@ una base antigua, consulta
 ```
 
 Abrir <http://127.0.0.1:8000/>. Sin sesión lleva al inicio de sesión; el enlace «Crear cuenta»
-permite registrarse. Detener el servidor con `Ctrl + C`.
+permite registrarse aceptando los términos, el aviso de datos y las reglas del foro. Detener el
+servidor con `Ctrl + C`.
 
-Así, el servidor solo responde en este computador. Para abrirlo desde un celular u otro equipo,
-usa la sección 3.7.
+En desarrollo (`DJANGO_DEBUG=1`, el valor por defecto) Django sirve también las fotos subidas
+desde `codigo/media/`.
 
 ### 3.7 Abrir la aplicación desde otro dispositivo de la red
 
@@ -195,131 +258,134 @@ if ($ipRedHuertos) { "Abre en el celular: http://${ipRedHuertos}:8000/" } else {
 ```
 
 Abre en el celular la dirección que muestra el bloque, por ejemplo `http://192.168.100.70:8000/`.
-`DJANGO_ALLOWED_HOSTS` solo dura mientras esté abierta esta terminal, así que no queda guardada
-una dirección vieja al cambiar de red. Si el computador tiene VPN o máquinas virtuales, sus
-direcciones también se permiten, pero el bloque muestra solo la de la red real.
+`DJANGO_ALLOWED_HOSTS` solo dura mientras esté abierta esta terminal. «Usar mi ubicación» del
+configurador necesita HTTPS o `localhost`, así que en el celular por la red local se ubica el
+huerto con un clic en el mapa o escribiendo las coordenadas.
 
 Si el celular no carga la página:
 
 - **Firewall de Windows.** La primera vez que el servidor escucha en `0.0.0.0`, Windows pregunta si
   Python puede comunicarse en la red: permítelo en **redes privadas**.
 - **Perfil de red.** En el perfil **Público**, Windows bloquea las conexiones entrantes. Revisa el
-  perfil con `Get-NetConnectionProfile` y, si es una red de confianza, cámbialo a **Privado** en
-  *Configuración → Red e Internet → Wi-Fi → propiedades de la red*.
+  perfil con `Get-NetConnectionProfile` y, si es una red de confianza, cámbialo a **Privado**.
 - **Red que aísla dispositivos.** Algunas redes institucionales o públicas no permiten que los
-  dispositivos se vean entre sí. En ese caso, conecta el computador a la zona Wi-Fi del celular y
-  vuelve a ejecutar el bloque.
+  dispositivos se vean entre sí. En ese caso, conecta el computador a la zona Wi-Fi del celular.
 
 > Con `0.0.0.0`, cualquier persona en la misma red puede abrir la aplicación, que corre en modo
-> depuración. Úsalo solo en redes de confianza o durante la demo, y detén el servidor con
-> `Ctrl + C` al terminar.
+> depuración. Úsalo solo en redes de confianza y detén el servidor con `Ctrl + C` al terminar.
 
 ## 4. Uso diario
 
-Cada vez que abras una terminal nueva, dentro de la carpeta del repositorio:
+Cada vez que abras una terminal nueva, en la raíz del repositorio:
 
 ```powershell
 git branch --show-current
 git pull --ff-only
 $env:DJANGO_SECRET_KEY = [Environment]::GetEnvironmentVariable('DJANGO_SECRET_KEY', 'User')
 if (-not $env:DJANGO_SECRET_KEY) { throw 'Configura la clave siguiendo la sección 3.4.' }
-& .\.venv\Scripts\python.exe -m pip install -r codigo\requirements.txt   # si cambiaron las dependencias
+& .\.venv\Scripts\python.exe -m pip install -r codigo\requirements-dev.txt   # si cambiaron las dependencias
 Set-Location .\codigo
-& ..\.venv\Scripts\python.exe manage.py migrate                    # si hay migraciones nuevas
+& ..\.venv\Scripts\python.exe manage.py migrate                             # si hay migraciones nuevas
+& ..\.venv\Scripts\python.exe manage.py cargar_catalogo                     # si cambiaron los datos fijos
 & ..\.venv\Scripts\python.exe manage.py runserver
 ```
 
 `--ff-only` detiene la actualización si las ramas han divergido y necesitan una integración.
 
-### Variables de entorno disponibles
+### Variables de entorno
 
 | Variable | Obligatoria | Valor por defecto | Uso |
 |---|---|---|---|
-| `DJANGO_SECRET_KEY` | Sí | - | Clave secreta local (sección 3.4). |
-| `DJANGO_DEBUG` | No | `1` | `0` desactiva el modo depuración. |
-| `DJANGO_ALLOWED_HOSTS` | No | vacío | Hosts extra separados por comas. La sección 3.7 la completa con las IP de la red actual. |
+| `DJANGO_SECRET_KEY` | Sí | - | Clave secreta (sección 3.4). Sin ella la aplicación no arranca. |
+| `DJANGO_DEBUG` | No | `1` | `0` desactiva la depuración y activa cookies `Secure`, HSTS y las páginas de error propias. |
+| `DJANGO_ALLOWED_HOSTS` | No | vacío | Hosts extra separados por comas (`localhost` y `127.0.0.1` ya están). |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | No | vacío | Orígenes HTTPS de confianza para los formularios, en el despliegue. |
+| `DJANGO_SSL_REDIRECT` | No | `0` | `1` redirige a HTTPS desde Django; en PythonAnywhere queda en `0` porque lo hace *Force HTTPS*. |
 
-## 5. Pruebas
-
-Las pruebas del proyecto se dividen en dos grupos:
-
-- **Pruebas automatizadas:** comprueban las reglas y el comportamiento de los módulos mediante Django `TestCase`.
-- **Pruebas manuales:** permiten verificar el funcionamiento desde el navegador siguiendo los casos CP-01 a CP-10.
+## 5. Pruebas y medición de calidad
 
 ### 5.1 Comprobaciones previas
 
-Desde PowerShell, dentro de la carpeta `codigo/` del repositorio:
+Dentro de `codigo/`:
 
 ```powershell
-# Comprobar la configuración del proyecto
-& ..\.venv\Scripts\python.exe manage.py check
-
-# Verificar las dependencias instaladas
-& ..\.venv\Scripts\python.exe -m pip check
-
-# Aplicar migraciones pendientes
-& ..\.venv\Scripts\python.exe manage.py migrate
-
-# Verificar o cargar los datos del catálogo
-& ..\.venv\Scripts\python.exe manage.py cargar_catalogo
+& ..\.venv\Scripts\python.exe manage.py check                       # configuración
+& ..\.venv\Scripts\python.exe -m pip check                          # dependencias
+& ..\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run   # que no falten migraciones
 ```
 
-### 5.2 Ejecutar las pruebas automatizadas
+`makemigrations --check` debe decir `No changes detected`: si un cambio de modelo no trae su
+migración, falla.
+
+### 5.2 Pruebas automáticas
 
 ```powershell
-# Ejecutar todas las pruebas
-& ..\.venv\Scripts\python.exe manage.py test
-
-# Ejecutar las pruebas de una aplicación
-& ..\.venv\Scripts\python.exe manage.py test cuentas
-
-# Mostrar información detallada
-& ..\.venv\Scripts\python.exe manage.py test -v 2
+& ..\.venv\Scripts\python.exe manage.py test                 # todas (597 al 10 de diciembre)
+& ..\.venv\Scripts\python.exe manage.py test foro            # una aplicación
+& ..\.venv\Scripts\python.exe manage.py test foro.tests_automatica   # un archivo
+& ..\.venv\Scripts\python.exe manage.py test -v 2            # con el nombre de cada prueba
 ```
 
-Las pruebas automatizadas utilizan una base de datos temporal de Django, por lo que no modifican `db.sqlite3`.
+Las pruebas usan una base temporal y no modifican `db.sqlite3`. Para escribir pruebas nuevas:
 
-### 5.3 Preparar el escenario de demostración
+- **Funciones en aplicaciones ajenas.** Si tu función añade pruebas en una aplicación de otra
+  persona, van en su propio archivo `tests_<función>.py` (por ejemplo
+  `actividades/tests_insignias.py`). Django los encuentra solo.
+- **Cuentas que inician sesión.** Desde J4, una cuenta con sesión que no aceptó las versiones
+  vigentes de los textos legales va a la pantalla de aceptación. Si una prueba crea cuentas con
+  `create_user` e inicia sesión, márcalas con `con_aceptaciones_vigentes()` de
+  `cuentas/pruebas.py`:
 
-Para generar los datos ficticios, primero se debe contar con una base preparada mediante las migraciones y la carga del catálogo.
+  ```python
+  from cuentas.pruebas import con_aceptaciones_vigentes
+
+  usuario = con_aceptaciones_vigentes(Usuario.objects.create_user(...))
+  ```
+
+- **Consultas a la base.** Las listas que crecen (panel, mapa, rankings, foro, fuentes) se
+  prueban con `assertNumQueries` o `CaptureQueriesContext`, con 2 y con 10 registros (RC-14).
+
+### 5.3 Cobertura
 
 ```powershell
-& ..\.venv\Scripts\python.exe manage.py migrate
-& ..\.venv\Scripts\python.exe manage.py cargar_catalogo
+& ..\.venv\Scripts\python.exe -m coverage run manage.py test
+& ..\.venv\Scripts\python.exe -m coverage report
 ```
 
-Después, ejecutar el script:
+La configuración está en `codigo/pyproject.toml`: mide las aplicaciones del dominio y omite
+migraciones, `manage.py`, `wsgi.py`, `asgi.py` y `scripts/`. El informe muestra las líneas sin
+cubrir de cada archivo. La meta es ≥ 80 % por aplicación (RC-12). Los archivos `.coverage` y
+`htmlcov/` no se suben a Git.
+
+### 5.4 Ruff
 
 ```powershell
-& ..\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
+& ..\.venv\Scripts\python.exe -m ruff check .                      # todo el código
+& ..\.venv\Scripts\python.exe -m ruff check foro\servicios.py      # solo lo que tocaste
+& ..\.venv\Scripts\python.exe -m ruff check foro\servicios.py --fix # corrige lo automático
 ```
 
-El script comprueba las condiciones necesarias antes de crear el escenario. Debe ejecutarse una sola vez sobre una base preparada que todavía no contenga las cuentas ficticias.
+Reglas en `codigo/pyproject.toml`: errores de estilo y de código, orden de imports, nombres,
+modernización, reglas de Django y docstring obligatorio en las funciones públicas de los
+`servicios.py`. Líneas de hasta 120 caracteres; se excluyen las migraciones. **Cada PR deja sin
+hallazgos los archivos que toca.**
 
-El escenario se crea en `codigo/db.sqlite3` y se genera una copia en `codigo/copias/demo_huertos.sqlite3`. Ambos archivos son locales y no deben subirse a Git.
-
-Para consultar las cuentas y el recorrido de demostración, revisar [`docs/v1/demo.md`](docs/v1/demo.md).
-
-### 5.4 Ejecutar las pruebas manuales
-
-Levantar el servidor:
+### 5.5 Seguridad del despliegue
 
 ```powershell
-& ..\.venv\Scripts\python.exe manage.py runserver
+$env:DJANGO_DEBUG = '0'; & ..\.venv\Scripts\python.exe manage.py check --deploy; Remove-Item Env:DJANGO_DEBUG
 ```
 
-Abrir <http://127.0.0.1:8000/> y ejecutar los casos siguiendo las instrucciones de `docs/v1/pruebas/resultados.md`.
+Con la clave real solo deben quedar W005, W008 y W021, justificadas por el dominio compartido de
+PythonAnywhere en [`docs/v2/despliegue.md`](docs/v2/despliegue.md#9-seguridad-y-advertencias-de-check---deploy).
+Con una clave local corta puede aparecer también W009.
 
-Cada ejecutor debe registrar:
+### 5.6 Pruebas manuales
 
-- Identificador del caso de prueba.
-- Resultado obtenido: aprobado, fallido o bloqueado.
-- Evidencia, como captura de pantalla o salida de consola.
-- Observaciones y defectos encontrados.
-
-La ejecución formal está prevista del 1 al 9, según la planificación del equipo. Hasta que se realice, los casos deben permanecer como pendientes y no se deben presentar resultados como comprobados.
-
-Los resultados se registran en [`docs/v1/pruebas/resultados.md`](docs/v1/pruebas/resultados.md).
+Los 23 casos CP-01 a CP-23, con datos, pasos y resultado esperado, están en
+[`docs/v2/pruebas/resultados.md`](docs/v2/pruebas/resultados.md). Cada ejecutor registra el
+resultado obtenido (aprobado, fallido o bloqueado), la evidencia y los defectos con su severidad.
+Nadie ejecuta los casos de su propio código.
 
 ## 6. Arquitectura
 
