@@ -173,3 +173,23 @@ class PlantillaRespuestaAutomaticaTests(TestCase):
             self.client.get(self.url)
 
         self.assertEqual(len(automatica), len(normal))
+
+
+class PuntoFinalEnFuentesTests(TestCase):
+    """Un autor o título que ya termina en punto no se muestra con dos puntos («D..»)."""
+
+    def test_respuesta_automatica_no_repite_el_punto(self):
+        autora = crear_usuario("autora_puntos")
+        planta = Planta.objects.create(
+            codigo="salvia_puntos", nombre_comun="Salvia de prueba",
+            fuentes=[{"autor": "Yánez, D.", "titulo": "Plants of the World Online: Salvia L.",
+                      "url": "https://example.com/salvia"}],
+        )
+        tema = servicios.crear_tema(autora, "Sobre la salvia", "¿Cómo se usa la salvia?", planta=planta)
+        self.client.force_login(autora)
+
+        respuesta = self.client.get(reverse("foro:tema", args=[tema.pk]))
+
+        self.assertContains(respuesta, "Yánez, D. ")
+        self.assertContains(respuesta, "Plants of the World Online: Salvia L</a>.")
+        self.assertNotRegex(respuesta.content.decode(), r"[^.]\.\.[^.]")

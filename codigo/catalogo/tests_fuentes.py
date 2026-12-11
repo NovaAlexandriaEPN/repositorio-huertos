@@ -198,3 +198,17 @@ class PaginaDeFuentesTests(TestCase):
 
     def test_solo_admite_get(self):
         self.assertEqual(self.client.post(self.url).status_code, 405)
+
+
+class PuntoFinalEnLaFichaTests(TestCase):
+    """La ficha de una planta no muestra «D..» cuando el autor o el título ya terminan en punto."""
+
+    def test_ficha_no_repite_el_punto(self):
+        crear_planta("salvia", [{"autor": "Yánez, D.", "titulo": "Estudio de campo.", "url": "https://ejemplo.org/s"}])
+        self.client.force_login(crear_cuenta("lectora_puntos"))
+
+        respuesta = self.client.get(reverse("catalogo:detalle_planta", args=["salvia"]))
+
+        self.assertContains(respuesta, "Yánez, D. ")
+        self.assertContains(respuesta, "Estudio de campo</a>.")
+        self.assertNotRegex(respuesta.content.decode(), r"[^.]\.\.[^.]")

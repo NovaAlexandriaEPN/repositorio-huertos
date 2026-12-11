@@ -105,8 +105,8 @@
     <ol class="lista-fuentes">
       {% for fuente in planta.fuentes %}
         <li>
-          {% if fuente.autor %}{{ fuente.autor }}. {% endif %}
-          {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo }}</a>{% else %}<cite>{{ fuente.titulo }}</cite>{% endif %}.
+          {% if fuente.autor %}{{ fuente.autor|sin_punto_final }}. {% endif %}
+          {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo|sin_punto_final }}</a>{% else %}<cite>{{ fuente.titulo|sin_punto_final }}</cite>{% endif %}.
           {% if fuente.referencia %}<span class="ayuda">{{ fuente.referencia }}</span>{% endif %}
         </li>
       {% empty %}

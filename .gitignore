@@ -34,3 +34,7 @@ Desktop.ini
 
 # Imágenes subidas al foro (V2)
 media/
+
+# Medición de cobertura
+.coverage
+htmlcov/
