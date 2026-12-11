@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load presentacion %}
+
+{% block titulo %}Fuentes · Huertos{% endblock %}
+
+{% block contenido %}
+<div class="introduccion">
+  <h1>Fuentes de información</h1>
+  <p>Referencias de las fichas de plantas, las guías de actividades, el configurador del huerto, el calendario lunar y el mapa. Cada fuente aparece una sola vez, con las fichas o guías que la citan.</p>
+</div>
+<p class="aviso-educativo">La información de Huertos es educativa y no reemplaza la atención médica.</p>
+
+<nav class="mb-4" aria-label="Secciones de esta página">
+  <ul class="lista-chips">
+    <li><a href="#principal">Documento principal</a></li>
+    <li><a href="#fichas">Fichas de plantas</a></li>
+    <li><a href="#fotos">Fotos</a></li>
+    <li><a href="#guias">Guías</a></li>
+    <li><a href="#huerto">Configurador</a></li>
+    <li><a href="#calendario">Calendario lunar</a></li>
+    <li><a href="#mapa">Mapa</a></li>
+  </ul>
+</nav>
+
+<section id="principal" class="resumen" aria-labelledby="titulo-principal">
+  <h2 id="titulo-principal" class="titulo-seccion">Documento principal</h2>
+  <p>{{ principal.autor }}. <a href="{{ principal.url }}" rel="noreferrer">{{ principal.titulo }}</a>.</p>
+  <p class="ayuda">Citado en {{ principal.fichas|length }} fichas y {{ principal.guias|length }} guías{% if principal.configurador %}, y en las opciones del configurador del huerto{% endif %}.</p>
+  {% if principal.fichas or principal.guias %}
+  <details class="consulta-aviso">
+    <summary>Ver las fichas y guías que lo citan</summary>
+    {% if principal.fichas %}
+    <p><strong>Fichas:</strong>
+      {% for planta in principal.fichas %}<a href="{% url 'catalogo:detalle_planta' planta.codigo %}">{{ planta.nombre_comun }}</a>{% if not planta.activa %} (retirada){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    </p>
+    {% endif %}
+    {% if principal.guias %}
+    <p><strong>Guías:</strong>
+      {% for guia in principal.guias %}<a href="{% url 'catalogo:guia' %}#{{ guia.codigo }}">{{ guia.nombre }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+    </p>
+    {% endif %}
+  </details>
+  {% endif %}
+</section>
+
+<section id="fichas" class="resumen" aria-labelledby="titulo-fichas">
+  <h2 id="titulo-fichas" class="titulo-seccion">Fichas de plantas</h2>
+  <p class="ayuda">{{ fuentes_fichas|length }} fuentes, además del documento principal. Las páginas y datos que respalda cada una están en su ficha.</p>
+  <ol class="lista-fuentes">
+    {% for fuente in fuentes_fichas %}
+      <li>
+        {% if fuente.autor %}{{ fuente.autor }}. {% endif %}
+        {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo }}</a>{% else %}<cite>{{ fuente.titulo }}</cite>{% endif %}.
+        <span class="ayuda">Citada en:
+          {% for planta in fuente.citada_en %}<a href="{% url 'catalogo:detalle_planta' planta.codigo %}">{{ planta.nombre_comun }}</a>{% if not planta.activa %} (retirada){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.
+        </span>
+      </li>
+    {% empty %}
+      <li>Todavía no hay fuentes en las fichas.</li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section id="fotos" class="resumen" aria-labelledby="titulo-fotos">
+  <h2 id="titulo-fotos" class="titulo-seccion">Fotos de las fichas</h2>
+  <ol class="lista-fuentes">
+    {% for planta in fotos %}
+      {% with lic=planta.imagen_licencia|licencia %}
+      <li>
+        <a href="{% url 'catalogo:detalle_planta' planta.codigo %}">{{ planta.nombre_comun }}</a>{% if not planta.activa %} (retirada){% endif %}:
+        foto de {{ planta.imagen_autor|default:"autor no indicado" }}
+        {% if lic.url %}· <a href="{{ lic.url }}" rel="noreferrer">{{ lic.nombre }}</a>{% elif planta.imagen_licencia %}· {{ planta.imagen_licencia }}{% endif %}
+        {% if planta.imagen_fuente %}· <a href="{{ planta.imagen_fuente }}" rel="noreferrer">Fuente de la foto</a>{% endif %}
+      </li>
+      {% endwith %}
+    {% empty %}
+      <li>Todavía no hay fotos verificadas.</li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section id="guias" class="resumen" aria-labelledby="titulo-guias">
+  <h2 id="titulo-guias" class="titulo-seccion">Guías de actividades</h2>
+  <p class="ayuda">Las guías resumen el documento principal con su página. Otras fuentes:</p>
+  <ol class="lista-fuentes">
+    {% for fuente in fuentes_guias %}
+      <li>
+        {% if fuente.autor %}{{ fuente.autor }}. {% endif %}
+        {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo }}</a>{% else %}<cite>{{ fuente.titulo }}</cite>{% endif %}.
+        <span class="ayuda">Citada en:
+          {% for guia in fuente.citada_en %}<a href="{% url 'catalogo:guia' %}#{{ guia.codigo }}">{{ guia.nombre }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+        </span>
+      </li>
+    {% empty %}
+      <li>Solo el documento principal.</li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section id="huerto" class="resumen" aria-labelledby="titulo-huerto">
+  <h2 id="titulo-huerto" class="titulo-seccion">Opciones y materiales del huerto</h2>
+  <p class="ayuda">Diseños, cercas, suelos, fuentes de agua, abonos y materiales del configurador. Además del documento principal:</p>
+  <ol class="lista-fuentes">
+    {% for fuente in fuentes_huerto %}
+      <li>
+        {% if fuente.autor %}{{ fuente.autor }}. {% endif %}
+        {% if fuente.url %}<a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo }}</a>{% else %}<cite>{{ fuente.titulo }}</cite>{% endif %}.
+      </li>
+    {% empty %}
+      <li>Solo el documento principal.</li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section id="calendario" class="resumen" aria-labelledby="titulo-calendario">
+  <h2 id="titulo-calendario" class="titulo-seccion">Calendario lunar</h2>
+  <ol class="lista-fuentes">
+    {% for fuente in fuentes_calendario %}
+      <li><a href="{{ fuente.url }}" rel="noreferrer">{{ fuente.titulo }}</a>.</li>
+    {% empty %}
+      <li>Todavía no hay eventos lunares cargados.</li>
+    {% endfor %}
+  </ol>
+  {% if periodo %}<p class="ayuda">Eventos de {{ periodo|texto_periodo }}, publicados en hora universal y mostrados en hora de Guayaquil en el <a href="{% url 'catalogo:calendario' %}">calendario</a>.</p>{% endif %}
+</section>
+
+<section id="mapa" class="resumen" aria-labelledby="titulo-mapa">
+  <h2 id="titulo-mapa" class="titulo-seccion">Mapa</h2>
+  <p>{{ fuente_mapa.autor }}. <a href="{{ fuente_mapa.url }}" rel="noreferrer">{{ fuente_mapa.titulo }}</a>.</p>
+  <p class="ayuda">La biblioteca del mapa es Leaflet 1.9.4, guardada en el propio sitio.</p>
+</section>
+{% endblock %}

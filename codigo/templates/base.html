@@ -72,7 +72,7 @@
           <ul class="list-unstyled" aria-labelledby="menu-consulta">
             {% include "componentes/enlace_menu.html" with ruta="catalogo:guia" texto="Guías" icono="libro" %}
             {% include "componentes/enlace_menu.html" with ruta="catalogo:calendario" texto="Calendario" icono="calendario" %}
-            {# J6 (Juan): Fuentes #}
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:fuentes" texto="Fuentes" icono="cita" %}
           </ul>
         </div>
         {% else %}
@@ -102,7 +102,7 @@
             {% include "componentes/enlace_menu.html" with ruta="catalogo:lista_plantas" texto="Catálogo" icono="hoja" tambien="catalogo:detalle_planta" %}
             {% include "componentes/enlace_menu.html" with ruta="catalogo:guia" texto="Guías" icono="libro" %}
             {% include "componentes/enlace_menu.html" with ruta="catalogo:calendario" texto="Calendario" icono="calendario" %}
-            {# J6 (Juan): Fuentes #}
+            {% include "componentes/enlace_menu.html" with ruta="catalogo:fuentes" texto="Fuentes" icono="cita" %}
           </ul>
         </div>
         {% endif %}

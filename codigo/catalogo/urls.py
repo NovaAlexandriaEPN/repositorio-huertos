@@ -1,5 +1,7 @@
 from django.urls import path
+
 from . import views
+
 app_name = "catalogo"
 urlpatterns = [
     path("plantas/", views.lista_plantas, name="lista_plantas"),
@@ -11,4 +13,5 @@ urlpatterns = [
     path("gestion/<slug:codigo>/reactivar/", views.reactivar_planta, name="reactivar_planta"),
     path("guia/", views.guia, name="guia"),
     path("calendario/", views.calendario, name="calendario"),
+    path("fuentes/", views.fuentes, name="fuentes"),
 ]
