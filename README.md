@@ -88,11 +88,12 @@ Tomadas en local con datos ficticios.
 3. [Instalación paso a paso](#3-instalación-paso-a-paso)
 4. [Uso diario](#4-uso-diario)
 5. [Pruebas y medición de calidad](#5-pruebas-y-medición-de-calidad)
-6. [Arquitectura](#6-arquitectura)
-7. [Estructura del proyecto](#7-estructura-del-proyecto)
-8. [Reglas de trabajo con Git](#8-reglas-de-trabajo-con-git)
-9. [Base de datos de demostración](#9-base-de-datos-de-demostración)
-10. [Documentación](#10-documentación)
+6. [Cuenta MSP y demostración](#6-cuenta-msp-y-demostración)
+7. [Despliegue](#7-despliegue)
+8. [Arquitectura](#8-arquitectura)
+9. [Estructura del proyecto](#9-estructura-del-proyecto)
+10. [Reglas de trabajo con Git](#10-reglas-de-trabajo-con-git)
+11. [Documentación](#11-documentación)
 
 ---
 
@@ -232,7 +233,7 @@ permite registrarse aceptando los términos, el aviso de datos y las reglas del 
 servidor con `Ctrl + C`.
 
 En desarrollo (`DJANGO_DEBUG=1`, el valor por defecto) Django sirve también las fotos subidas
-desde `codigo/media/`.
+desde `codigo/media/`. Para una cuenta MSP, sigue la sección 6.
 
 ### 3.7 Abrir la aplicación desde otro dispositivo de la red
 
@@ -387,199 +388,200 @@ Los 23 casos CP-01 a CP-23, con datos, pasos y resultado esperado, están en
 resultado obtenido (aprobado, fallido o bloqueado), la evidencia y los defectos con su severidad.
 Nadie ejecuta los casos de su propio código.
 
-## 6. Arquitectura
+## 6. Cuenta MSP y demostración
 
-Es una sola aplicación Django en un repositorio. El navegador envía peticiones y formularios,
-Django los procesa, consulta o guarda en SQLite y devuelve páginas HTML generadas en el servidor.
+### 6.1 Crear una cuenta MSP
 
-| Módulo | Responsabilidad | Depende de |
-|---|---|---|
-| `cuentas` | Usuario, registro, sesión, perfil y consentimiento | Autenticación de Django |
-| `catalogo` | Plantas, guías, opciones, materiales y eventos lunares | Ningún módulo del dominio |
-| `comunidades` | Comunidad, miembros, huerto, selección de plantas y materiales disponibles | `cuentas` y `catalogo` |
-| `actividades` | Registro, historial, anulación, puntos, progreso y maestro | Los tres anteriores |
+No existe registro público de cuentas MSP: se crean con un comando, dentro de `codigo/`:
 
-**Los módulos inferiores no importan `actividades`.** Una solicitud sigue este recorrido:
-`urls.py` elige la vista, el formulario valida los campos básicos, `servicios.py` resuelve
-permisos y reglas y guarda con el ORM, y la vista redirige o muestra los errores. Los cálculos
-de nivel y porcentaje están en `actividades/reglas.py`, sin acceso a la base de datos.
-
-Reglas que conviene tener presentes al modificar el código:
-
-- Puntos, nivel, estado y progreso no se guardan como totales: se calculan desde las actividades
-  activas. Cada actividad conserva sus puntos, así que cambiar el catálogo no altera el historial.
-- El sistema exige 15 días entre preparación y siembra, y 10 entre el inicio del secado y el
-  empaquetado. Las horas y fases lunares son recomendaciones y no bloquean el registro.
-- Todas las pantallas requieren sesión, salvo registro e inicio de sesión. Las escrituras usan
-  POST con CSRF, y el servidor comprueba comunidad y permiso en cada lectura y escritura.
-- La fecha de nacimiento y el género solo los consulta su titular.
-- Una cuenta pertenece a una sola comunidad y cada comunidad tiene un solo huerto.
-
-Los diagramas de arquitectura, datos y estados de una planta están en `docs/v1/diseno/`.
-
-### Interfaz
-
-Las pantallas usan plantillas de Django, Bootstrap 5.3.8 local y una hoja de estilos propia, sin
-JavaScript ni recursos de internet. Las capturas se tomaron con la base de demostración.
-
-![Mi huerto de Huerto Medicinal Los Aromos](docs/v1/diseno/mi_huerto_aplicacion.png)
-
-*Mi huerto: avance del huerto, puntos y nivel, accesos del responsable, tarjetas de cada planta
-con su estado y porcentaje, y siguientes acciones.*
-
-![Ficha del romero en el catálogo](docs/v1/diseno/ficha_planta_aplicacion.png)
-
-*Ficha de planta: foto local con autor, licencia y fuente, identificación, distribución en Ecuador
-y clasificación ancestral.*
-
-El detalle del diseño está en [`docs/v1/diseno/README.md`](docs/v1/diseno/README.md).
-
-## 7. Estructura del proyecto
-
-```text
-repositorio-huertos/
-|-- README.md; .gitignore
-|-- .venv/                     # entorno virtual local (fuera de Git)
-|-- codigo/                    # código de la versión 2 (V1: etiqueta v1.0)
-|   |-- manage.py; requirements.txt
-|   |-- huertos/               # settings.py, urls.py, views.py, wsgi.py, asgi.py
-|   |-- cuentas/               # models, forms, servicios, views, urls, tests, aviso
-|   |-- catalogo/              # models, servicios, views, urls, tests
-|   |   |-- datos/             # fichas, guías, opciones, materiales y luna (Python)
-|   |   |-- management/commands/cargar_catalogo.py
-|   |   `-- templatetags/presentacion.py
-|   |-- comunidades/           # models, forms, servicios, views, urls, tests, checks
-|   |-- actividades/           # models, forms, servicios, views, urls, tests
-|   |   `-- reglas.py          # nivel y porcentaje sin consultas
-|   |-- templates/             # base.html, base_acceso.html, componentes/ y una carpeta por módulo
-|   |-- static/                # vendor/bootstrap/, css/estilos.css, img/plantas/
-|   |-- scripts/               # preparación del escenario ficticio de demostración
-|   |   `-- crear_demo.py
-|   `-- db.sqlite3; copias/    # base local y respaldos (fuera de Git)
-`-- docs/
-    |-- v1/                    # alcance, arquitectura, plan y guion de demo
-    |   |-- aportes/           # textos de cada integrante para el informe
-    |   |-- diseno/            # diseño de la interfaz, bocetos, capturas y diagramas
-    |   |-- implementacion/    # guías de implementación y revisión de integración
-    |   `-- pruebas/           # casos de prueba y resultados
-    `-- v2/                    # alcance, arquitectura y plan de la versión 2
+```powershell
+& ..\.venv\Scripts\python.exe manage.py crear_cuenta_msp --username msp_quito --nombre "Supervisión MSP Quito"
 ```
 
-Cada aplicación incluye además `__init__.py`, `apps.py` y `migrations/`.
+- El comando pide la contraseña dos veces sin mostrarla y la valida con las reglas de Django. No
+  acepta la contraseña como argumento, para que no quede en el historial de la terminal.
+- `--fecha-nacimiento AAAA-MM-DD` es opcional; por defecto, 1990-01-01.
+- La cuenta MSP no pertenece a una comunidad. Al entrar por primera vez acepta los términos y
+  las reglas del foro, y después llega al panel de huertos (`/supervision/`).
 
-## 8. Reglas de trabajo con Git
+### 6.2 Escenario de demostración
 
-- Cada integrante trabaja en su rama; las funcionalidades no se desarrollan directamente en
-  `main`. Los cambios llegan a `main` mediante pull request.
-- Antes de guardar o publicar trabajo, comprueba la rama con `git branch --show-current`.
-- Para traer lo último de `main` a tu rama:
+El escenario ficticio se crea sobre una base preparada con `migrate` y `cargar_catalogo` (3.5):
 
-  ```powershell
-  git fetch origin
-  git merge origin/main
-  ```
+```powershell
+& ..\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
+```
 
-- **Nunca** se suben: `.venv/`, `db.sqlite3`, copias de la base de demo, claves ni archivos `.env`
-  (ya están en `.gitignore`).
-- Cada cambio de modelo incluye **su migración**. Los cambios de modelos y migraciones se
-  coordinan con el responsable del módulo antes de integrarlos.
-- Para cambios que afecten modelos compartidos, servicios, permisos o contratos entre módulos,
-  se pide una revisión breve antes de integrar.
-- Si `requirements.txt` cambia, avisa al grupo. Para fijar una dependencia nueva:
-  `& .\.venv\Scripts\python.exe -m pip install <paquete>` y luego
-  `& .\.venv\Scripts\python.exe -m pip freeze > codigo\requirements.txt` (desde la raíz del repositorio).
+- Crea dos comunidades en Pichincha (Huerto Medicinal Los Aromos y La Esperanza), cuatro cuentas
+  ficticias (`demo_responsable_a`, `demo_participante_a`, `demo_responsable_b` y
+  `demo_participante_b`), actividades de un ciclo avanzado y un Maestro.
+- El script se detiene sin tocar nada si las cuentas ya existen.
+- Guarda una copia en `codigo/copias/demo_huertos.sqlite3`. La base y sus copias nunca se suben
+  a Git.
+- Para probar las funciones del MSP, crea además una cuenta con `crear_cuenta_msp` (6.1).
+- Las cuentas y el recorrido están en [`docs/v1/demo.md`](docs/v1/demo.md).
 
-| Archivo o carpeta | Coordina |
-|---|---|
-| `huertos/`, `cuentas/`, `requirements.txt` | Bryan |
-| `catalogo/` | Matthew |
-| `comunidades/` | Bryan (materiales: Juan) |
-| `actividades/` | Fernando (`reglas.py`: Guillermo) |
-| `templates/`, `static/`, `docs/v1/diseno/` | Doménica |
-| `docs/v1/pruebas/resultados.md`, `docs/v1/demo.md` | Guillermo / Juan |
-| `README.md` e informe V1 | Juan |
+> El escenario V2, con la cuenta MSP, huertos en varias provincias con coordenadas, temas del
+> foro y contraseñas tomadas de una variable de entorno, se completa en G5 (13 de diciembre).
 
-## 9. Base de datos de demostración
+### 6.3 Respaldar la base de trabajo
 
-### 9.1. Respaldar la base de datos de trabajo
-
-Antes de ejecutar cambios importantes en el proyecto o preparar el escenario de demostración, se recomienda crear una copia de seguridad de la base de datos de trabajo (db.sqlite3). Esto permite recuperar la información registrada en caso de que ocurra algún problema durante las pruebas.
-
-Para crear el respaldo desde PowerShell, primero detenga el servidor Django y ejecute los siguientes comandos dentro de la carpeta `codigo/`:
+Antes de ejecutar scripts que cambian datos, dentro de `codigo/` y con el servidor detenido:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .\copias
 Copy-Item .\db.sqlite3 ".\copias\db_respaldo_$(Get-Date -Format 'yyyyMMdd_HHmmss').sqlite3"
 ```
 
-El respaldo se guardará dentro de la carpeta codigo/copias/, con la fecha y hora en el nombre del archivo. Por ejemplo:
+## 7. Despliegue
+
+El producto está publicado en <https://huertosnova.pythonanywhere.com> (PythonAnywhere, plan
+gratuito, HTTPS).
+
+[`docs/v2/despliegue.md`](docs/v2/despliegue.md) tiene la instalación en el servidor, las
+variables de entorno, el redespliegue con respaldo previo, la restauración, la prueba de humo, las
+advertencias de seguridad justificadas, el registro de despliegues y los problemas frecuentes.
+
+El redespliegue después de integrar un hito, en la consola Bash del servidor:
+
+```bash
+workon huertos
+cd ~/repositorio-huertos/codigo
+cp db.sqlite3 copias/db-$(date +%Y%m%d-%H%M).sqlite3
+git pull --ff-only
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py cargar_catalogo
+python manage.py collectstatic --noinput
+```
+
+Después se pulsa **Reload** en la pestaña **Web** y se hace la prueba de humo. La aplicación
+gratuita se renueva cada mes con *Run until 1 month from today*.
+
+## 8. Arquitectura
+
+Es una sola aplicación Django. El navegador envía peticiones y formularios; Django los procesa,
+consulta o guarda en SQLite y devuelve páginas HTML generadas en el servidor. El detalle está en
+la [arquitectura V2](docs/v2/02_Arquitectura_V2_Django.md).
+
+| Módulo | Responsabilidad | Depende de |
+|---|---|---|
+| `huertos` | Configuración por entorno, rutas globales, `imagenes.py` (procesamiento de fotos) y `provincias.py` (las 24 provincias), compartidos | - |
+| `cuentas` | Usuario, registro, sesión, perfil, perfil MSP, aceptaciones y su middleware | Autenticación de Django |
+| `catalogo` | Plantas, guías, opciones, materiales, eventos lunares, fuentes y gestión del catálogo por el MSP | `cuentas` |
+| `comunidades` | Comunidad, miembros, huerto, provincias, ubicación, validación, selección de plantas y materiales | `cuentas`, `catalogo` |
+| `actividades` | Registro con evidencia, historial, anulación, puntos, progreso, maestro, rankings, insignias y gemelo | Los tres anteriores |
+| `supervision` | Panel MSP, ficha de solo lectura y revisión de huertos | `cuentas`, `comunidades`, `actividades` |
+| `mapa` | Datos visibles por perfil y página del mapa (sin modelos) | `cuentas`, `comunidades`, `actividades` |
+| `foro` | Temas, respuestas, imágenes, respuesta automática, reportes y moderación | `cuentas`, `catalogo` |
+
+**Los módulos inferiores no importan a los superiores**, y ningún módulo importa `mapa` ni
+`supervision`. Una solicitud sigue este recorrido: `urls.py` elige la vista; el middleware exige
+sesión y las aceptaciones vigentes; el formulario valida los campos; `servicios.py` resuelve
+permisos y reglas y guarda con el ORM; y la vista redirige o muestra los errores.
+
+Reglas que conviene tener presentes al modificar el código:
+
+- **Valores calculados.** Puntos, nivel, estado, progreso, rankings e insignias no se guardan
+  como totales: se calculan desde las actividades activas, así una anulación los actualiza.
+- **Plazos.** Entre preparación y siembra deben pasar 15 días, y 10 entre el inicio del secado y
+  el empaquetado. Las horas y fases lunares son recomendaciones.
+- **Validación del huerto.** Un cambio real en la configuración devuelve un huerto validado a
+  pendiente. Solo los huertos validados aparecen ante otras comunidades en el mapa y el ranking
+  nacional.
+- **Permisos.** Todas las pantallas requieren sesión, salvo registro e inicio de sesión. Las
+  escrituras usan POST con CSRF, y el servidor comprueba comunidad, perfil y permiso en cada
+  lectura y escritura. Las rutas del MSP responden 403 a los demás perfiles.
+- **Datos personales.** La fecha de nacimiento, el género y los talentos solo los ve su
+  titular, ni siquiera el MSP. El mapa redondea las coordenadas de otras comunidades.
+- **Moderación.** Nada se borra: el MSP oculta y restaura con `ocultar()` y `restaurar()` de los
+  modelos del foro, que guardan el historial. Una planta retirada no se borra.
+- **Fotos.** Toda foto subida pasa por `huertos/imagenes.py`: hasta 2 MB y 4000 px, JPG o PNG,
+  reducida a 1600 px, sin metadatos y con nombre aleatorio.
+
+## 9. Estructura del proyecto
 
 ```text
-copias/
-├── db_respaldo_20261102_193000.sqlite3
-└── demo_huertos.sqlite3
+repositorio-huertos/
+|-- README.md; .gitignore
+|-- .venv/                     # entorno virtual local (fuera de Git)
+|-- codigo/                    # código de la versión 2 (V1: etiqueta v1.0)
+|   |-- manage.py; requirements.txt; requirements-dev.txt; pyproject.toml
+|   |-- huertos/               # settings, urls, views, imagenes.py y provincias.py (compartidos)
+|   |-- cuentas/               # usuario, aceptaciones, permisos.py, middleware.py, pruebas.py
+|   |   `-- management/commands/crear_cuenta_msp.py
+|   |-- catalogo/              # catálogo, guías, calendario, fuentes y gestión MSP
+|   |   |-- datos/             # fichas, guías, opciones, materiales y luna (Python)
+|   |   |-- management/commands/cargar_catalogo.py
+|   |   `-- templatetags/presentacion.py
+|   |-- comunidades/           # comunidad, huerto, ubicacion.py, revisiones de validación
+|   |-- actividades/           # registro, evidencias, rankings, insignias.py
+|   |   |-- reglas.py          # nivel y porcentaje sin consultas
+|   |   `-- templatetags/gemelo.py
+|   |-- supervision/           # panel, ficha y revisión del MSP
+|   |-- mapa/                  # mapa del Ecuador (sin modelos)
+|   |-- foro/                  # temas, respuestas, automatica.py, moderacion.py
+|   |-- templates/             # base.html, base_acceso.html, 403/404/500, componentes/ y una carpeta por módulo
+|   |-- static/                # vendor/bootstrap/, vendor/leaflet/, js/, css/, img/
+|   |-- scripts/crear_demo.py  # escenario ficticio de demostración
+|   |-- db.sqlite3; copias/; media/; staticfiles/   # locales, fuera de Git
+`-- docs/
+    |-- v1/                    # documentación de la versión 1 (sin cambios)
+    `-- v2/
+        |-- 01_Alcance_V2_Huertos_Medicinales.md
+        |-- 02_Arquitectura_V2_Django.md
+        |-- 03_Plan_de_trabajo_V2.md
+        |-- despliegue.md
+        |-- capturas/          # capturas del README
+        `-- pruebas/resultados.md
 ```
 
-**Recomendaciones:**
+Cada aplicación incluye además `__init__.py`, `apps.py`, `migrations/`, `tests.py` y, cuando
+corresponde, archivos `tests_<función>.py`.
 
-- Realizar un respaldo antes de ejecutar scripts que modifiquen los datos o preparar el escenario de demostración.
+## 10. Reglas de trabajo con Git
 
-- No modificar ni eliminar los respaldos originales hasta comprobar que la base de trabajo funciona correctamente.
+- **Ramas.** Cada integrante trabaja en su rama; nada se desarrolla directamente en `main`.
+  Los cambios llegan a `main` por pull request, y Juan revisa e integra en los hitos.
+- **Rama actual.** Antes de guardar o publicar trabajo, comprueba la rama con
+  `git branch --show-current`.
+- **Traer lo último de `main` a tu rama:**
 
-- La carpeta copias/ está excluida de Git, por lo que los respaldos permanecen únicamente en el equipo de cada integrante.
+  ```powershell
+  git fetch origin
+  git merge origin/main
+  ```
 
-- No subir a Git bases de datos que contengan información personal o real del proyecto.
+- **Antes de cada PR**, dentro de `codigo/`: `manage.py test`,
+  `makemigrations --check --dry-run` y Ruff sobre los archivos que tocaste, sin errores.
+- **Lo que nunca se sube:** `.venv/`, `db.sqlite3`, copias de la base, `media/`, `staticfiles/`,
+  `.coverage`, claves ni archivos `.env` (ya están en `.gitignore`).
+- **Migraciones.**
+  - Cada cambio de modelo incluye su migración.
+  - Solo crea migraciones quien es responsable de esa aplicación en el
+    [plan](docs/v2/03_Plan_de_trabajo_V2.md#reglas-para-trabajar-sin-depender-de-otros).
+  - Antes de crear una, actualiza tu rama con `main`.
+- **Pantallas de otra persona.** Si una función añade algo a una pantalla ajena, lo hace en su
+  propio archivo (`_algo.html`) con una línea `{% include %}`.
+- **Dependencias.** Si cambian, avisa al grupo. Para fijar una nueva, instálala y escribe su
+  versión exacta en `codigo/requirements.txt` (producto) o en `codigo/requirements-dev.txt`
+  (herramientas).
 
-### 9.2. Preparar la base de datos de demostración
-
-El proyecto incluye un escenario ficticio para presentar las funcionalidades de la versión 1. Este contiene dos comunidades, cuatro cuentas, dos huertos, actividades registradas de un ciclo avanzado y un participante nombrado Maestro.
-
-La preparación se realiza mediante codigo/scripts/crear_demo.py. Cada integrante puede generar el escenario en su propia base de datos siguiendo estos pasos, dentro de la carpeta `codigo/`:
-
-Instalar las dependencias y configurar DJANGO_SECRET_KEY según las secciones anteriores.
-
-Aplicar las migraciones.
-
-Cargar el catálogo.
-
-Ejecutar el script de demostración.
-
-```powershell
-& ..\.venv\Scripts\python.exe manage.py migrate
-& ..\.venv\Scripts\python.exe manage.py cargar_catalogo
-
-& ..\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
-```
-
-El script crea los datos ficticios en codigo/db.sqlite3 y genera una copia de respaldo en codigo/copias/demo_huertos.sqlite3.
-
-**Importante:**
-
-- Ejecutar el script una sola vez sobre una base preparada que no tenga las cuentas ficticias.
-
-- Si las cuentas ya existen, el script se detiene para evitar duplicar el escenario.
-
-- La base de demostración y sus copias se mantienen fuera de Git.
-
-- Se recomienda respaldar la base de trabajo antes de preparar el escenario.
-
-- El recorrido de demostración puede modificar los datos, por lo que se recomienda trabajar sobre una copia.
-
-Para consultar las cuentas y el recorrido de demostración, revisar [`docs/v1/demo.md`](docs/v1/demo.md).
-
-## 10. Documentación
+## 11. Documentación
 
 | Documento | Contenido |
 |---|---|
-| [Alcance V2](docs/v2/01_Alcance_V2_Huertos_Medicinales.md) | Funciones de la versión 2, requisitos de calidad e historias de usuario |
-| [Arquitectura V2](docs/v2/02_Arquitectura_V2_Django.md) | Módulos, modelo de datos, permisos y despliegue de la versión 2 |
-| [Plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md) | Tareas por integrante, fechas, hitos y casos de prueba |
-| [Alcance](docs/v1/01_Alcance_V1_Huertos_Medicinales.md) | Funciones de la versión 1 e historias de usuario |
-| [Arquitectura](docs/v1/02_Arquitectura_V1_Django.md) | Organización técnica, modelo de datos y reglas |
-| [Plan de trabajo](docs/v1/03_Plan_de_trabajo_V1.md) | Tareas, fechas y responsables |
-| [Casos de prueba y resultados](docs/v1/pruebas/resultados.md) | Casos CP-01 a CP-10 |
-| [Guion de la demo](docs/v1/demo.md) | Recorrido y datos necesarios |
-| [Diseño de la interfaz](docs/v1/diseno/README.md) | Pantallas, recorrido, bocetos y guía de estilo |
-| [Revisión de integración](docs/v1/implementacion/integracion_equipo.md) | Historias revisadas y actualización de bases |
-| [Guías de implementación](docs/v1/implementacion/) | Explicación de cuentas, comunidades, materiales y pruebas |
-| [Aportes al informe](docs/v1/aportes/) | Textos de catálogo, diseño y actividades para el informe V1 |
+| [Alcance V2](docs/v2/01_Alcance_V2_Huertos_Medicinales.md) | Funciones de la versión 2, requisitos de calidad ISO 25010 e índice de historias |
+| [Arquitectura V2](docs/v2/02_Arquitectura_V2_Django.md) | Módulos, modelo de datos, servicios, permisos y despliegue |
+| [Plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md) | Tareas por integrante, hitos y casos de prueba con su ejecutor |
+| [Despliegue](docs/v2/despliegue.md) | PythonAnywhere: instalación, redespliegue, respaldo y problemas frecuentes |
+| [Casos de prueba V2](docs/v2/pruebas/resultados.md) | CP-01 a CP-23, línea base y resultados |
+| [Capturas](docs/v2/capturas/) | Pantallas del README |
+| [Alcance V1](docs/v1/01_Alcance_V1_Huertos_Medicinales.md) | Funciones de la versión 1 e historias HU-001 a HU-012 |
+| [Arquitectura V1](docs/v1/02_Arquitectura_V1_Django.md) | Organización técnica de la versión 1 |
+| [Plan de trabajo V1](docs/v1/03_Plan_de_trabajo_V1.md) | Tareas y fechas de la versión 1 |
+| [Guion de la demo V1](docs/v1/demo.md) | Cuentas ficticias y recorrido |
+| [Diseño V1](docs/v1/diseno/README.md) | Pantallas, recorrido, bocetos y guía de estilo |
+
+Las historias de usuario de la versión 2 (HU-001 a HU-024) están en el documento Word del
+analista, en la carpeta compartida del equipo.
