@@ -13,6 +13,7 @@ from .models import (
     TEXTO_TEMA_MIN,
     TITULO_MAX,
     TITULO_MIN,
+    Reporte,
 )
 
 # Mensajes con la causa y la forma de corregirlo (RC-02).
@@ -91,3 +92,42 @@ class RespuestaForm(ImagenOpcionalMixin, forms.Form):
         label="Tu respuesta", min_length=TEXTO_RESPUESTA_MIN, max_length=TEXTO_MAX, error_messages=LONGITUD,
         widget=forms.Textarea(attrs={"rows": 5}),
         help_text=f"De {TEXTO_RESPUESTA_MIN} a {TEXTO_MAX} caracteres. Sin formato: los saltos de línea se conservan.")
+
+
+
+class ReporteForm(forms.Form):
+    """Formulario para reportar una publicación visible del foro."""
+
+    motivo = forms.ChoiceField(label="Motivo del reporte", choices=Reporte.Motivo.choices)
+    detalle = TextoField(
+        label="Detalle (obligatorio si eliges «Otro»)",
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def clean(self):
+        datos = super().clean()
+        motivo = datos.get("motivo")
+        detalle = (datos.get("detalle") or "").strip()
+        datos["detalle"] = detalle
+        if motivo == Reporte.Motivo.OTRO and not detalle:
+            self.add_error("detalle", "Explica brevemente el motivo del reporte.")
+        return datos
+
+
+class ModeracionMotivoForm(forms.Form):
+    """Formulario con motivo obligatorio para ocultar o restaurar una publicación."""
+
+    motivo = TextoField(
+        label="Motivo",
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        error_messages={"required": "Indica el motivo de esta acción."},
+    )
+
+    def clean_motivo(self):
+        motivo = (self.cleaned_data.get("motivo") or "").strip()
+        if not motivo:
+            raise forms.ValidationError("Indica el motivo de esta acción.")
+        return motivo

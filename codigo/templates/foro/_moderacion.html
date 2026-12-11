@@ -1,0 +1,16 @@
+{% with p=item.publicacion %}
+{% if item.puede_reportar or item.usuario_es_msp %}
+<div class="acciones mt-2">
+  {% if item.puede_reportar %}
+  <a href="{% url 'foro:reportar' item.tipo p.pk %}">Reportar</a>
+  {% endif %}
+  {% if item.usuario_es_msp %}
+    {% if p.oculto %}
+    <a href="{% url 'foro:restaurar' item.tipo p.pk %}">Restaurar</a>
+    {% else %}
+    <a href="{% url 'foro:ocultar' item.tipo p.pk %}">Ocultar</a>
+    {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+{% endwith %}
