@@ -138,7 +138,7 @@ El desarrollo va del 1 al 13 de diciembre de 2026 y el código se congela el dom
 ### Publicaciones
 
 - Hay un único foro común a todas las comunidades. Leer y publicar requiere sesión y tener aceptadas las reglas del foro.
-- Un tema tiene título (5 a 120 caracteres), texto (10 a 3000), una planta opcional del catálogo y una imagen opcional. Una respuesta tiene texto (2 a 3000) y una imagen opcional.
+- Un tema tiene título (5 a 120 caracteres), texto (10 a 3000), una planta opcional elegida entre las activas del catálogo y una imagen opcional. Una respuesta tiene texto (2 a 3000) y una imagen opcional.
 - El texto es simple: no admite HTML ni formato y conserva los saltos de línea. Un código HTML escrito por alguien se muestra como texto.
 - Cada publicación muestra su autor y su fecha. Las cuentas MSP llevan la etiqueta «MSP».
 - La lista de temas se ordena por la última actividad visible y muestra 20 temas por página con su número de respuestas.
@@ -184,19 +184,20 @@ Las imágenes del foro, las fotos de evidencia (sección 7) y las fotos del cat�
 
 - El MSP ve todas las plantas, activas y retiradas, y puede crear una planta, editar su ficha, retirarla y reactivarla. Cada acción pide confirmación cuando corresponde.
 - El formulario contiene los campos de la ficha de V1:
-  - nombre común (obligatorio y único sin distinguir mayúsculas), nombre científico, familia y altitud;
+  - nombre común (obligatorio y único sin distinguir mayúsculas, tildes ni signos), nombre científico, familia y altitud;
   - otros nombres y partes utilizadas, uno por línea;
   - provincias de la lista de 24;
   - ciclo y cualidad ancestral;
   - usos documentados y contraindicaciones;
-  - foto con autor, fuente y licencia, obligatorios si hay foto;
-  - fuentes, una por línea con el formato «título | enlace»; al menos una fuente es obligatoria;
+  - foto con descripción, autor, fuente y licencia, obligatorios si hay foto; una foto nueva reemplaza la anterior y la foto se puede quitar;
+  - fuentes, una por línea con el formato «título | enlace»; al menos una fuente es obligatoria; el enlace es opcional y, si se escribe, empieza con http:// o https://;
   - campos no verificados, marcados en una lista.
 - El código de una planta nueva se genera desde el nombre común y no se puede editar.
 - No se borra ninguna planta. Una planta **retirada**:
   - no aparece en el catálogo ni para nuevas selecciones del huerto ni para temas nuevos del foro;
-  - sigue visible en los huertos que ya la tienen, en el historial y en el foro, con la etiqueta «Retirada del catálogo por el MSP».
-- Cada ficha guarda quién la editó por última vez y cuándo, y lo muestra como «Actualizada por el MSP el …».
+  - sigue visible en los huertos que ya la tienen, en el historial, en la ficha del huerto que ve el MSP y en el foro, con la etiqueta «Retirada del catálogo por el MSP».
+- Cada ficha guarda quién la editó por última vez y cuándo. La ficha lo muestra como «Actualizada por el MSP el …» con la fecha, y la lista de gestión del MSP muestra también quién la editó.
+- Si otra cuenta del MSP guarda la ficha mientras se editaba, el segundo guardado se rechaza con un aviso, para no borrar el primer cambio.
 - Siguen siendo datos fijos del código: las guías de actividades, las opciones del huerto, los materiales y los eventos lunares.
 - El comando `cargar_catalogo` no sobrescribe las ediciones del MSP. Las informa como «con contenido distinto».
 - **El responsable gestiona el catálogo de su huerto** como en V1: elige plantas activas, cambia el método o retira una selección sin historial.
