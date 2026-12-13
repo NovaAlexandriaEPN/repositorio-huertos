@@ -17,6 +17,8 @@ local (punto decimal), como exige SVG.
 {% endcomment %}
 {% load l10n %}{% localize off %}
 <figure class="gemelo mb-4">
+{# En celular el dibujo conserva un ancho mínimo legible y se desliza de lado dentro de este marco (D4). #}
+<div class="gemelo-marco" tabindex="0" role="group" aria-label="Dibujo del gemelo; en pantallas pequeñas se desliza de lado">
 <svg class="gemelo-dibujo" viewBox="0 0 {{ ancho }} {{ alto }}" role="img"
      aria-labelledby="{{ prefijo }}-titulo {{ prefijo }}-desc" xmlns="http://www.w3.org/2000/svg">
   <title id="{{ prefijo }}-titulo">{{ titulo }}</title>
@@ -160,6 +162,8 @@ local (punto decimal), como exige SVG.
     {% endif %}
   {% endfor %}
 </svg>
+</div>
+<p class="gemelo-deslizar ayuda">Desliza el dibujo de lado para verlo completo.</p>
 
 <figcaption class="gemelo-leyenda">
   <p class="fw-bold mb-2">Leyenda del gemelo</p>

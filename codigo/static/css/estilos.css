@@ -22,6 +22,8 @@
   --borde-campo: #c8ccc3;           /* campos de formulario */
   --terracota: #b94d26;             /* acento: rayas bajo títulos, pendientes */
   --durazno: #fbe6d6;               /* fondo del acento */
+  --terracota-texto: #8c3a19;       /* texto del acento sobre durazno (6,4:1) */
+  --foco: #9a3f1e;                  /* anillo de foco: al menos 4,5:1 sobre todos los fondos claros */
   --error: #a8321f;
   --error-fondo: #fbeae4;
 
@@ -74,7 +76,13 @@ p { margin: .5rem 0 1rem; }
 
 a { color: var(--bosque); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 a:hover { color: var(--bosque-oscuro); text-decoration: underline; text-underline-offset: .2em; }
-:focus-visible { outline: 3px solid #b57845; outline-offset: 3px; border-radius: .2rem; }
+/* Foco visible en todo lo que se alcanza con teclado (D4). También gana a Bootstrap, que en
+   .btn y .form-control cambia el contorno por una sombra casi invisible. */
+:focus-visible, .btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible {
+  outline: 3px solid var(--foco); outline-offset: 3px; border-radius: .2rem;
+}
+/* El contenido principal recibe el foco desde «Saltar al contenido»; no es un control. */
+#contenido:focus { outline: none; }
 
 .icono { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .iconos-definiciones { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -103,11 +111,10 @@ a:hover { color: var(--bosque-oscuro); text-decoration: underline; text-underlin
   display: flex; flex-direction: column; gap: 0;
   padding: 1.75rem 1rem 1.25rem; border-right: 1px solid var(--linea); background: var(--marfil);
 }
-.barra-lateral-cabeza { display: contents; }
-.barra-lateral .marca { order: 1; padding: 0 .9rem; }
-.menu-principal { order: 2; }
-.menu-cuenta { order: 3; margin-top: auto; }
-.pie-lateral { order: 4; margin: 1rem .9rem 0; font-size: .75rem; color: var(--apagado); line-height: 1.4; }
+/* Orden del documento = orden visual y del teclado: marca, menú, cuenta y pie. */
+.barra-lateral .marca { padding: 0 .9rem; }
+.menu-cuenta { margin-top: auto; }
+.pie-lateral { margin: 1rem .9rem 0; font-size: .75rem; color: var(--apagado); line-height: 1.4; }
 
 .etiqueta-menu { margin: 2.5rem .9rem .75rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #6f7773; font-weight: 600; }
 .menu-principal ul { display: flex; flex-direction: column; gap: .3rem; margin: 0; }
@@ -122,6 +129,8 @@ a:hover { color: var(--bosque-oscuro); text-decoration: underline; text-underlin
 a.opcion-menu:hover { background: var(--salvia-suave); color: var(--bosque); text-decoration: none; }
 .opcion-menu.activa { background: var(--salvia); color: var(--bosque); font-weight: 700; }
 .opcion-menu.deshabilitada { color: #a0a6a2; cursor: default; }
+/* Contorno hacia dentro: en celular el menú se desplaza de lado y cortaría el de fuera. */
+.opcion-menu:focus-visible { outline-offset: -3px; }
 
 /* Menú de la cuenta (perfil y cerrar sesión), sin JavaScript */
 .menu-cuenta { position: relative; border-top: 1px solid var(--linea); padding-top: 1rem; }
@@ -195,7 +204,7 @@ textarea { min-height: 96px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: #9ba09b; }
 input:not([type="checkbox"]):not([type="radio"]):hover, select:hover, textarea:hover { border-color: #a9b0a4; }
 input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus, .form-control:focus, .form-select:focus {
-  outline: none; border-color: var(--bosque); box-shadow: 0 0 0 3px rgba(36, 76, 58, .15); background-color: #fff;
+  outline: 3px solid var(--foco); outline-offset: 1px; border-color: var(--bosque); box-shadow: none; background-color: #fff;
 }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--bosque); width: 20px; height: 20px; cursor: pointer; }
 
@@ -207,7 +216,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--bosque); width
 /* Django marca el campo con error con aria-invalid; aquí solo se resalta,
    el texto completo está en el resumen de errores. */
 [aria-invalid="true"] { border-color: var(--error) !important; background-color: #fffaf7 !important; }
-[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(168, 50, 31, .15) !important; }
+[aria-invalid="true"]:focus { box-shadow: none !important; }
 .error-campo { color: var(--error); font-size: .85rem; margin-top: .35rem; }
 
 .ayuda { font-size: .85rem; margin-top: .45rem; }
@@ -304,7 +313,7 @@ button .icono, .boton .icono { width: 20px; height: 20px; }
 .formulario-acceso legend { font-size: 1.3rem; }
 .pie-acceso { margin-top: 2.25rem; padding-top: 1.75rem; border-top: 1px solid var(--linea); text-align: center; color: var(--apagado); font-size: .9rem; }
 .pie-acceso a { margin-left: .35rem; }
-.lema { margin-top: 3rem; text-align: center; font-family: var(--serif); font-size: .85rem; letter-spacing: .2em; color: #71806d; }
+.lema { margin-top: 3rem; text-align: center; font-family: var(--serif); font-size: .85rem; letter-spacing: .2em; color: #5f6e5b; }
 
 /* --- Tarjetas ----------------------------------------------------------- */
 
@@ -347,7 +356,7 @@ button .icono, .boton .icono { width: 20px; height: 20px; }
   display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .35rem .75rem; border-radius: 999px;
   background: #e4e9d8; color: var(--bosque); font-size: .78rem; font-weight: 600; white-space: nowrap;
 }
-.etiqueta-acento { background: var(--durazno); color: var(--terracota); }
+.etiqueta-acento { background: var(--durazno); color: var(--terracota-texto); }
 .etiqueta .icono { width: 14px; height: 14px; }
 
 /* Barra de avance con su número visible al lado. */
@@ -358,8 +367,9 @@ button .icono, .boton .icono { width: 20px; height: 20px; }
 
 /* Lista de elementos con borde (actividades recientes, historial) */
 .lista-filas { display: grid; gap: .6rem; padding: 0; margin: 0; list-style: none; }
-.fila { display: flex; align-items: center; gap: .85rem; padding: .9rem 1rem; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--superficie); }
-.fila-texto { display: grid; flex: 1; min-width: 0; }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .85rem; padding: .9rem 1rem; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--superficie); }
+/* Si el texto queda con menos de 9rem (celular), la etiqueta baja a otra línea en vez de apretarlo (D4). */
+.fila-texto { display: grid; flex: 1 1 9rem; min-width: 0; }
 .fila-texto strong { font-weight: 600; font-size: .95rem; }
 .fila-texto small { color: var(--apagado); font-size: .8rem; }
 
@@ -649,6 +659,14 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 .error-servidor { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem 1.25rem; }
 .error-servidor .pagina-error { margin: 2rem auto 0; }
 
+/* --- Gemelo digital ----------------------------------------------------- */
+
+/* El dibujo ocupa el ancho disponible, pero no baja de 560 px: más angosto, sus rótulos ya
+   no se leen. En celular se desliza de lado dentro de su marco, sin ensanchar la página (D4). */
+.gemelo-marco { overflow-x: auto; border-radius: var(--radio-control); }
+.gemelo-dibujo { display: block; width: 100%; min-width: 560px; height: auto; }
+.gemelo-deslizar { display: none; margin: .35rem 0 0; }
+
 /* --- Tableta y celular -------------------------------------------------- */
 
 @media (max-width: 1000px) {
@@ -664,9 +682,14 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 @media (max-width: 860px) {
   /* La barra lateral pasa a ser una cabecera: marca y cuenta arriba, menú desplazable debajo. */
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .barra-lateral { position: static; height: auto; overflow: visible; padding: .9rem 1rem 0; border-right: 0; border-bottom: 1px solid var(--linea); }
-  .barra-lateral-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .barra-lateral .marca { padding: 0; font-size: 1.6rem; }
+  .barra-lateral {
+    position: static; height: auto; overflow: visible; padding: .9rem 1rem 0; border-right: 0; border-bottom: 1px solid var(--linea);
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem;
+  }
+  /* Marca y cuenta en la primera fila; el menú debajo, a todo el ancho. */
+  .barra-lateral .marca { grid-column: 1; grid-row: 1; padding: 0; font-size: 1.6rem; }
+  .menu-cuenta { grid-column: 2; grid-row: 1; }
+  .menu-principal { grid-column: 1 / -1; grid-row: 2; }
   .barra-lateral .marca .icono { width: 32px; height: 32px; }
   .menu-cuenta { margin: 0; border-top: 0; padding-top: 0; }
   .menu-cuenta summary { padding: .25rem; }
@@ -711,6 +734,7 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 }
 
 @media (max-width: 600px) {
+  .gemelo-deslizar { display: block; }
   .formulario { padding: 1.15rem; }
   .cuadricula { grid-template-columns: minmax(0, 1fr); }
   .acciones button, .acciones .boton { flex: 1 1 100%; }
@@ -737,4 +761,7 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 .resumen { margin: 0 0 1.25rem; padding: 1.25rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
 .resumen > :first-child { margin-top: 0; }
 .tabla-desplazable { overflow-x: auto; }
+/* Las tablas se desplazan dentro de su caja. Con position: relative, los textos ocultos
+   (.visually-hidden, que es absoluto) quedan dentro y no ensanchan la página a 360 px (D4). */
+.tabla-desplazable, .table-responsive { position: relative; }
 progress { width: 100%; height: .6rem; accent-color: var(--bosque); }
