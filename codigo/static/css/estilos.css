@@ -22,6 +22,7 @@
   --borde-campo: #c8ccc3;           /* campos de formulario */
   --terracota: #b94d26;             /* acento: rayas bajo títulos, pendientes */
   --durazno: #fbe6d6;               /* fondo del acento */
+  --terracota-texto: #8c3a19;       /* texto del acento sobre durazno (6,4:1) */
   --error: #a8321f;
   --error-fondo: #fbeae4;
 
@@ -304,7 +305,7 @@ button .icono, .boton .icono { width: 20px; height: 20px; }
 .formulario-acceso legend { font-size: 1.3rem; }
 .pie-acceso { margin-top: 2.25rem; padding-top: 1.75rem; border-top: 1px solid var(--linea); text-align: center; color: var(--apagado); font-size: .9rem; }
 .pie-acceso a { margin-left: .35rem; }
-.lema { margin-top: 3rem; text-align: center; font-family: var(--serif); font-size: .85rem; letter-spacing: .2em; color: #71806d; }
+.lema { margin-top: 3rem; text-align: center; font-family: var(--serif); font-size: .85rem; letter-spacing: .2em; color: #5f6e5b; }
 
 /* --- Tarjetas ----------------------------------------------------------- */
 
@@ -347,7 +348,7 @@ button .icono, .boton .icono { width: 20px; height: 20px; }
   display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .35rem .75rem; border-radius: 999px;
   background: #e4e9d8; color: var(--bosque); font-size: .78rem; font-weight: 600; white-space: nowrap;
 }
-.etiqueta-acento { background: var(--durazno); color: var(--terracota); }
+.etiqueta-acento { background: var(--durazno); color: var(--terracota-texto); }
 .etiqueta .icono { width: 14px; height: 14px; }
 
 /* Barra de avance con su número visible al lado. */
