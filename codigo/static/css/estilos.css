@@ -367,8 +367,9 @@ button .icono, .boton .icono { width: 20px; height: 20px; }
 
 /* Lista de elementos con borde (actividades recientes, historial) */
 .lista-filas { display: grid; gap: .6rem; padding: 0; margin: 0; list-style: none; }
-.fila { display: flex; align-items: center; gap: .85rem; padding: .9rem 1rem; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--superficie); }
-.fila-texto { display: grid; flex: 1; min-width: 0; }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .85rem; padding: .9rem 1rem; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--superficie); }
+/* Si el texto queda con menos de 9rem (celular), la etiqueta baja a otra línea en vez de apretarlo (D4). */
+.fila-texto { display: grid; flex: 1 1 9rem; min-width: 0; }
 .fila-texto strong { font-weight: 600; font-size: .95rem; }
 .fila-texto small { color: var(--apagado); font-size: .8rem; }
 
@@ -658,6 +659,14 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 .error-servidor { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem 1.25rem; }
 .error-servidor .pagina-error { margin: 2rem auto 0; }
 
+/* --- Gemelo digital ----------------------------------------------------- */
+
+/* El dibujo ocupa el ancho disponible, pero no baja de 560 px: más angosto, sus rótulos ya
+   no se leen. En celular se desliza de lado dentro de su marco, sin ensanchar la página (D4). */
+.gemelo-marco { overflow-x: auto; border-radius: var(--radio-control); }
+.gemelo-dibujo { display: block; width: 100%; min-width: 560px; height: auto; }
+.gemelo-deslizar { display: none; margin: .35rem 0 0; }
+
 /* --- Tableta y celular -------------------------------------------------- */
 
 @media (max-width: 1000px) {
@@ -725,6 +734,7 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 }
 
 @media (max-width: 600px) {
+  .gemelo-deslizar { display: block; }
   .formulario { padding: 1.15rem; }
   .cuadricula { grid-template-columns: minmax(0, 1fr); }
   .acciones button, .acciones .boton { flex: 1 1 100%; }
@@ -751,4 +761,7 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 .resumen { margin: 0 0 1.25rem; padding: 1.25rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
 .resumen > :first-child { margin-top: 0; }
 .tabla-desplazable { overflow-x: auto; }
+/* Las tablas se desplazan dentro de su caja. Con position: relative, los textos ocultos
+   (.visually-hidden, que es absoluto) quedan dentro y no ensanchan la página a 360 px (D4). */
+.tabla-desplazable, .table-responsive { position: relative; }
 progress { width: 100%; height: .6rem; accent-color: var(--bosque); }
