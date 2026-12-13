@@ -137,6 +137,9 @@ class Planta(models.Model):
             ),
         ]
 
+    def __str__(self) -> str:
+        return self.nombre_comun
+
     @property
     def editada_por_msp(self) -> bool:
         """Indica si el MSP editó la ficha desde la aplicación."""
@@ -178,9 +181,6 @@ class Planta(models.Model):
         if errores:
             raise ValidationError(errores)
 
-    def __str__(self) -> str:
-        return self.nombre_comun
-
 
 class Material(models.Model):
     """Recomendación común; su disponibilidad se guarda en cada huerto."""
@@ -209,6 +209,9 @@ class Material(models.Model):
             ),
         ]
 
+    def __str__(self) -> str:
+        return self.nombre
+
     def clean(self):
         super().clean()
         if not isinstance(self.metodos_siembra, list) or any(
@@ -217,9 +220,6 @@ class Material(models.Model):
             raise ValidationError({
                 "metodos_siembra": "Usa una lista de métodos de siembra admitidos."
             })
-
-    def __str__(self) -> str:
-        return self.nombre
 
 
 class TipoActividad(models.Model):
@@ -259,7 +259,9 @@ class TipoActividad(models.Model):
                 "preparacion", "diseno", "ritual", "siembra", "senaletica", "cuidados",
                 "riego", "bano", "gratitud", "cosecha", "limpieza", "secado", "empaquetado",
             ]), name="tipo_actividad_codigo_valido"),
-            models.CheckConstraint(condition=models.Q(alcance__in=["huerto", "planta"]), name="tipo_actividad_alcance_valido"),
+            models.CheckConstraint(
+                condition=models.Q(alcance__in=["huerto", "planta"]), name="tipo_actividad_alcance_valido"
+            ),
         ]
 
     def __str__(self):
