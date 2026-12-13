@@ -5,9 +5,10 @@ registros cuyo código estable todavía no existe. Solo usa modelos de catalogo:
 no consulta ni modifica cuentas, comunidades, huertos, selecciones, marcas de
 materiales, actividades ni nombramientos de maestro.
 """
-from django.core.management.base import BaseCommand, CommandError
 from django.core.exceptions import ValidationError
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+
 from catalogo import datos
 from catalogo.models import EventoLunar, Material, OpcionHuerto, Planta, TipoActividad
 
@@ -33,7 +34,9 @@ class Command(BaseCommand):
                 f"en la base {fila['en_base']}."
             )
         nuevos = sum(fila["nuevos"] for fila in resumen)
-        self.stdout.write(self.style.SUCCESS(f"Carga completada: {nuevos} registros nuevos. Los existentes se conservaron."))
+        self.stdout.write(
+            self.style.SUCCESS(f"Carga completada: {nuevos} registros nuevos. Los existentes se conservaron.")
+        )
         distintos = sum(len(fila["distintos"]) for fila in resumen)
         if distintos:
             self.stdout.write(self.style.WARNING(
@@ -48,7 +51,9 @@ class Command(BaseCommand):
             else:
                 self.stdout.write("Ejecuta el comando con -v 2 para ver qué códigos difieren.")
         if Planta.objects.count() < 18:
-            self.stdout.write(self.style.WARNING("Faltan fichas: V1 requiere las 18 especies. Esta carga no completa ese requisito."))
+            self.stdout.write(
+                self.style.WARNING("Faltan fichas: V1 requiere las 18 especies. Esta carga no completa ese requisito.")
+            )
         if not datos.EVENTOS:
             self.stdout.write(self.style.WARNING("Calendario sin eventos verificados entregados."))
 

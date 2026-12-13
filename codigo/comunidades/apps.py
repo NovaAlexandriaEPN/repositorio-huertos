@@ -6,4 +6,4 @@ class ComunidadesConfig(AppConfig):
     name = 'comunidades'
 
     def ready(self):
-        from . import checks  # Registrar las comprobaciones al cargar las aplicaciones.
+            from . import checks  # noqa: F401  (se importa para registrar las comprobaciones)

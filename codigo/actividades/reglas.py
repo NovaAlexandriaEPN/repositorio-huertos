@@ -6,8 +6,8 @@ UMBRAL_MAESTRO = 100
 HITOS = ("preparacion", "siembra", "crecimiento", "cosecha", "secado", "empaquetado")
 
 """
-Recibe nombres de hitos cumplidos; devuelve el avance de 0 a 100, "cuidados" y "riego" cuentan como un solo hito: "crecimiento".
-Los repetidos o desconocidos no suman.
+Recibe nombres de hitos cumplidos; devuelve el avance de 0 a 100,
+"cuidados" y "riego" cuentan como un solo hito: "crecimiento".
 """
 def calcular_progreso(hitos_cumplidos):
     hitos = set(hitos_cumplidos)

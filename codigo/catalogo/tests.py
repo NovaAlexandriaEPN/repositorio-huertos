@@ -1,3 +1,5 @@
+from datetime import UTC
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -87,8 +89,10 @@ class DependenciasCatalogoTests(TestCase):
 class CargaIntegradaTests(TestCase):
     def test_carga_repetida_conserva_contenido_y_datos_del_huerto(self):
         from io import StringIO
+
         from django.core.management import call_command
-        from .models import TipoActividad, OpcionHuerto
+
+        from .models import OpcionHuerto, TipoActividad
         call_command("cargar_catalogo", stdout=StringIO())
         planta = Planta.objects.get(codigo="menta")
         id_inicial = planta.pk
@@ -107,8 +111,8 @@ class CargaIntegradaTests(TestCase):
         self.assertEqual(planta.observaciones, "Corrección interna que no debe reemplazar el comando")
 
     def test_fichas_cumplen_formato_y_fotos_verificadas_tienen_archivo_y_creditos(self):
-        from pathlib import Path
         from django.conf import settings
+
         from .datos import PLANTAS
         # Los campos de gestión del MSP (M3a) no forman parte de los archivos de datos.
         gestion = {"activa", "imagen_archivo", "imagen_descripcion", "actualizada_por", "actualizada_fecha"}
@@ -131,23 +135,27 @@ class CargaIntegradaTests(TestCase):
     def test_fallo_de_carga_no_deja_un_catalogo_parcial(self):
         from io import StringIO
         from unittest.mock import patch
-        from django.core.management import call_command, CommandError
+
+        from django.core.management import CommandError, call_command
         with patch("catalogo.datos.OPCIONES", [{"codigo": "opcion-mala", "categoria": "invalida", "nombre": "Error"}]):
-            with self.assertRaises(CommandError): call_command("cargar_catalogo", stdout=StringIO())
+            with self.assertRaises(CommandError):
+                call_command("cargar_catalogo", stdout=StringIO())
         self.assertFalse(Planta.objects.exists())
 
     def test_calendario_convierte_mes_local_sin_inventar_eventos(self):
-        from datetime import date, datetime, timezone as utc
+        from datetime import date, datetime
+
         from .models import EventoLunar
         from .servicios import calendario_local
         # Dato ficticio UTC al inicio del 1 de octubre = 30 de septiembre en Ecuador.
         EventoLunar.objects.create(codigo="evento-ficticio", tipo="llena",
-            instante=datetime(2026, 10, 1, 2, tzinfo=utc.utc), fuente="https://example.com/ficticio")
+            instante=datetime(2026, 10, 1, 2, tzinfo=UTC), fuente="https://example.com/ficticio")
         self.assertEqual(calendario_local(2026, 9, date(2026, 9, 30))["eventos"].count(), 1)
         self.assertEqual(calendario_local(2026, 10, date(2026, 10, 1))["eventos"].count(), 0)
         fuera = calendario_local(2026, 8, date(2026, 8, 1))
         self.assertFalse(fuera["dentro_periodo"])
-        self.assertIsNone(fuera["anterior"]); self.assertIsNone(fuera["siguiente"])
+        self.assertIsNone(fuera["anterior"])
+        self.assertIsNone(fuera["siguiente"])
 
 
 class EntregaMatthewTests(TestCase):
@@ -171,7 +179,7 @@ class EntregaMatthewTests(TestCase):
     def test_trece_guias_completas_y_plazos_obligatorios(self):
         from .datos import ACTIVIDADES
         self.assertEqual(len(ACTIVIDADES), 13)
-        self.assertEqual({a["codigo"] for a in ACTIVIDADES}, set(TipoActividadCodigos()))
+        self.assertEqual({a["codigo"] for a in ACTIVIDADES}, set(codigos_tipo_actividad()))
         for actividad in ACTIVIDADES:
             with self.subTest(codigo=actividad["codigo"]):
                 for campo in ("instrucciones", "materiales", "precauciones"):
@@ -184,6 +192,7 @@ class EntregaMatthewTests(TestCase):
 
     def test_eventos_usno_en_utc(self):
         from datetime import timedelta
+
         from .datos import EVENTOS
         # 17 eventos de 2026 (M2-08) y 12 de enero a marzo de 2027 (J7b).
         self.assertEqual(len(EVENTOS), 29)
@@ -207,7 +216,7 @@ class EntregaMatthewTests(TestCase):
         self.assertNotIn("estacas", semillas)
 
 
-def TipoActividadCodigos():
+def codigos_tipo_actividad():
     from .models import TipoActividad
     return TipoActividad.Codigo.values
 
@@ -217,6 +226,7 @@ class PantallasCatalogoTests(TestCase):
     def setUpTestData(cls):
         from datetime import date
         from io import StringIO
+
         from django.contrib.auth import get_user_model
         from django.core.management import call_command
         call_command("cargar_catalogo", stdout=StringIO())
@@ -290,6 +300,7 @@ class CargaInicialTests(TestCase):
 
     def cargar(self, *args):
         from io import StringIO
+
         from django.core.management import call_command
         salida = StringIO()
         call_command("cargar_catalogo", *args, stdout=salida)
@@ -313,7 +324,9 @@ class CargaInicialTests(TestCase):
 
     def test_campo_desconocido_detiene_la_carga_con_un_mensaje_claro(self):
         from unittest.mock import patch
+
         from django.core.management import CommandError
+
         from . import datos
         ficha = dict(datos.PLANTAS[0], codigo="ficha-con-error", campo_inventado="valor")
         with patch("catalogo.datos.PLANTAS", [ficha]):
@@ -345,13 +358,21 @@ class SegundaCargaTests(TestCase):
     def setUpTestData(cls):
         from datetime import timedelta
         from io import StringIO
+
         from django.core.management import call_command
         from django.utils import timezone
+
         from actividades import servicios as actividades
         from actividades.models import Actividad
-        from comunidades.servicios import (configurar_huerto, crear_comunidad, elegir_planta,
-                                           marcar_material, unirse_comunidad)
+        from comunidades.servicios import (
+            configurar_huerto,
+            crear_comunidad,
+            elegir_planta,
+            marcar_material,
+            unirse_comunidad,
+        )
         from cuentas.models import Usuario
+
         from .models import OpcionHuerto
 
         call_command("cargar_catalogo", stdout=StringIO())
@@ -378,18 +399,18 @@ class SegundaCargaTests(TestCase):
                                   metodo_siembra="semillas")
         marcar_material(actor=participante, material_id=Material.objects.get(codigo="pala").pk, disponible=True)
 
-        Tipo = Actividad.Tipo
+        tipos = Actividad.Tipo
         inicio = timezone.now().replace(second=0, microsecond=0) - timedelta(days=60)
         registros = {}
-        for tipo, dias in [(Tipo.PREPARACION, 0), (Tipo.DISENO, 0), (Tipo.RITUAL, 0),
-                           (Tipo.SIEMBRA, 15), (Tipo.SENALETICA, 15), (Tipo.CUIDADOS, 16),
-                           (Tipo.RIEGO, 16), (Tipo.BANO, 16), (Tipo.GRATITUD, 16),
-                           (Tipo.COSECHA, 20), (Tipo.LIMPIEZA, 20), (Tipo.SECADO, 20),
-                           (Tipo.EMPAQUETADO, 30)]:
+        for tipo, dias in [(tipos.PREPARACION, 0), (tipos.DISENO, 0), (tipos.RITUAL, 0),
+                           (tipos.SIEMBRA, 15), (tipos.SENALETICA, 15), (tipos.CUIDADOS, 16),
+                           (tipos.RIEGO, 16), (tipos.BANO, 16), (tipos.GRATITUD, 16),
+                           (tipos.COSECHA, 20), (tipos.LIMPIEZA, 20), (tipos.SECADO, 20),
+                           (tipos.EMPAQUETADO, 30)]:
             planta = None if tipo in Actividad.TIPOS_GENERALES else seleccion
             registros[tipo] = actividades.registrar_actividad(
                 cls.huerto, participante, tipo, inicio + timedelta(days=dias), planta=planta)[0]
-        actividades.anular_actividad(registros[Tipo.DISENO].pk, responsable, "Registro de prueba duplicado")
+        actividades.anular_actividad(registros[tipos.DISENO].pk, responsable, "Registro de prueba duplicado")
         actividades.nombrar_maestro(cls.huerto, responsable, miembro, "Guió la siembra ficticia",
                                     maestro_esperado_id=None)
 
@@ -420,6 +441,7 @@ class SegundaCargaTests(TestCase):
 
     def test_segunda_carga_sin_cambios_no_duplica_ni_altera_nada(self):
         from io import StringIO
+
         from django.core.management import call_command
         catalogo, trabajo = self.foto_catalogo(), self.foto_trabajo()
         salida = StringIO()
@@ -431,7 +453,9 @@ class SegundaCargaTests(TestCase):
     def test_datos_python_cambiados_solo_agregan_codigos_nuevos(self):
         from io import StringIO
         from unittest.mock import patch
+
         from django.core.management import call_command
+
         from . import datos
         from .models import TipoActividad
         catalogo, trabajo = self.foto_catalogo(), self.foto_trabajo()

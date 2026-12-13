@@ -1,8 +1,16 @@
 """
 Crea un escenario ficticio para demostrar el sistema de huertos medicinales.
 
+Antes de ejecutarlo hay que definir la contraseña de todas las cuentas de la
+demostración en la variable de entorno DEMO_PASSWORD (no se guarda en el repo).
+
 Ejecución desde la raíz del proyecto:
     .venv/bin/python manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
+
+Muestra cada función de V2 con datos ficticios: cuenta MSP, cinco huertos en
+cuatro provincias con los tres estados de validación, actividades con foto,
+insignias, temas con respuesta automática, un reporte pendiente y una planta
+retirada. Las fotos se guardan en media/ (que no se sube a Git).
 
 El script no elimina ni modifica datos preexistentes. Si detecta alguna cuenta
 o comunidad del escenario, se detiene antes de comenzar.
@@ -16,15 +24,19 @@ import sqlite3
 import tempfile
 from contextlib import closing
 from datetime import date, timedelta
+from io import BytesIO
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connections, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
+from PIL import Image, ImageDraw
 
+from actividades.insignias import insignias_de
 from actividades.models import Actividad
 from actividades.servicios import (
     anular_actividad,
@@ -33,6 +45,7 @@ from actividades.servicios import (
     registrar_actividad,
 )
 from catalogo.models import Material, OpcionHuerto, Planta
+from catalogo.servicios import retirar_planta
 from comunidades.models import Comunidad, Huerto, Miembro
 from comunidades.servicios import (
     configurar_huerto,
@@ -43,40 +56,162 @@ from comunidades.servicios import (
 )
 from cuentas.aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from cuentas.servicios import registrar_usuario
+from foro.models import Reporte, Respuesta
+from foro.moderacion import reportar
+from foro.servicios import crear_tema, responder
+from supervision.servicios import marca_configuracion, revisar_huerto
 
 # ============================================================
 # 1. CONFIGURACIÓN DEL ESCENARIO
 # ============================================================
 
+# La contraseña de todas las cuentas no se guarda en el repositorio: se toma de
+# la variable de entorno DEMO_PASSWORD (la elige quien prepara la demostración).
+CONTRASENA_DEMO = os.environ.get("DEMO_PASSWORD", "")
+
 CUENTAS = {
     "responsable_a": {
         "username": "demo_responsable_a",
         "nombre": "Ana Responsable Los Aromos",
-        "password": "R3fugio!Luna_Cedro#72",
+        "password": CONTRASENA_DEMO,
         "nacimiento": date(1988, 4, 12),
     },
     "participante_a": {
         "username": "demo_participante_a",
         "nombre": "Mateo Participante Los Aromos",
-        "password": "M4nt4!Bosque_Romero#83",
+        "password": CONTRASENA_DEMO,
         "nacimiento": date(1995, 8, 21),
     },
     "responsable_b": {
         "username": "demo_responsable_b",
         "nombre": "Lucia Responsable La Esperanza",
-        "password": "V3rde!Huerto_Lavanda#94",
+        "password": CONTRASENA_DEMO,
         "nacimiento": date(1990, 2, 17),
     },
     "participante_b": {
         "username": "demo_participante_b",
         "nombre": "Diego Participante La Esperanza",
-        "password": "T1erra!Semilla_Menta#65",
+        "password": CONTRASENA_DEMO,
         "nacimiento": date(1997, 11, 5),
+    },
+    "msp": {
+        "username": "demo_msp",
+        "nombre": "Carolina Supervisora MSP",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1985, 6, 30),
+    },
+    "responsable_c": {
+        "username": "demo_responsable_c",
+        "nombre": "Jorge Responsable Los Cedros",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1986, 9, 3),
+    },
+    "responsable_d": {
+        "username": "demo_responsable_d",
+        "nombre": "Paula Responsable El Manantial",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1992, 1, 24),
+    },
+    "responsable_e": {
+        "username": "demo_responsable_e",
+        "nombre": "Andres Responsable Tierra Viva",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1989, 12, 9),
     },
 }
 
 NOMBRE_COMUNIDAD_A = "Huerto Medicinal Los Aromos"
 NOMBRE_COMUNIDAD_B = "Huerto Medicinal La Esperanza"
+NOMBRE_COMUNIDAD_C = "Huerto Medicinal Los Cedros"
+NOMBRE_COMUNIDAD_D = "Huerto Medicinal El Manantial"
+NOMBRE_COMUNIDAD_E = "Huerto Medicinal Tierra Viva"
+
+NOMBRES_COMUNIDADES = (
+    NOMBRE_COMUNIDAD_A,
+    NOMBRE_COMUNIDAD_B,
+    NOMBRE_COMUNIDAD_C,
+    NOMBRE_COMUNIDAD_D,
+    NOMBRE_COMUNIDAD_E,
+)
+
+# Cinco huertos en cuatro provincias (Pichincha tiene dos). Las coordenadas
+# están dentro del rango del Ecuador y las direcciones son ficticias.
+UBICACIONES = {
+    "a": {
+        "provincia": "Pichincha",
+        "parroquia": "Quito",
+        "direccion": "Dirección ficticia de demostración, Los Aromos",
+        "area_m2": "24.00",
+        "latitud": "-0.180700",
+        "longitud": "-78.467800",
+    },
+    "b": {
+        "provincia": "Pichincha",
+        "parroquia": "Quito",
+        "direccion": "Dirección ficticia de demostración, La Esperanza",
+        "area_m2": "24.00",
+        "latitud": "-0.229500",
+        "longitud": "-78.524900",
+    },
+    "c": {
+        "provincia": "Imbabura",
+        "parroquia": "San Francisco",
+        "direccion": "Dirección ficticia de demostración, Los Cedros",
+        "area_m2": "30.00",
+        "latitud": "0.351700",
+        "longitud": "-78.122300",
+    },
+    "d": {
+        "provincia": "Azuay",
+        "parroquia": "El Batán",
+        "direccion": "Dirección ficticia de demostración, El Manantial",
+        "area_m2": "18.50",
+        "latitud": "-2.900100",
+        "longitud": "-79.005900",
+    },
+    "e": {
+        "provincia": "Manabí",
+        "parroquia": "Picoazá",
+        "direccion": "Dirección ficticia de demostración, Tierra Viva",
+        "area_m2": "40.00",
+        "latitud": "-1.056200",
+        "longitud": "-80.454500",
+    },
+}
+
+# Actividades del Romero que llevan foto de evidencia: tipo -> (descripción, color).
+FOTOS_ROMERO = {
+    "siembra": ("Semillas de romero recién sembradas en el bancal.", (96, 140, 78)),
+    "cuidados": ("Primer cuidado: se retiran las hierbas alrededor.", (74, 120, 92)),
+    "cosecha": ("Ramas de romero cosechadas por la mañana.", (58, 110, 70)),
+    "empaquetado": ("Bolsas de romero secado, etiquetadas con la fecha.", (120, 98, 70)),
+}
+
+# Ciclo de Diego en La Esperanza: da la insignia «Cuidador constante» (1 cuidado
+# y 4 riegos) y deja el resto pendientes.
+DIAS_CICLO_DIEGO = {
+    "preparacion": 40,
+    "siembra": 24,
+    "cuidados": 23,
+}
+DIAS_RIEGOS_DIEGO = (22, 21, 20, 19)
+FOTOS_DIEGO = {
+    "siembra": ("Plántulas de lavanda recién colocadas en la tierra.", (112, 104, 150)),
+    "cuidados": ("Lavanda con sus primeros brotes nuevos.", (96, 118, 130)),
+}
+
+INSIGNIAS_MATEO = {
+    "primera_siembra",
+    "guardian_del_saber",
+    "primera_cosecha",
+    "empaque_listo",
+    "manos_versatiles",
+}
+
+MOTIVO_RECHAZO = (
+    "Las coordenadas no coinciden con la dirección indicada. Corrige la "
+    "ubicación en el mapa y vuelve a enviar el huerto para su revisión."
+)
 
 TELEFONO_FICTICIO = "0991234567"
 METODO_SIEMBRA = "semillas"
@@ -171,6 +306,18 @@ def comprobar_catalogo():
         )
 
 
+def comprobar_contrasena_demo():
+    """Comprueba que exista DEMO_PASSWORD, la contraseña de todas las cuentas."""
+
+    if not CONTRASENA_DEMO:
+        raise RuntimeError(
+            "Falta la variable de entorno DEMO_PASSWORD, que se usa como "
+            "contraseña de las cuentas de la demostración. Defínela "
+            "antes de ejecutar el script, por ejemplo:\n"
+            "  export DEMO_PASSWORD='<la contraseña que elijas>'"
+        )
+
+
 def comprobar_escenario_no_existe():
     """
     Evita duplicar las cuentas o comunidades de la demostración.
@@ -189,10 +336,7 @@ def comprobar_escenario_no_existe():
         ).values_list("username", flat=True)
     )
 
-    nombres = [
-        NOMBRE_COMUNIDAD_A,
-        NOMBRE_COMUNIDAD_B,
-    ]
+    nombres = list(NOMBRES_COMUNIDADES)
 
     comunidades_existentes = list(
         Comunidad.objects.filter(
@@ -248,15 +392,33 @@ def crear_cuenta(datos):
     )
 
 
-def configurar_huerto_demo(actor, direccion):
-    """Configura un huerto con opciones existentes del catálogo."""
+def crear_cuenta_msp(datos):
+    """
+    Crea una cuenta de supervisión del MSP.
+
+    El comando crear_cuenta_msp pide la contraseña por teclado, así que aquí
+    se usa el servicio de registro (con las tres aceptaciones) y se marca la
+    cuenta como supervisora.
+    """
+
+    usuario = crear_cuenta(datos)
+    usuario.es_msp = True
+    usuario.save(update_fields=["es_msp"])
+
+    return usuario
+
+
+def configurar_huerto_demo(actor, ubicacion):
+    """Configura un huerto con opciones existentes del catálogo y su ubicación."""
 
     return configurar_huerto(
         actor=actor,
-        provincia="Pichincha",
-        parroquia="Quito",
-        direccion=direccion,
-        area_m2="24.00",
+        provincia=ubicacion["provincia"],
+        parroquia=ubicacion["parroquia"],
+        direccion=ubicacion["direccion"],
+        area_m2=ubicacion["area_m2"],
+        latitud=ubicacion["latitud"],
+        longitud=ubicacion["longitud"],
         disenos=[
             obtener_opcion("diseno-tierra"),
         ],
@@ -269,8 +431,39 @@ def configurar_huerto_demo(actor, direccion):
     )
 
 
-def registrar(huerto, actor, tipo, fecha, planta=None, detalles=""):
-    """Registra una actividad y comprueba que sea una creación nueva."""
+def crear_foto_demo(nombre, color):
+    """Genera una imagen PNG ficticia para una actividad con foto."""
+
+    imagen = Image.new("RGB", (640, 480), color)
+    dibujo = ImageDraw.Draw(imagen)
+    dibujo.ellipse((200, 120, 440, 360), fill=(236, 240, 226))
+    dibujo.ellipse((250, 170, 390, 310), fill=(color[0] // 2, color[1] // 2, color[2] // 2))
+    dibujo.text((20, 20), "Foto ficticia de demostracion", fill=(255, 255, 255))
+
+    contenido = BytesIO()
+    imagen.save(contenido, format="PNG")
+
+    return SimpleUploadedFile(
+        f"{nombre}.png",
+        contenido.getvalue(),
+        content_type="image/png",
+    )
+
+
+def registrar(huerto, actor, tipo, fecha, planta=None, detalles="", foto=None):
+    """
+    Registra una actividad y comprueba que sea una creación nueva.
+
+    foto es una tupla (descripción, color) o None. Con foto, la actividad
+    guarda una imagen ficticia y su descripción.
+    """
+
+    descripcion_foto = ""
+    archivo_foto = None
+
+    if foto is not None:
+        descripcion_foto, color = foto
+        archivo_foto = crear_foto_demo(tipo, color)
 
     actividad, creada = registrar_actividad(
         huerto=huerto,
@@ -279,6 +472,8 @@ def registrar(huerto, actor, tipo, fecha, planta=None, detalles=""):
         fecha=fecha,
         planta=planta,
         detalles=detalles,
+        evidencia=archivo_foto,
+        evidencia_descripcion=descripcion_foto,
     )
 
     if not creada:
@@ -289,6 +484,7 @@ def registrar(huerto, actor, tipo, fecha, planta=None, detalles=""):
     print(
         f"  Actividad registrada: {tipo} | "
         f"{timezone.localtime(fecha)}"
+        + (" | con foto" if foto is not None else "")
     )
 
     return actividad
@@ -369,11 +565,13 @@ print("\n=== PREPARANDO DEMOSTRACIÓN ===")
 comprobar_sqlite()
 comprobar_migraciones()
 comprobar_catalogo()
+comprobar_contrasena_demo()
 comprobar_escenario_no_existe()
 
 print("Base de datos SQLite verificada.")
 print("Migraciones aplicadas.")
 print("Catálogo verificado.")
+print("Contraseña de demostración (DEMO_PASSWORD) definida.")
 print("No existen cuentas ni comunidades de esta demostración.")
 
 
@@ -403,7 +601,24 @@ try:
             CUENTAS["participante_b"]
         )
 
-        print("Creadas las cuatro cuentas ficticias.")
+        msp = crear_cuenta_msp(
+            CUENTAS["msp"]
+        )
+
+        responsable_c = crear_cuenta(
+            CUENTAS["responsable_c"]
+        )
+
+        responsable_d = crear_cuenta(
+            CUENTAS["responsable_d"]
+        )
+
+        responsable_e = crear_cuenta(
+            CUENTAS["responsable_e"]
+        )
+
+        print("Creadas las cuatro cuentas de las comunidades A y B.")
+        print("Creada la cuenta del MSP y los responsables de C, D y E.")
 
         # ----------------------------------------------------
         # 5.2. COMUNIDADES
@@ -439,7 +654,34 @@ try:
             codigo_invitacion=comunidad_b.codigo_invitacion,
         )
 
-        print("Creadas las dos comunidades y sus participantes.")
+        comunidad_c = crear_comunidad(
+            actor=responsable_c,
+            nombre=NOMBRE_COMUNIDAD_C,
+            tipo=Comunidad.Tipo.BARRIO,
+            contacto_nombre=responsable_c.nombre_completo,
+            contacto_telefono=TELEFONO_FICTICIO,
+            contacto_correo="cedros@example.test",
+        )
+
+        comunidad_d = crear_comunidad(
+            actor=responsable_d,
+            nombre=NOMBRE_COMUNIDAD_D,
+            tipo=Comunidad.Tipo.BARRIO,
+            contacto_nombre=responsable_d.nombre_completo,
+            contacto_telefono=TELEFONO_FICTICIO,
+            contacto_correo="manantial@example.test",
+        )
+
+        comunidad_e = crear_comunidad(
+            actor=responsable_e,
+            nombre=NOMBRE_COMUNIDAD_E,
+            tipo=Comunidad.Tipo.BARRIO,
+            contacto_nombre=responsable_e.nombre_completo,
+            contacto_telefono=TELEFONO_FICTICIO,
+            contacto_correo="tierraviva@example.test",
+        )
+
+        print("Creadas las cinco comunidades y los participantes de A y B.")
 
         # ----------------------------------------------------
         # 5.3. HUERTOS
@@ -449,15 +691,30 @@ try:
 
         huerto_a = configurar_huerto_demo(
             responsable_a,
-            "Dirección ficticia de demostración, Los Aromos",
+            UBICACIONES["a"],
         )
 
         huerto_b = configurar_huerto_demo(
             responsable_b,
-            "Dirección ficticia de demostración, La Esperanza",
+            UBICACIONES["b"],
         )
 
-        print("Ambos huertos están configurados.")
+        huerto_c = configurar_huerto_demo(
+            responsable_c,
+            UBICACIONES["c"],
+        )
+
+        huerto_d = configurar_huerto_demo(
+            responsable_d,
+            UBICACIONES["d"],
+        )
+
+        huerto_e = configurar_huerto_demo(
+            responsable_e,
+            UBICACIONES["e"],
+        )
+
+        print("Los cinco huertos están configurados, con coordenadas.")
 
         # ----------------------------------------------------
         # 5.4. PLANTAS
@@ -477,7 +734,7 @@ try:
             metodo_siembra=METODO_SIEMBRA,
         )
 
-        elegir_planta(
+        lavanda = elegir_planta(
             actor=responsable_b,
             planta=Planta.objects.get(codigo="lavanda"),
             metodo_siembra=METODO_SIEMBRA,
@@ -575,6 +832,7 @@ try:
                 fechas[tipo],
                 planta=romero,
                 detalles=detalle,
+                foto=FOTOS_ROMERO.get(tipo),
             )
 
         puntos_iniciales = puntos_de_usuario(
@@ -729,10 +987,169 @@ try:
         print("Mateo conserva su nombramiento como Maestro.")
 
         # ----------------------------------------------------
-        # 5.10. VALIDACIÓN FINAL
+        # 5.10. CICLO DE DIEGO EN LA ESPERANZA
         # ----------------------------------------------------
 
-        print("\n=== 10. VERIFICANDO RESULTADOS ===")
+        print("\n=== 10. REGISTRANDO EL CICLO DE DIEGO ===")
+
+        registrar(
+            huerto_b,
+            participante_b,
+            "preparacion",
+            ahora - timedelta(days=DIAS_CICLO_DIEGO["preparacion"]),
+            detalles="Preparación de la tierra para la lavanda.",
+        )
+
+        registrar(
+            huerto_b,
+            participante_b,
+            "siembra",
+            ahora - timedelta(days=DIAS_CICLO_DIEGO["siembra"]),
+            planta=lavanda,
+            detalles="Siembra de Lavanda.",
+            foto=FOTOS_DIEGO["siembra"],
+        )
+
+        registrar(
+            huerto_b,
+            participante_b,
+            "cuidados",
+            ahora - timedelta(days=DIAS_CICLO_DIEGO["cuidados"]),
+            planta=lavanda,
+            detalles="Primer registro de cuidados.",
+            foto=FOTOS_DIEGO["cuidados"],
+        )
+
+        for dias in DIAS_RIEGOS_DIEGO:
+            registrar(
+                huerto_b,
+                participante_b,
+                "riego",
+                ahora - timedelta(days=dias),
+                planta=lavanda,
+                detalles="Riego de la lavanda.",
+            )
+
+        print("Diego completó cinco cuidados y riegos de la Lavanda.")
+
+        # ----------------------------------------------------
+        # 5.11. FORO: TEMAS CON RESPUESTA AUTOMÁTICA Y UN REPORTE
+        # ----------------------------------------------------
+
+        print("\n=== 11. PUBLICANDO TEMAS EN EL FORO ===")
+
+        tema_romero = crear_tema(
+            participante_a,
+            "¿Cómo seco el romero sin perder el aroma?",
+            "Cosechamos varias ramas y queremos secarlas sin que pierdan "
+            "el olor. ¿Qué método les ha funcionado en su huerto?",
+            planta=Planta.objects.get(codigo="romero"),
+        )
+
+        tema_lavanda = crear_tema(
+            participante_b,
+            "Mi lavanda ya tiene brotes nuevos",
+            "Después de cinco registros de cuidados y riegos aparecieron "
+            "los primeros brotes. ¿Cada cuánto conviene regarla ahora?",
+            planta=Planta.objects.get(codigo="lavanda"),
+        )
+
+        tema_menta = crear_tema(
+            responsable_a,
+            "Menta en maceta o directamente en la tierra",
+            "Queremos volver a sembrar menta en Los Aromos. ¿Funciona mejor "
+            "en maceta o en el bancal?",
+            planta=Planta.objects.get(codigo="menta"),
+        )
+
+        tema_semillas = crear_tema(
+            responsable_c,
+            "Intercambio de semillas entre comunidades",
+            "Los Cedros propone un intercambio de semillas entre las "
+            "comunidades de la red. ¿Quién se anima?",
+        )
+
+        responder(
+            responsable_a,
+            tema_romero.pk,
+            "Nosotros lo secamos a la sombra, en manojos colgados y en un "
+            "lugar ventilado.",
+        )
+
+        responder(
+            participante_a,
+            tema_lavanda.pk,
+            "Cuando aparecen los brotes conviene regar solo cuando la tierra "
+            "esté seca al tacto.",
+        )
+
+        respuesta_publicitaria = responder(
+            responsable_e,
+            tema_semillas.pk,
+            "Compra tus plantas medicinales al mejor precio en mi tienda en "
+            "línea. Escríbeme y te hago descuento.",
+        )
+
+        reportar(
+            responsable_c,
+            "respuesta",
+            respuesta_publicitaria.pk,
+            Reporte.Motivo.SPAM,
+            "Es publicidad y no tiene relación con el intercambio de semillas.",
+        )
+
+        print("Cuatro temas publicados; tres llevan respuesta automática.")
+        print("Una respuesta publicitaria quedó reportada, pendiente de moderación.")
+
+        # ----------------------------------------------------
+        # 5.12. PLANTA RETIRADA DEL CATÁLOGO
+        # ----------------------------------------------------
+
+        print("\n=== 12. RETIRANDO UNA PLANTA DEL CATÁLOGO ===")
+
+        # La Lavanda ya está elegida en La Esperanza y en un tema del foro:
+        # el retiro no las borra, solo las marca como retiradas.
+        retirar_planta(msp, "lavanda")
+
+        print("Lavanda retirada del catálogo por el MSP.")
+
+        # ----------------------------------------------------
+        # 5.13. REVISIÓN DEL MSP
+        # ----------------------------------------------------
+
+        print("\n=== 13. REVISANDO LOS HUERTOS COMO MSP ===")
+
+        # Quedan dos validados (A y C), uno rechazado con motivo (D) y dos
+        # pendientes (B y E), para mostrar los tres estados en el panel.
+        revisiones = (
+            (huerto_a, Huerto.EstadoValidacion.VALIDADO, ""),
+            (huerto_c, Huerto.EstadoValidacion.VALIDADO, ""),
+            (huerto_d, Huerto.EstadoValidacion.RECHAZADO, MOTIVO_RECHAZO),
+        )
+
+        for huerto, decision, motivo in revisiones:
+            huerto.refresh_from_db()
+
+            revision = revisar_huerto(
+                msp,
+                huerto.pk,
+                decision,
+                motivo=motivo,
+                configuracion_vista=marca_configuracion(huerto),
+            )
+
+            print(
+                f"  {huerto.comunidad.nombre} ({huerto.provincia}): "
+                f"{revision.get_estado_resultante_display()}"
+            )
+
+        print("Los huertos B y E quedan pendientes de revisión.")
+
+        # ----------------------------------------------------
+        # 5.14. VALIDACIÓN FINAL
+        # ----------------------------------------------------
+
+        print("\n=== 14. VERIFICANDO RESULTADOS ===")
 
         huerto_a.refresh_from_db()
         huerto_b.refresh_from_db()
@@ -772,6 +1189,95 @@ try:
                 "La Comunidad B no tiene exactamente un huerto."
             )
 
+        huertos = Huerto.objects.all()
+
+        if huertos.count() != 5:
+            raise RuntimeError(
+                f"Se esperaban 5 huertos y hay {huertos.count()}."
+            )
+
+        provincias = set(huertos.values_list("provincia", flat=True))
+
+        if len(provincias) != 4:
+            raise RuntimeError(
+                "Se esperaban huertos en 4 provincias y hay "
+                f"{len(provincias)}: {sorted(provincias)}."
+            )
+
+        if huertos.filter(latitud__isnull=True).exists() or huertos.filter(
+            longitud__isnull=True
+        ).exists():
+            raise RuntimeError("Algún huerto quedó sin coordenadas.")
+
+        estados = {
+            estado: huertos.filter(validacion_estado=estado).count()
+            for estado in Huerto.EstadoValidacion.values
+        }
+
+        if estados != {"pendiente": 2, "validado": 2, "rechazado": 1}:
+            raise RuntimeError(
+                f"Estados de validación inesperados: {estados}."
+            )
+
+        if not get_user_model().objects.get(username="demo_msp").es_msp:
+            raise RuntimeError("La cuenta demo_msp no es de supervisión.")
+
+        con_foto = Actividad.objects.exclude(evidencia="").count()
+
+        if con_foto != 6:
+            raise RuntimeError(
+                f"Se esperaban 6 actividades con foto y hay {con_foto}."
+            )
+
+        automaticas = Respuesta.objects.filter(automatica=True).count()
+
+        if automaticas != 3:
+            raise RuntimeError(
+                f"Se esperaban 3 respuestas automáticas y hay {automaticas}."
+            )
+
+        pendientes = Reporte.objects.filter(
+            estado=Reporte.Estado.PENDIENTE
+        ).count()
+
+        if pendientes != 1:
+            raise RuntimeError(
+                f"Se esperaba 1 reporte pendiente y hay {pendientes}."
+            )
+
+        retiradas = list(
+            Planta.objects.filter(activa=False).values_list(
+                "codigo", flat=True
+            )
+        )
+
+        if retiradas != ["lavanda"]:
+            raise RuntimeError(
+                f"Se esperaba solo la lavanda retirada y hay {retiradas}."
+            )
+
+        obtenidas_mateo = {
+            insignia["codigo"]
+            for insignia in insignias_de(participante_a)
+            if insignia["obtenida"]
+        }
+
+        if obtenidas_mateo != INSIGNIAS_MATEO:
+            raise RuntimeError(
+                f"Insignias de Mateo inesperadas: {sorted(obtenidas_mateo)}."
+            )
+
+        obtenidas_diego = {
+            insignia["codigo"]
+            for insignia in insignias_de(participante_b)
+            if insignia["obtenida"]
+        }
+
+        if obtenidas_diego != {"primera_siembra", "cuidador_constante"}:
+            raise RuntimeError(
+                f"Insignias de Diego inesperadas: {sorted(obtenidas_diego)}."
+            )
+
         print("Comunidad A:", comunidad_a.nombre)
         print("Huerto A ID:", huerto_a.pk)
         print(
@@ -784,6 +1290,22 @@ try:
 
         print("\nComunidad B:", comunidad_b.nombre)
         print("Huerto B ID:", huerto_b.pk)
+
+        print("\nActividades con foto:", con_foto)
+        print("Respuestas automáticas:", automaticas)
+        print("Reportes pendientes:", pendientes)
+        print("Plantas retiradas:", ", ".join(retiradas))
+        print("Insignias de Mateo:", ", ".join(sorted(obtenidas_mateo)))
+        print("Insignias de Diego:", ", ".join(sorted(obtenidas_diego)))
+
+        print("\nHuertos por provincia y estado:")
+
+        for huerto in huertos.select_related("comunidad").order_by("pk"):
+            print(
+                f"  {huerto.comunidad.nombre} | {huerto.provincia} | "
+                f"{huerto.latitud}, {huerto.longitud} | "
+                f"{huerto.get_validacion_estado_display()}"
+            )
 
         print("\n=== RESUMEN DE CUENTAS ===")
 
