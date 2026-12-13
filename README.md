@@ -58,8 +58,8 @@ Medidas sobre `main`:
 | Medida | Valor | Línea base V1 |
 |---|---|---|
 | Pruebas automáticas | 597 correctas | 188 |
-| Cobertura de líneas (coverage.py) | 97,2 % | 92,3 % |
-| Hallazgos de Ruff en todo el código | 122, todos en 8 archivos que vienen de V1 | 182 |
+| Cobertura de líneas (coverage.py) | 94,8 % | 92,3 % |
+| Hallazgos de Ruff en todo el código | 0 | 182 |
 | Catálogo cargado | 18 fichas, 13 guías, 23 opciones, 18 materiales y 29 eventos lunares (101 registros) | 89 registros |
 
 **Pendiente:**
@@ -356,7 +356,8 @@ Las pruebas usan una base temporal y no modifican `db.sqlite3`. Para escribir pr
 ```
 
 La configuración está en `codigo/pyproject.toml`: mide las aplicaciones del dominio y omite
-migraciones, `manage.py`, `wsgi.py`, `asgi.py` y `scripts/`. El informe muestra las líneas sin
+migraciones, los archivos de pruebas (tests.py, tests_*.py y cuentas/pruebas.py),
+manage.py, wsgi.py, asgi.py y scripts/. El informe muestra las líneas sin
 cubrir de cada archivo. La meta es ≥ 80 % por aplicación (RC-12). Los archivos `.coverage` y
 `htmlcov/` no se suben a Git.
 

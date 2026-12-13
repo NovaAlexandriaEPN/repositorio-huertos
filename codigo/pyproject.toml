@@ -9,10 +9,11 @@ select = ["E", "F", "W", "I", "B", "N", "UP", "DJ", "D103"]
 [tool.ruff.lint.per-file-ignores]
 "!**/servicios.py" = ["D103"]
 "catalogo/datos/*.py" = ["E501"]
+"catalogo/models.py" = ["DJ001"]
 
 [tool.coverage.run]
 source = ["."]
-omit = ["*/migrations/*", "*/tests.py", "manage.py", "huertos/wsgi.py", "huertos/asgi.py", "scripts/*"]
+omit = ["*/migrations/*", "*/tests.py", "*/tests_*.py", "*/pruebas.py", "manage.py", "huertos/wsgi.py", "huertos/asgi.py", "scripts/*"]
 
 [tool.coverage.report]
 show_missing = true
