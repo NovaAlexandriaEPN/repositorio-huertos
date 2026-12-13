@@ -70,7 +70,8 @@
       if (marcador) {
         marcador.setLatLng([lat, lon]);
       } else {
-        marcador = window.L.marker([lat, lon]).addTo(mapa);
+        // Texto alternativo en español; Leaflet pone «Marker» por defecto (D4).
+        marcador = window.L.marker([lat, lon], { alt: 'Ubicación del huerto' }).addTo(mapa);
       }
       if (centrar) {
         mapa.setView([lat, lon], Math.max(mapa.getZoom(), ZOOM_DETALLE));

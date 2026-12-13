@@ -18,26 +18,7 @@
   <div class="{% if user.is_authenticated %}app{% else %}app-publica{% endif %}">
     {% if user.is_authenticated %}
     <aside class="barra-lateral">
-      <div class="barra-lateral-cabeza">
-        <span class="marca"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>Huertos</span>
-
-        {# Menú de la cuenta: <details> lo abre y cierra sin JavaScript. #}
-        <details class="menu-cuenta">
-          <summary>
-            <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
-            <span class="usuario">{{ user.username }}</span>
-          </summary>
-          <ul class="list-unstyled">
-            <li><a href="{% url 'cuentas:perfil' %}"><svg class="icono" aria-hidden="true"><use href="#i-persona"/></svg>Mi perfil</a></li>
-            <li>
-              <form method="post" action="{% url 'cuentas:logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="boton-enlace"><svg class="icono" aria-hidden="true"><use href="#i-salir"/></svg>Cerrar sesión</button>
-              </form>
-            </li>
-          </ul>
-        </details>
-      </div>
+      <span class="marca"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg>Huertos</span>
 
       {% comment %}
       Menú por perfil. Cada dueño de una función agrega aquí su enlace con UNA línea:
@@ -108,6 +89,27 @@
         {% endif %}
       </nav>
 
+      {% comment %}
+      Menú de la cuenta: <details> lo abre y cierra sin JavaScript. Va después del menú
+      principal para que el orden del teclado siga al visual (D4); en celular el CSS lo
+      sube junto a la marca.
+      {% endcomment %}
+      <details class="menu-cuenta">
+        <summary>
+          <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+          <span class="usuario">{{ user.username }}</span>
+        </summary>
+        <ul class="list-unstyled">
+          <li><a href="{% url 'cuentas:perfil' %}"><svg class="icono" aria-hidden="true"><use href="#i-persona"/></svg>Mi perfil</a></li>
+          <li>
+            <form method="post" action="{% url 'cuentas:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="boton-enlace"><svg class="icono" aria-hidden="true"><use href="#i-salir"/></svg>Cerrar sesión</button>
+            </form>
+          </li>
+        </ul>
+      </details>
+
       <p class="pie-lateral">Huertos medicinales comunitarios<br>Nova Alexandria</p>
     </aside>
     {% else %}
@@ -121,7 +123,7 @@
     {% endif %}
 
     {# Las pantallas con tarjetas redefinen el bloque "ancho" como: contenido contenido-amplio #}
-    <main id="contenido" class="{% block ancho %}contenido{% endblock %}">
+    <main id="contenido" tabindex="-1" class="{% block ancho %}contenido{% endblock %}">
       {% include "componentes/mensajes.html" %}
       {% block contenido %}{% endblock %}
     </main>
