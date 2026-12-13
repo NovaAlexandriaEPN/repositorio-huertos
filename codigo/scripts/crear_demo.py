@@ -43,10 +43,15 @@ from comunidades.servicios import (
 )
 from cuentas.aviso import AVISO_DATOS_VERSION, REGLAS_FORO_VERSION, TERMINOS_VERSION
 from cuentas.servicios import registrar_usuario
+from supervision.servicios import marca_configuracion, revisar_huerto
 
 # ============================================================
 # 1. CONFIGURACIÓN DEL ESCENARIO
 # ============================================================
+
+# La contraseña de las cuentas nuevas no se guarda en el repositorio: se toma de
+# la variable de entorno DEMO_PASSWORD (la elige quien prepara la demostración).
+CONTRASENA_DEMO = os.environ.get("DEMO_PASSWORD", "")
 
 CUENTAS = {
     "responsable_a": {
@@ -73,10 +78,95 @@ CUENTAS = {
         "password": "T1erra!Semilla_Menta#65",
         "nacimiento": date(1997, 11, 5),
     },
+    "msp": {
+        "username": "demo_msp",
+        "nombre": "Carolina Supervisora MSP",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1985, 6, 30),
+    },
+    "responsable_c": {
+        "username": "demo_responsable_c",
+        "nombre": "Jorge Responsable Los Cedros",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1986, 9, 3),
+    },
+    "responsable_d": {
+        "username": "demo_responsable_d",
+        "nombre": "Paula Responsable El Manantial",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1992, 1, 24),
+    },
+    "responsable_e": {
+        "username": "demo_responsable_e",
+        "nombre": "Andres Responsable Tierra Viva",
+        "password": CONTRASENA_DEMO,
+        "nacimiento": date(1989, 12, 9),
+    },
 }
 
 NOMBRE_COMUNIDAD_A = "Huerto Medicinal Los Aromos"
 NOMBRE_COMUNIDAD_B = "Huerto Medicinal La Esperanza"
+NOMBRE_COMUNIDAD_C = "Huerto Medicinal Los Cedros"
+NOMBRE_COMUNIDAD_D = "Huerto Medicinal El Manantial"
+NOMBRE_COMUNIDAD_E = "Huerto Medicinal Tierra Viva"
+
+NOMBRES_COMUNIDADES = (
+    NOMBRE_COMUNIDAD_A,
+    NOMBRE_COMUNIDAD_B,
+    NOMBRE_COMUNIDAD_C,
+    NOMBRE_COMUNIDAD_D,
+    NOMBRE_COMUNIDAD_E,
+)
+
+# Cinco huertos en cuatro provincias (Pichincha tiene dos). Las coordenadas
+# están dentro del rango del Ecuador y las direcciones son ficticias.
+UBICACIONES = {
+    "a": {
+        "provincia": "Pichincha",
+        "parroquia": "Quito",
+        "direccion": "Dirección ficticia de demostración, Los Aromos",
+        "area_m2": "24.00",
+        "latitud": "-0.180700",
+        "longitud": "-78.467800",
+    },
+    "b": {
+        "provincia": "Pichincha",
+        "parroquia": "Quito",
+        "direccion": "Dirección ficticia de demostración, La Esperanza",
+        "area_m2": "24.00",
+        "latitud": "-0.229500",
+        "longitud": "-78.524900",
+    },
+    "c": {
+        "provincia": "Imbabura",
+        "parroquia": "San Francisco",
+        "direccion": "Dirección ficticia de demostración, Los Cedros",
+        "area_m2": "30.00",
+        "latitud": "0.351700",
+        "longitud": "-78.122300",
+    },
+    "d": {
+        "provincia": "Azuay",
+        "parroquia": "El Batán",
+        "direccion": "Dirección ficticia de demostración, El Manantial",
+        "area_m2": "18.50",
+        "latitud": "-2.900100",
+        "longitud": "-79.005900",
+    },
+    "e": {
+        "provincia": "Manabí",
+        "parroquia": "Picoazá",
+        "direccion": "Dirección ficticia de demostración, Tierra Viva",
+        "area_m2": "40.00",
+        "latitud": "-1.056200",
+        "longitud": "-80.454500",
+    },
+}
+
+MOTIVO_RECHAZO = (
+    "Las coordenadas no coinciden con la dirección indicada. Corrige la "
+    "ubicación en el mapa y vuelve a enviar el huerto para su revisión."
+)
 
 TELEFONO_FICTICIO = "0991234567"
 METODO_SIEMBRA = "semillas"
@@ -171,6 +261,18 @@ def comprobar_catalogo():
         )
 
 
+def comprobar_contrasena_demo():
+    """Comprueba que exista DEMO_PASSWORD, la contraseña de las cuentas nuevas."""
+
+    if not CONTRASENA_DEMO:
+        raise RuntimeError(
+            "Falta la variable de entorno DEMO_PASSWORD, que se usa como "
+            "contraseña de las cuentas nuevas de la demostración. Defínela "
+            "antes de ejecutar el script, por ejemplo:\n"
+            "  export DEMO_PASSWORD='<la contraseña que elijas>'"
+        )
+
+
 def comprobar_escenario_no_existe():
     """
     Evita duplicar las cuentas o comunidades de la demostración.
@@ -189,10 +291,7 @@ def comprobar_escenario_no_existe():
         ).values_list("username", flat=True)
     )
 
-    nombres = [
-        NOMBRE_COMUNIDAD_A,
-        NOMBRE_COMUNIDAD_B,
-    ]
+    nombres = list(NOMBRES_COMUNIDADES)
 
     comunidades_existentes = list(
         Comunidad.objects.filter(
@@ -248,15 +347,33 @@ def crear_cuenta(datos):
     )
 
 
-def configurar_huerto_demo(actor, direccion):
-    """Configura un huerto con opciones existentes del catálogo."""
+def crear_cuenta_msp(datos):
+    """
+    Crea una cuenta de supervisión del MSP.
+
+    El comando crear_cuenta_msp pide la contraseña por teclado, así que aquí
+    se usa el servicio de registro (con las tres aceptaciones) y se marca la
+    cuenta como supervisora.
+    """
+
+    usuario = crear_cuenta(datos)
+    usuario.es_msp = True
+    usuario.save(update_fields=["es_msp"])
+
+    return usuario
+
+
+def configurar_huerto_demo(actor, ubicacion):
+    """Configura un huerto con opciones existentes del catálogo y su ubicación."""
 
     return configurar_huerto(
         actor=actor,
-        provincia="Pichincha",
-        parroquia="Quito",
-        direccion=direccion,
-        area_m2="24.00",
+        provincia=ubicacion["provincia"],
+        parroquia=ubicacion["parroquia"],
+        direccion=ubicacion["direccion"],
+        area_m2=ubicacion["area_m2"],
+        latitud=ubicacion["latitud"],
+        longitud=ubicacion["longitud"],
         disenos=[
             obtener_opcion("diseno-tierra"),
         ],
@@ -369,11 +486,13 @@ print("\n=== PREPARANDO DEMOSTRACIÓN ===")
 comprobar_sqlite()
 comprobar_migraciones()
 comprobar_catalogo()
+comprobar_contrasena_demo()
 comprobar_escenario_no_existe()
 
 print("Base de datos SQLite verificada.")
 print("Migraciones aplicadas.")
 print("Catálogo verificado.")
+print("Contraseña de demostración (DEMO_PASSWORD) definida.")
 print("No existen cuentas ni comunidades de esta demostración.")
 
 
@@ -403,7 +522,24 @@ try:
             CUENTAS["participante_b"]
         )
 
-        print("Creadas las cuatro cuentas ficticias.")
+        msp = crear_cuenta_msp(
+            CUENTAS["msp"]
+        )
+
+        responsable_c = crear_cuenta(
+            CUENTAS["responsable_c"]
+        )
+
+        responsable_d = crear_cuenta(
+            CUENTAS["responsable_d"]
+        )
+
+        responsable_e = crear_cuenta(
+            CUENTAS["responsable_e"]
+        )
+
+        print("Creadas las cuatro cuentas de las comunidades A y B.")
+        print("Creada la cuenta del MSP y los responsables de C, D y E.")
 
         # ----------------------------------------------------
         # 5.2. COMUNIDADES
@@ -439,7 +575,34 @@ try:
             codigo_invitacion=comunidad_b.codigo_invitacion,
         )
 
-        print("Creadas las dos comunidades y sus participantes.")
+        comunidad_c = crear_comunidad(
+            actor=responsable_c,
+            nombre=NOMBRE_COMUNIDAD_C,
+            tipo=Comunidad.Tipo.BARRIO,
+            contacto_nombre=responsable_c.nombre_completo,
+            contacto_telefono=TELEFONO_FICTICIO,
+            contacto_correo="cedros@example.test",
+        )
+
+        comunidad_d = crear_comunidad(
+            actor=responsable_d,
+            nombre=NOMBRE_COMUNIDAD_D,
+            tipo=Comunidad.Tipo.BARRIO,
+            contacto_nombre=responsable_d.nombre_completo,
+            contacto_telefono=TELEFONO_FICTICIO,
+            contacto_correo="manantial@example.test",
+        )
+
+        comunidad_e = crear_comunidad(
+            actor=responsable_e,
+            nombre=NOMBRE_COMUNIDAD_E,
+            tipo=Comunidad.Tipo.BARRIO,
+            contacto_nombre=responsable_e.nombre_completo,
+            contacto_telefono=TELEFONO_FICTICIO,
+            contacto_correo="tierraviva@example.test",
+        )
+
+        print("Creadas las cinco comunidades y los participantes de A y B.")
 
         # ----------------------------------------------------
         # 5.3. HUERTOS
@@ -449,15 +612,30 @@ try:
 
         huerto_a = configurar_huerto_demo(
             responsable_a,
-            "Dirección ficticia de demostración, Los Aromos",
+            UBICACIONES["a"],
         )
 
         huerto_b = configurar_huerto_demo(
             responsable_b,
-            "Dirección ficticia de demostración, La Esperanza",
+            UBICACIONES["b"],
         )
 
-        print("Ambos huertos están configurados.")
+        huerto_c = configurar_huerto_demo(
+            responsable_c,
+            UBICACIONES["c"],
+        )
+
+        huerto_d = configurar_huerto_demo(
+            responsable_d,
+            UBICACIONES["d"],
+        )
+
+        huerto_e = configurar_huerto_demo(
+            responsable_e,
+            UBICACIONES["e"],
+        )
+
+        print("Los cinco huertos están configurados, con coordenadas.")
 
         # ----------------------------------------------------
         # 5.4. PLANTAS
@@ -729,10 +907,42 @@ try:
         print("Mateo conserva su nombramiento como Maestro.")
 
         # ----------------------------------------------------
-        # 5.10. VALIDACIÓN FINAL
+        # 5.10. REVISIÓN DEL MSP
         # ----------------------------------------------------
 
-        print("\n=== 10. VERIFICANDO RESULTADOS ===")
+        print("\n=== 10. REVISANDO LOS HUERTOS COMO MSP ===")
+
+        # Quedan dos validados (A y C), uno rechazado con motivo (D) y dos
+        # pendientes (B y E), para mostrar los tres estados en el panel.
+        revisiones = (
+            (huerto_a, Huerto.EstadoValidacion.VALIDADO, ""),
+            (huerto_c, Huerto.EstadoValidacion.VALIDADO, ""),
+            (huerto_d, Huerto.EstadoValidacion.RECHAZADO, MOTIVO_RECHAZO),
+        )
+
+        for huerto, decision, motivo in revisiones:
+            huerto.refresh_from_db()
+
+            revision = revisar_huerto(
+                msp,
+                huerto.pk,
+                decision,
+                motivo=motivo,
+                configuracion_vista=marca_configuracion(huerto),
+            )
+
+            print(
+                f"  {huerto.comunidad.nombre} ({huerto.provincia}): "
+                f"{revision.get_estado_resultante_display()}"
+            )
+
+        print("Los huertos B y E quedan pendientes de revisión.")
+
+        # ----------------------------------------------------
+        # 5.11. VALIDACIÓN FINAL
+        # ----------------------------------------------------
+
+        print("\n=== 11. VERIFICANDO RESULTADOS ===")
 
         huerto_a.refresh_from_db()
         huerto_b.refresh_from_db()
@@ -772,6 +982,39 @@ try:
                 "La Comunidad B no tiene exactamente un huerto."
             )
 
+        huertos = Huerto.objects.all()
+
+        if huertos.count() != 5:
+            raise RuntimeError(
+                f"Se esperaban 5 huertos y hay {huertos.count()}."
+            )
+
+        provincias = set(huertos.values_list("provincia", flat=True))
+
+        if len(provincias) != 4:
+            raise RuntimeError(
+                "Se esperaban huertos en 4 provincias y hay "
+                f"{len(provincias)}: {sorted(provincias)}."
+            )
+
+        if huertos.filter(latitud__isnull=True).exists() or huertos.filter(
+            longitud__isnull=True
+        ).exists():
+            raise RuntimeError("Algún huerto quedó sin coordenadas.")
+
+        estados = {
+            estado: huertos.filter(validacion_estado=estado).count()
+            for estado in Huerto.EstadoValidacion.values
+        }
+
+        if estados != {"pendiente": 2, "validado": 2, "rechazado": 1}:
+            raise RuntimeError(
+                f"Estados de validación inesperados: {estados}."
+            )
+
+        if not get_user_model().objects.get(username="demo_msp").es_msp:
+            raise RuntimeError("La cuenta demo_msp no es de supervisión.")
+
         print("Comunidad A:", comunidad_a.nombre)
         print("Huerto A ID:", huerto_a.pk)
         print(
@@ -784,6 +1027,15 @@ try:
 
         print("\nComunidad B:", comunidad_b.nombre)
         print("Huerto B ID:", huerto_b.pk)
+
+        print("\nHuertos por provincia y estado:")
+
+        for huerto in huertos.select_related("comunidad").order_by("pk"):
+            print(
+                f"  {huerto.comunidad.nombre} | {huerto.provincia} | "
+                f"{huerto.latitud}, {huerto.longitud} | "
+                f"{huerto.get_validacion_estado_display()}"
+            )
 
         print("\n=== RESUMEN DE CUENTAS ===")
 
