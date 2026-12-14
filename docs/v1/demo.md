@@ -1,5 +1,9 @@
 # Demostración del sistema de huertos medicinales
 
+> **Documento de la versión 1, conservado como registro.** El escenario vigente es el de la versión 2:
+> cuentas, preparación y recorrido en [`docs/v2/demo.md`](../v2/demo.md). Las contraseñas de la versión 1
+> se retiraron de este documento; `scripts/crear_demo.py` usa ahora la contraseña de `DEMO_PASSWORD`.
+
 ## 1. Objetivo
 
 Este documento describe cómo preparar y presentar un escenario ficticio del sistema de huertos medicinales.
@@ -99,14 +103,14 @@ Para volver a generar el escenario, se debe utilizar una base de datos de demost
 
 Todas las cuentas son ficticias y se crean mediante el servicio de registro de usuarios de la aplicación.
 
-| Rol | Usuario | Contraseña |
-|---|---|---|
-| Responsable de Los Aromos | \`demo_responsable_a\` | \`R3fugio!Luna_Cedro#72\` |
-| Participante de Los Aromos | \`demo_participante_a\` | \`M4nt4!Bosque_Romero#83\` |
-| Responsable de La Esperanza | \`demo_responsable_b\` | \`V3rde!Huerto_Lavanda#94\` |
-| Participante de La Esperanza | \`demo_participante_b\` | \`T1erra!Semilla_Menta#65\` |
+| Rol | Usuario |
+|---|---|
+| Responsable de Los Aromos | \`demo_responsable_a\` |
+| Participante de Los Aromos | \`demo_participante_a\` |
+| Responsable de La Esperanza | \`demo_responsable_b\` |
+| Participante de La Esperanza | \`demo_participante_b\` |
 
-Estas credenciales son únicamente para el entorno de demostración. No deben utilizarse en servicios reales ni reutilizarse para cuentas personales.
+La contraseña de todas las cuentas es la que se define en `DEMO_PASSWORD` al preparar la demostración (ver [`docs/v2/demo.md`](../v2/demo.md)). Estas cuentas son únicamente para el entorno de demostración. No deben utilizarse en servicios reales ni reutilizarse para cuentas personales.
 
 ## 5. Comunidades y huertos
 
@@ -217,7 +221,7 @@ Ingresar con:
 
 \`\`\`text
 Usuario: demo_responsable_a
-Contraseña: R3fugio!Luna_Cedro#72
+Contraseña: la definida en DEMO_PASSWORD
 \`\`\`
 
 Mostrar:
@@ -234,7 +238,7 @@ Cerrar la sesión e ingresar con:
 
 \`\`\`text
 Usuario: demo_participante_a
-Contraseña: M4nt4!Bosque_Romero#83
+Contraseña: la definida en DEMO_PASSWORD
 \`\`\`
 
 Mostrar:
@@ -277,7 +281,7 @@ Cerrar la sesión e ingresar con:
 
 \`\`\`text
 Usuario: demo_participante_b
-Contraseña: T1erra!Semilla_Menta#65
+Contraseña: la definida en DEMO_PASSWORD
 \`\`\`
 
 En el navegador, intentar acceder a:
