@@ -30,8 +30,8 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 
 ## Estado actual del proyecto
 
-Estado al 10 de diciembre de 2026. `main` integra los hitos H1 a H4 del
-[plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md):
+Estado al 13 de diciembre de 2026, día de la congelación del código (23:59). `main` integra los
+hitos H1 a H5 del [plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md):
 
 - **H1–H2:**
   - perfil MSP y su comando;
@@ -52,6 +52,10 @@ Estado al 10 de diciembre de 2026. `main` integra los hitos H1 a H4 del
   - fotos de evidencia en las actividades;
   - reportes y moderación del foro;
   - página de fuentes.
+- **H5:**
+  - escenario de demostración V2 con ocho cuentas y cinco huertos (G5);
+  - accesibilidad y diseño: contraste, foco visible, teclado y pantallas de 360 px (D4);
+  - Ruff sin hallazgos en todo el código.
 
 Medidas sobre `main`:
 
@@ -62,10 +66,8 @@ Medidas sobre `main`:
 | Hallazgos de Ruff en todo el código | 0 | 182 |
 | Catálogo cargado | 18 fichas, 13 guías, 23 opciones, 18 materiales y 29 eventos lunares (101 registros) | 89 registros |
 
-**Pendiente:**
-- para H5 (13 de diciembre, congelación del código): escenario de demostración V2 (G5) y
-  revisión de accesibilidad y diseño (D4);
-- del 14 al 16 de diciembre: ejecución formal de los casos CP-01 a CP-23.
+**Pendiente:** del 14 al 16 de diciembre se ejecutan formalmente los casos CP-01 a CP-23. Desde
+la congelación solo entran correcciones de defectos.
 
 Las pruebas automáticas son comprobaciones de desarrollo y no reemplazan los casos formales.
 
@@ -409,23 +411,30 @@ No existe registro público de cuentas MSP: se crean con un comando, dentro de `
 
 ### 6.2 Escenario de demostración
 
-El escenario ficticio se crea sobre una base preparada con `migrate` y `cargar_catalogo` (3.5):
+El escenario ficticio de la versión 2 se crea sobre una base nueva, preparada con `migrate` y
+`cargar_catalogo` (3.5). La contraseña de todas sus cuentas se toma de la variable de entorno
+`DEMO_PASSWORD`, que elige quien prepara la demostración y nunca se guarda en el repositorio.
+Dentro de `codigo/`:
 
 ```powershell
+$entrada = Read-Host "Contraseña de la demostración" -AsSecureString
+$env:DEMO_PASSWORD = [System.Net.NetworkCredential]::new('', $entrada).Password
 & ..\.venv\Scripts\python.exe manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
 ```
 
-- Crea dos comunidades en Pichincha (Huerto Medicinal Los Aromos y La Esperanza), cuatro cuentas
-  ficticias (`demo_responsable_a`, `demo_participante_a`, `demo_responsable_b` y
-  `demo_participante_b`), actividades de un ciclo avanzado y un Maestro.
-- El script se detiene sin tocar nada si las cuentas ya existen.
-- Guarda una copia en `codigo/copias/demo_huertos.sqlite3`. La base y sus copias nunca se suben
-  a Git.
-- Para probar las funciones del MSP, crea además una cuenta con `crear_cuenta_msp` (6.1).
-- Las cuentas y el recorrido están en [`docs/v1/demo.md`](docs/v1/demo.md).
-
-> El escenario V2, con la cuenta MSP, huertos en varias provincias con coordenadas, temas del
-> foro y contraseñas tomadas de una variable de entorno, se completa en G5 (13 de diciembre).
+- Crea ocho cuentas ficticias: la cuenta MSP `demo_msp`; las de Los Aromos
+  (`demo_responsable_a` y `demo_participante_a`); las de La Esperanza (`demo_responsable_b` y
+  `demo_participante_b`); y las responsables de Los Cedros, El Manantial y Tierra Viva
+  (`demo_responsable_c`, `demo_responsable_d` y `demo_responsable_e`).
+- Crea cinco huertos en cuatro provincias, con coordenadas y los tres estados de validación;
+  actividades con foto; insignias; temas con respuesta automática; un reporte pendiente; y una
+  planta retirada.
+- Antes de crear nada comprueba la base, las migraciones, el catálogo y `DEMO_PASSWORD`. Se
+  detiene sin tocar nada si las cuentas o comunidades ya existen.
+- Guarda una copia en `codigo/copias/demo_huertos.sqlite3`. La base, sus copias y las fotos de
+  `media/` nunca se suben a Git.
+- Las cuentas, los datos de cada función y el recorrido sugerido están en
+  [`docs/v2/demo.md`](docs/v2/demo.md).
 
 ### 6.3 Respaldar la base de trabajo
 
@@ -537,6 +546,7 @@ repositorio-huertos/
         |-- 02_Arquitectura_V2_Django.md
         |-- 03_Plan_de_trabajo_V2.md
         |-- despliegue.md
+        |-- demo.md            # cuentas y recorrido de la demostración
         |-- capturas/          # capturas del README
         `-- pruebas/resultados.md
 ```
@@ -581,11 +591,12 @@ corresponde, archivos `tests_<función>.py`.
 | [Plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md) | Tareas por integrante, hitos y casos de prueba con su ejecutor |
 | [Despliegue](docs/v2/despliegue.md) | PythonAnywhere: instalación, redespliegue, respaldo y problemas frecuentes |
 | [Casos de prueba V2](docs/v2/pruebas/resultados.md) | CP-01 a CP-23, línea base y resultados |
+| [Demostración V2](docs/v2/demo.md) | Cuentas ficticias, datos de cada función y recorrido |
 | [Capturas](docs/v2/capturas/) | Pantallas del README |
 | [Alcance V1](docs/v1/01_Alcance_V1_Huertos_Medicinales.md) | Funciones de la versión 1 e historias HU-001 a HU-012 |
 | [Arquitectura V1](docs/v1/02_Arquitectura_V1_Django.md) | Organización técnica de la versión 1 |
 | [Plan de trabajo V1](docs/v1/03_Plan_de_trabajo_V1.md) | Tareas y fechas de la versión 1 |
-| [Guion de la demo V1](docs/v1/demo.md) | Cuentas ficticias y recorrido |
+| [Guion de la demo V1](docs/v1/demo.md) | Recorrido de la versión 1 (sin contraseñas) |
 | [Diseño V1](docs/v1/diseno/README.md) | Pantallas, recorrido, bocetos y guía de estilo |
 
 Las historias de usuario de la versión 2 (HU-001 a HU-024) están en el documento Word del
