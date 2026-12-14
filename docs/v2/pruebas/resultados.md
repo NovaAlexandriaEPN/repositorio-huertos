@@ -11,6 +11,7 @@
 
 ## Datos generales de preparación
 
+- **Commit que se prueba (G6): `e5ace29`** (`e5ace294feec83de82a4baaa398dc859dfa95955`), el último commit de `main`; no ha cambiado desde el domingo 13 de diciembre a las 21:43. Todos los casos se ejecutan sobre él: `git fetch origin` y `git switch --detach e5ace29`. El despliegue de PythonAnywhere corre `e74a222`, que tiene el mismo código en `codigo/` (solo cambia `docs/v2/despliegue.md`). Si entra una corrección de defectos después, se anota en *Observado* con el commit nuevo.
 - Base nueva con `python manage.py migrate` y `python manage.py cargar_catalogo`. Servidor local en `http://127.0.0.1:8000/` para CP-01 a CP-09. CP-10 se ejecuta en el despliegue `https://huertosnova.pythonanywhere.com` y en un equipo limpio.
 - Contraseña de las cuentas de prueba: `Huerto-Prueba-2026!`. Cuentas: `cp_ana` (Ana Lucía Pérez), `cp_luis` (Luis Andrade), `cp_rosa` (Rosa Mena) y `cp_omar` (Omar Salazar). Los datos completos están en el caso que las crea.
 - Todas las cuentas nuevas aceptan las **tres** condiciones al registrarse: términos y condiciones (versión 1.0), aviso de datos (versión 2.0) y reglas del foro (versión 1.0).
@@ -62,7 +63,7 @@ python manage.py shell -c "from datetime import date; from django.utils import t
 
 ## Datos de preparación de CP-17 a CP-23
 
-- **CP-17 a CP-20 se ejecutan sobre el commit publicado el lunes 14 de diciembre a las 09:00** (tarea G6), con la base de CP-01 a CP-16 ya cargada. CP-18 y CP-19 usan el despliegue `https://huertosnova.pythonanywhere.com`; CP-20 usa `codigo/` en el equipo del ejecutor. CP-21 a CP-23 pueden ejecutarse en local.
+- **CP-17 a CP-20 se ejecutan sobre el commit congelado `e5ace29`** (el de «Datos generales de preparación», tarea G6), con la base de CP-01 a CP-16 ya cargada. CP-18 y CP-19 usan el despliegue `https://huertosnova.pythonanywhere.com`; CP-20 usa `codigo/` en el equipo del ejecutor. CP-21 a CP-23 pueden ejecutarse en local.
 - Cuentas ya existentes: `cp_ana`, `cp_luis`, `cp_rosa`, `cp_omar`, `cp_v1`, `cp_msp` y `cp_msp2`. Contraseña de las cuentas de prueba: `Huerto-Prueba-2026!`. La contraseña de las cuentas MSP no se escribe en el repositorio.
 - Cuenta nueva para CP-22 y CP-23: `cp_gema` (Gema Torres, 1991-07-07, Femenino), que crea la comunidad «Huerto Gemelo» (tipo Familia, contacto Gema Torres, 0987654321, gema.torres@example.com; Azuay, parroquia San Sebastián, dirección Calle Ficticia 1, 12.00 m², diseño Tierra, cerca Viva, suelo Arcilloso, agua Río, abono Compost).
 - Archivos de imagen de CP-23 y CP-18: los mismos de CP-14 (`valida.jpg` con ubicación GPS en los metadatos, `valida.png`, `falsa.jpg`, `animada.gif`, `pesada.jpg` y `enorme.png`).
