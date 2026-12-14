@@ -108,32 +108,47 @@ grep -rnE "^\s*(from|import) (supervision|mapa)(\.|\s|$)" . --include=*.py \
 
 Medida sobre la etiqueta `v1.0` con coverage.py 7.18.0 y Ruff 0.17.6, según `codigo/pyproject.toml`. Se compara con V2 al final.
 
-| Métrica | V1 (`v1.0`) | V2 |
+La columna V2 se midió el lunes 14 de diciembre de 2026 sobre el commit congelado `e5ace29`, desde `codigo/` y con los comandos de CP-20, con las mismas versiones de coverage.py y Ruff, Python 3.13.18 y Django 5.2.18 en Linux.
+
+| Métrica | V1 (`v1.0`) | V2 (`e5ace29`) |
 |---|---|---|
-| Pruebas automáticas | 188 de 188 correctas | pendiente |
-| Cobertura total de líneas | 92.3 % (1562 sentencias, 121 sin cubrir) | pendiente |
-| Hallazgos de Ruff | 182 | pendiente |
+| Pruebas automáticas | 188 de 188 correctas | 597 de 597 correctas (66 s) |
+| Cobertura total de líneas | 92.3 % (1562 sentencias, 121 sin cubrir) | 94.8 % (3527 sentencias, 182 sin cubrir) |
+| Hallazgos de Ruff | 182 | 0 |
 
 ### Cobertura por módulo
 
 | Módulo | V1 | V2 |
-|---|---:|---|
-| `actividades` | 85.5 % | pendiente |
-| `catalogo` | 95.6 % | pendiente |
-| `comunidades` | 94.3 % | pendiente |
-| `cuentas` | 95.6 % | pendiente |
-| `huertos` | 97.5 % | pendiente |
+|---|---:|---:|
+| `actividades` | 85.5 % | 91.3 % |
+| `catalogo` | 95.6 % | 98.2 % |
+| `comunidades` | 94.3 % | 95.2 % |
+| `cuentas` | 95.6 % | 94.0 % |
+| `huertos` | 97.5 % | 95.5 % |
+| `foro` (nuevo en V2) | no existía | 94.3 % |
+| `mapa` (nuevo en V2) | no existía | 100.0 % |
+| `supervision` (nuevo en V2) | no existía | 94.3 % |
+
+Las ocho aplicaciones superan el 80 % que exige RC-12; la más baja es `actividades` con 91.3 %. `cuentas` y `huertos` bajan 1.6 y 2.0 puntos frente a V1 porque V2 les añadió código nuevo (comando de la cuenta MSP, middleware, imágenes) que las pruebas aún no recorren por completo.
 
 ### Hallazgos de Ruff por módulo
 
 | Módulo | V1 | V2 |
-|---|---:|---|
-| `actividades` | 110 | pendiente |
-| `catalogo` | 51 | pendiente |
-| `comunidades` | 19 | pendiente |
-| `scripts` | 2 | pendiente |
-| `cuentas` | 0 | pendiente |
-| `huertos` | 0 | pendiente |
+|---|---:|---:|
+| `actividades` | 110 | 0 |
+| `catalogo` | 51 | 0 |
+| `comunidades` | 19 | 0 |
+| `scripts` | 2 | 0 |
+| `cuentas` | 0 | 0 |
+| `huertos` | 0 | 0 |
+| `foro`, `mapa`, `supervision` (nuevos en V2) | no existían | 0 |
+
+`ruff check .` termina con «All checks passed!» y `ruff check --select D103 .` también: RC-11 se cumple.
+
+Dos cambios de configuración desde la línea base, para que la comparación sea honesta:
+
+- **Cobertura.** `coverage` ahora omite también `tests_*.py` y `pruebas.py`. V1 no tenía esos archivos, así que su cifra no cambia. Con la configuración anterior V2 habría dado 97.2 %, inflada por contar el código de las propias pruebas.
+- **Ruff.** `catalogo/models.py` ignora la regla DJ001: los 11 campos de texto con `null=True` se dejaron tal cual porque el catálogo los usa de forma intencional. Los 11 hallazgos de DJ001 de V1 no se corrigieron, se silenciaron. Sin ese ignore, `ruff check .` daría 11 hallazgos en V2, no 0. El resto de los 182 de V1 se corrigió en el código.
 
 Medido con Python 3.13.18 en Linux. En `v1.0` el código está en la raíz, así que `pyproject.toml` se copió allí para medir; no se modificó nada de V1.
 
@@ -145,7 +160,7 @@ Ejecuta las pruebas automáticas y registra qué líneas del código se ejecutar
 porcentaje de sus sentencias que alguna prueba recorrió, por ejemplo 85.5 % en `actividades` significa que 65 de
 sus 447 sentencias no las ejecuta ninguna prueba. No dice que las pruebas sean buenas, solo qué código nunca se
 comprueba. La meta de RC-12 es al menos 80 % en las aplicaciones del dominio. Se miden las aplicaciones y `huertos/`,
-y se omiten las migraciones, los `tests.py`, `manage.py`, `wsgi.py`, `asgi.py` y `scripts/`.
+y se omiten las migraciones, los `tests.py` y `tests_*.py`, `pruebas.py`, `manage.py`, `wsgi.py`, `asgi.py` y `scripts/`.
 
 ### Análisis estático (Ruff)
 
