@@ -2,7 +2,7 @@
 
 Huertos en PythonAnywhere
 
-Documento 1.0 | 30 de noviembre de 2026 | Responsable: Juan Chugá (J2)
+Documento 1.1 | 13 de diciembre de 2026 (despliegue final, J9) | Responsable: Juan Chugá
 
 Este documento explica cómo está publicada la aplicación, cómo se vuelve a desplegar después de integrar cambios, cómo se respalda y restaura la base de datos y qué hacer ante los errores más comunes. Está dirigido a quien despliega (Juan) y a quien lo reemplaza en una emergencia (Bryan).
 
@@ -18,8 +18,9 @@ Este documento explica cómo está publicada la aplicación, cómo se vuelve a d
 | Correo de la cuenta | Correo del titular (Juan) |
 | Acceso | Juan (titular) y Bryan (emergencias).|
 | Primer despliegue | 30-11-2026 13:09 |
-| Commit desplegado | 933e807 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #29 from NovaAlexandriaEPN/juanChuga |
-| Vigencia de la aplicación web | Hasta 30 de diciembre de 2026 |
+| Commit del primer despliegue | 933e807 (Merge pull request #29 from NovaAlexandriaEPN/juanChuga) |
+| Despliegue final | 13-12-2026, commit e74a222, con base nueva (sección 5.1) |
+| Vigencia de la aplicación web | Un mes. Se renueva cada mes con **Run until 1 month from today** en la pestaña **Web**, donde aparece la fecha de vencimiento vigente. Debe cubrir la entrega del 21 de diciembre de 2026. |
 
 ## 2. Entorno del servidor
 
@@ -100,7 +101,7 @@ En la pestaña **Web**:
    | `/static/` | `/home/huertosnova/repositorio-huertos/codigo/staticfiles` |
    | `/media/` | `/home/huertosnova/repositorio-huertos/codigo/media` |
 
-   Cuando `settings.py` tenga `STATIC_ROOT` (tarea B1), el mapeo `/static/` cambia a `/home/huertosnova/repositorio-huertos/codigo/staticfiles` y cada redespliegue ejecuta `collectstatic` (sección 5).
+   `settings.py` define `STATIC_ROOT = staticfiles`, así que cada redespliegue ejecuta `collectstatic` (sección 5).
 5. **Security**: activar **Force HTTPS**.
 6. Pulsar **Reload** y después **Run until 1 month from today**.
 
@@ -140,15 +141,15 @@ Solo los nombres; los valores secretos están únicamente en el servidor.
 | `DJANGO_SECRET_KEY` | Clave propia del servidor | WSGI y `postactivate` (la misma) |
 | `DJANGO_DEBUG` | `0` | WSGI y `postactivate` |
 | `DJANGO_ALLOWED_HOSTS` | `huertosnova.pythonanywhere.com` | WSGI y `postactivate` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://huertosnova.pythonanywhere.com` |  En `settings.py` (B1) |
-| `DJANGO_SSL_REDIRECT` | `0` (verificado en B1, sección 9) | En `settings.py` (B1) |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://huertosnova.pythonanywhere.com` | WSGI y `postactivate` |
+| `DJANGO_SSL_REDIRECT` | `0` (sección 9) | WSGI y `postactivate` |
 | `DEMO_PASSWORD` | Contraseña de las cuentas ficticias | Solo en la consola, al ejecutar `crear_demo.py` (J9) |
 
 Si se cambia una variable, se cambia en los dos lugares y se pulsa **Reload**.
 
 ## 5. Redespliegue
 
-Se hace después de cada hito integrado en `main` (H2, H3, H4 y H5) y después de las correcciones del 13 de diciembre.
+Se hizo después de cada hito integrado en `main` (H1 a H4) y se hace para cada corrección de defectos que entre después de la congelación. H5 se desplegó con una base nueva (sección 5.1).
 
 ```bash
 workon huertos
@@ -165,6 +166,61 @@ python manage.py check --deploy
 Después pulsar **Reload** en la pestaña **Web** y hacer la prueba de humo (sección 7). Anotar cada redespliegue en el registro de la sección 10.
 
 Si `git pull --ff-only` falla, alguien modificó archivos dentro del servidor. No se corrige nada en el servidor: se revisa con `git status`, se descartan los cambios locales con autorización de Juan y se repite.
+
+### 5.1 Despliegue final con base nueva (J9)
+
+Se hizo el 13 de diciembre de 2026, con el código congelado (H5). Reemplaza la base usada durante el desarrollo por una base limpia con el catálogo, una cuenta MSP para los casos de prueba y el escenario de demostración. Para repetirlo, por ejemplo en CP-19 al comprobar que el despliegue es reproducible, se siguen los mismos pasos.
+
+1. En la pestaña **Web**, pulsar **Disable** para que nadie use la aplicación durante el cambio.
+2. En una consola Bash, apartar la base y las fotos anteriores (no se borran) y crear la base nueva:
+
+   ```bash
+   workon huertos
+   cd ~/repositorio-huertos/codigo
+   git pull --ff-only
+   pip install -r requirements.txt
+   mv db.sqlite3 copias/db-antes-final-$(date +%Y%m%d-%H%M).sqlite3
+   mv media copias/media-antes-final-$(date +%Y%m%d-%H%M)
+   mkdir -p media
+   python manage.py migrate
+   python manage.py cargar_catalogo
+   python manage.py collectstatic --noinput
+   python manage.py check --deploy
+   ```
+
+   `cargar_catalogo` crea 101 registros nuevos y `check --deploy` solo muestra W005, W008 y W021 (sección 9).
+
+3. Crear la cuenta MSP que usan los casos de prueba (CP-10). El comando pide la contraseña dos veces sin mostrarla:
+
+   ```bash
+   python manage.py crear_cuenta_msp --username cp_msp --nombre "Supervisión MSP Pruebas"
+   ```
+
+4. Crear el escenario de demostración ([`demo.md`](demo.md)). `read -rs` pide la contraseña de las ocho cuentas sin mostrarla ni dejarla en el historial:
+
+   ```bash
+   read -rs DEMO_PASSWORD; export DEMO_PASSWORD
+   python manage.py shell -c "import runpy; runpy.run_path('scripts/crear_demo.py', run_name='__main__')"
+   unset DEMO_PASSWORD
+   ls -lh copias/
+   ```
+
+   El script termina con «DEMOSTRACIÓN PREPARADA CORRECTAMENTE» y guarda la copia `copias/demo_huertos.sqlite3`.
+
+5. En la pestaña **Web**, pulsar **Enable**, **Reload** y **Run until 1 month from today**.
+6. Hacer la prueba de humo (sección 7) con `demo_participante_a`, `demo_responsable_a`, `demo_msp` y `cp_msp`, ejecutar las pruebas en el servidor (sección 8) y anotar el despliegue en la sección 10.
+
+La base nueva no conserva las cuentas anteriores: quien ejecute casos en el despliegue se registra de nuevo. La base y las fotos anteriores quedan en `copias/` y se recuperan como en la sección 6, devolviendo además la carpeta `copias/media-antes-final-...` a `media`.
+
+**Volver al estado inicial de la demostración** (por ejemplo, después de ensayar el recorrido o de ejecutar casos que cambian datos):
+
+```bash
+cd ~/repositorio-huertos/codigo
+cp db.sqlite3 copias/db-$(date +%Y%m%d-%H%M).sqlite3
+cp copias/demo_huertos.sqlite3 db.sqlite3
+```
+
+Después pulsar **Reload**. Las fotos de la demostración siguen en `media/`; las que se suban después quedan sin uso y no afectan a la aplicación.
 
 ## 6. Respaldo y restauración
 
@@ -188,7 +244,7 @@ cp copias/db-AAAAMMDD-HHMM.sqlite3 db.sqlite3
 
 Después pulsar **Reload** y hacer la prueba de humo. La restauración se prueba una vez como parte de CP-19.
 
-**Espacio en disco:** el plan gratuito tiene 512 MB. Se revisa con `du -sh ~/repositorio-huertos/codigo/copias ~/repositorio-huertos/codigo/media` y se borran los respaldos más antiguos si hace falta, conservando siempre los dos últimos.
+**Espacio en disco:** el plan gratuito tiene 512 MB. Se revisa con `du -sh ~/repositorio-huertos/codigo/copias ~/repositorio-huertos/codigo/media` y se borran los respaldos más antiguos si hace falta, conservando siempre los dos últimos y `demo_huertos.sqlite3`.
 
 ## 7. Prueba de humo
 
@@ -198,7 +254,7 @@ Después de cada despliegue o restauración:
 2. `http://huertosnova.pythonanywhere.com` redirige a `https://`.
 3. Iniciar sesión con una cuenta ficticia, abrir Mi huerto y el catálogo con fotos.
 4. Una dirección inexistente, como `/no-existe/`, muestra una página de error simple, sin la pantalla de depuración de Django.
-5. Desde que existan: mapa, foro y panel MSP abren sin error.
+5. Mapa, foro, reportes del foro, rankings, página de fuentes y, con una cuenta MSP, el panel de huertos abren sin error. Mi huerto muestra el gemelo digital y las insignias.
 6. Repetir los pasos 1 y 3 desde un celular con datos móviles.
 
 ## 8. Pruebas automáticas en el servidor
@@ -211,7 +267,10 @@ cd ~/repositorio-huertos/codigo
 python manage.py test
 ```
 
-Resultado del primer despliegue: Ran 188 tests in 35.336s OK
+| Despliegue | Resultado en el servidor (Python 3.13.1) |
+| --- | --- |
+| Primer despliegue (V1, 30/11/2026) | Ran 188 tests in 35.336s OK |
+| Despliegue final (J9, 13/12/2026, e74a222) | Ran 597 tests in 195.613s OK |
 
 ## 9. Seguridad y advertencias de `check --deploy`
 
@@ -224,17 +283,15 @@ python manage.py check --deploy
 - **HTTPS:** lo fuerza la opción *Force HTTPS* de PythonAnywhere (las peticiones a `http://huertosnova.pythonanywhere.com` devuelven `302` hacia `https://`).
 - **Cabecera `X-Forwarded-Proto`:** Comprobado en `huertosnova.pythonanywhere.com` el 4 de diciembre de 2026 (B1-02): PythonAnywhere **no** envía `HTTP_X_FORWARDED_PROTO` (`None`), aunque sí informa el protocolo por WSGI (`wsgi.url_scheme = 'https'` y `HTTPS = 'on'`). Por tanto, en producción se configura `DJANGO_SSL_REDIRECT=0` (sin `SECURE_PROXY_SSL_HEADER`, evitando bucles de redirección) y la redirección HTTP → HTTPS queda a cargo de *Force HTTPS* de la plataforma.
 
-Advertencias que se aceptan y por qué (las completa Bryan en B4):
+Con la configuración de producción, `check --deploy` solo muestra estas tres advertencias, que se aceptan por el dominio compartido `pythonanywhere.com`:
 
 | Advertencia | Justificación |
 | --- | --- |
-| [COMPLETAR en B4] | [COMPLETAR en B4] |
+| `security.W005` | HSTS sin `includeSubDomains`: el equipo no controla los demás subdominios de `pythonanywhere.com`. |
+| `security.W008` | `SECURE_SSL_REDIRECT` desactivado (`DJANGO_SSL_REDIRECT=0`): la redirección a HTTPS la hace *Force HTTPS* de la plataforma, como se explica arriba. |
+| `security.W021` | Sin *preload* de HSTS, por la misma razón que W005. |
 
-Advertencias que se esperan por el dominio compartido `pythonanywhere.com`:
-
-- `security.W005`: HSTS sin subdominios, porque el equipo no controla los demás subdominios de `pythonanywhere.com`.
-- `security.W021`: sin *preload* de HSTS, por la misma razón.
-- `security.W008`: solo si `DJANGO_SSL_REDIRECT=0`, porque la redirección la hace la plataforma.
+Cualquier otra advertencia o error se corrige antes de pulsar **Reload**.
 
 ## 10. Registro de despliegues
 
@@ -245,7 +302,7 @@ Advertencias que se esperan por el dominio compartido `pythonanywhere.com`:
 | 5/12/2026 | H2 de V2 en `codigo/` (JH-02)| ecaddab | Juan | db-20261206-0245.sqlite3 | Aprobada |
 | 9/12/2026 | H3 de V2 en `codigo/` (JH-03)| dc9a422 | Juan | db-20261210-0000.sqlite3 | Aprobada |
 | 10/12/2026 | H4 de V2 en `codigo/` (JH-04)| 5dc4a35 | Juan | db-20261211-0159.sqlite3 | Aprobada |
-
+| 13/12/2026 | Despliegue final de V2 con base nueva (J9) | e74a222 | Juan | db-antes-final-20261214-0221.sqlite3 | Aprobada |
 
 ## 11. Problemas frecuentes
 
@@ -256,7 +313,7 @@ Lo primero es revisar **Web** → **Log files** → **Error log** (al final del 
 | «Something went wrong», `ModuleNotFoundError: No module named 'huertos'` | La ruta del WSGI o de *Source code* no apunta a `.../repositorio-huertos/codigo`, o el clon es anterior a la carpeta `codigo/`. | Revisar `path` en el WSGI (con guion, sin `/` al final) y ejecutar `git pull --ff-only`. Ocurrió en el primer despliegue: La ruta del WSGI fue incorrecta. |
 | `ImproperlyConfigured: Falta la variable de entorno DJANGO_SECRET_KEY` | Falta la clave en el WSGI, o en `postactivate` si el error es en la consola. | Corregir y pulsar **Reload**, o ejecutar `workon huertos` de nuevo. |
 | `Bad Request (400)` | `DJANGO_ALLOWED_HOSTS` no coincide con `huertosnova.pythonanywhere.com`. | Corregir en el WSGI y en `postactivate`. |
-| Página sin estilos | El mapeo `/static/` está mal escrito o, desde B1, faltó `collectstatic`. | Revisar la sección 3.4 o ejecutar `collectstatic`. |
+| Página sin estilos | El mapeo `/static/` está mal escrito o faltó `collectstatic`. | Revisar la sección 3.4 o ejecutar `collectstatic`. |
 | `no such table` | Faltó `migrate` en `codigo/` o la base está en otra carpeta. | `cd ~/repositorio-huertos/codigo` y `python manage.py migrate`. |
 | Imágenes del foro no se ven | Falta el mapeo `/media/` o la carpeta `media/`. | Revisar la sección 3.4 y ejecutar `mkdir -p media`. |
 | El mapa muestra «403 Access blocked» de OpenStreetMap | OpenStreetMap exige la cabecera `Referer` y Django envía `Referrer-Policy: same-origin`, que la omite. Ocurrió en H2 (5/12/2026). | La capa de teselas usa `referrerPolicy: 'strict-origin-when-cross-origin'` (solo se envía el origen del sitio) y la URL `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, en `ubicacion.js` y en `mapa.js`. Después de cambiarlo: `collectstatic`, **Reload** y recargar el navegador con Ctrl + F5. |
