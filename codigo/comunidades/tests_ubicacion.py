@@ -22,6 +22,10 @@ from comunidades.ubicacion import (
 )
 from cuentas.pruebas import con_aceptaciones_vigentes
 
+MENSAJE_PAREJA = 'Debes ingresar tanto la latitud como la longitud, o dejar ambas vacías.'
+MENSAJE_RANGO_LATITUD = 'La latitud debe estar entre -5.1 y 1.7 (rango del Ecuador).'
+MENSAJE_RANGO_LONGITUD = 'La longitud debe estar entre -92.1 y -75.1 (rango del Ecuador).'
+
 
 class ValidarCoordenadasTests(SimpleTestCase):
     def test_ambas_vacias_devuelve_none_none(self):
@@ -103,6 +107,22 @@ class ValidarCoordenadasTests(SimpleTestCase):
             with self.subTest(lat=lat, lon=lon):
                 with self.assertRaises(ValidationError):
                     validar_coordenadas(lat, lon)
+
+    def test_cada_error_se_asigna_a_su_campo(self):
+        casos = [
+            ('-0.180653', '', {'longitud': [MENSAJE_PAREJA]}),
+            ('', '-78.467838', {'latitud': [MENSAJE_PAREJA]}),
+            ('-5.2', '-75.0', {'latitud': [MENSAJE_RANGO_LATITUD], 'longitud': [MENSAJE_RANGO_LONGITUD]}),
+            ('abc', '-78.1234567', {
+                'latitud': ['La latitud debe ser un número válido.'],
+                'longitud': ['La longitud puede tener como máximo 6 decimales.'],
+            }),
+        ]
+        for lat, lon, esperado in casos:
+            with self.subTest(lat=lat, lon=lon):
+                with self.assertRaises(ValidationError) as contexto:
+                    validar_coordenadas(lat, lon)
+                self.assertEqual(contexto.exception.message_dict, esperado)
 
 
 class RecursosUbicacionTests(SimpleTestCase):
@@ -236,6 +256,63 @@ class ConfigurarUbicacionHuertoTests(TestCase):
                 respuesta = self.client.post(self.url, self._datos_base(**extra))
                 self.assertEqual(respuesta.status_code, 200)
                 self.assertFalse(Huerto.objects.filter(comunidad=self.comunidad).exists())
+
+    def test_cada_error_de_ubicacion_sale_una_sola_vez_y_en_su_campo(self):
+        """D-06: sin mensajes repetidos, sin dos redacciones y sin los textos de Django."""
+        self.client.force_login(self.responsable)
+        casos = [
+            ('-5.2', '-78.4', {'latitud': MENSAJE_RANGO_LATITUD}),
+            ('1.8', '-78.4', {'latitud': MENSAJE_RANGO_LATITUD}),
+            ('-0.18', '-75.0', {'longitud': MENSAJE_RANGO_LONGITUD}),
+            ('-5.2', '-75.0', {'latitud': MENSAJE_RANGO_LATITUD, 'longitud': MENSAJE_RANGO_LONGITUD}),
+            ('-0.180653', '', {'longitud': MENSAJE_PAREJA}),
+            ('', '-78.467838', {'latitud': MENSAJE_PAREJA}),
+            ('abc', '-78.4', {'latitud': 'La latitud debe ser un número válido.'}),
+            ('-0.18', 'abc', {'longitud': 'La longitud debe ser un número válido.'}),
+            ('-0.1234567', '-78.4', {'latitud': 'La latitud puede tener como máximo 6 decimales.'}),
+            ('-0.18', '-78.12345678', {'longitud': 'La longitud puede tener como máximo 6 decimales.'}),
+            ('12345', '-78.4', {'latitud': MENSAJE_RANGO_LATITUD}),
+        ]
+
+        def comprobar():
+            for latitud, longitud, esperado in casos:
+                with self.subTest(latitud=latitud, longitud=longitud):
+                    respuesta = self.client.post(
+                        self.url, self._datos_base(latitud=latitud, longitud=longitud)
+                    )
+                    self.assertEqual(
+                        respuesta.context['form'].errors,
+                        {campo: [mensaje] for campo, mensaje in esperado.items()},
+                    )
+                    for mensaje in esperado.values():
+                        self.assertContains(respuesta, mensaje)
+                    for valor in filter(None, (latitud, longitud)):
+                        self.assertContains(respuesta, f'value="{valor}"')
+
+        comprobar()
+        self.assertFalse(Huerto.objects.filter(comunidad=self.comunidad).exists())
+
+        # Con un huerto ya ubicado los mensajes son los mismos y la ubicación no cambia.
+        self.client.post(self.url, self._datos_base(latitud='-0.180653', longitud='-78.467838'))
+        comprobar()
+        huerto = Huerto.objects.get(comunidad=self.comunidad)
+        self.assertEqual(huerto.latitud, Decimal('-0.180653'))
+        self.assertEqual(huerto.longitud, Decimal('-78.467838'))
+
+    def test_los_ceros_finales_no_cuentan_como_decimales(self):
+        self.client.force_login(self.responsable)
+        respuesta = self.client.post(
+            self.url, self._datos_base(latitud='-0.1800000', longitud='-78.4600000')
+        )
+        self.assertRedirects(respuesta, reverse('comunidades:mi_huerto'))
+        huerto = Huerto.objects.get(comunidad=self.comunidad)
+        self.assertEqual((huerto.latitud, huerto.longitud), (Decimal('-0.18'), Decimal('-78.46')))
+
+    def test_el_modelo_usa_los_mismos_mensajes(self):
+        huerto = Huerto(latitud=Decimal('-5.2'), longitud=Decimal('-78.4'))
+        with self.assertRaises(ValidationError) as contexto:
+            huerto.clean()
+        self.assertEqual(contexto.exception.message_dict, {'latitud': [MENSAJE_RANGO_LATITUD]})
 
     def test_msp_recibe_403_al_intentar_configurar_ubicacion(self):
         self.client.force_login(self.msp)
