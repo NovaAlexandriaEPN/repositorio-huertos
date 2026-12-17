@@ -160,7 +160,7 @@ PLANTAS = [
             {
                 "autor": "Zamora Peralta, C. L.; Acosta Acosta, M. A.",
                 "titulo": "Crema natural de chilca (Baccharis latifolia) para tratar dolores reumáticos, articulares y traumas. Riobamba, 2021 (ensayo académico)",
-                "url": "https://dspace.istmas.edu.ec/bitstreams/b13678cc-aaa6-40dc-94f2-568ed6d9edb7/download",
+                "url": "https://dspace-api.istmas.edu.ec/server/api/core/bitstreams/b13678cc-aaa6-40dc-94f2-568ed6d9edb7/content",
                 "referencia": "pp. 7-9 (distribución, partes y usos), pp. 13-15 (usos y toxicidad), p. 26",
                 "campos": ["parte_utilizada", "usos_documentados", "contraindicaciones"],
             },
