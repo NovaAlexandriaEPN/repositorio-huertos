@@ -355,7 +355,8 @@ class SupervisionValidacionYVueltaPendienteTests(SupervisionBaseTestCase):
         self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.VALIDADO)
         self.assertEqual(self.huerto.revisiones.count(), 1)
 
-        # Rechazar sin motivo falla y conserva estado validado.
+        # Rechazar sin motivo falla y conserva estado validado (tras recargar la ficha).
+        marca = servicios.marca_configuracion(self.huerto)
         resp_err = self.client.post(
             url_revisar,
             {
@@ -419,6 +420,46 @@ class SupervisionValidacionYVueltaPendienteTests(SupervisionBaseTestCase):
         self.assertContains(respuesta, "El huerto cambió mientras lo revisabas; vuelve a cargar la ficha.")
         self.huerto.refresh_from_db()
         self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.PENDIENTE)
+
+    def test_revision_desactualizada_se_rechaza_si_otro_msp_reviso_antes(self):
+        otro_msp = con_aceptaciones_vigentes(
+            Usuario.objects.create_user(
+                username="msp_concurrente",
+                password="ClaveSegura2026!",
+                nombre_completo="Supervisor MSP Dos",
+                fecha_nacimiento=date(1984, 6, 15),
+                es_msp=True,
+            )
+        )
+        # Ambos supervisores abren la ficha antes de cualquier revisión.
+        marca_inicial = servicios.marca_configuracion(self.huerto)
+
+        # El primer MSP rechaza el huerto.
+        servicios.revisar_huerto(
+            self.msp,
+            self.huerto.pk,
+            decision=Huerto.EstadoValidacion.RECHAZADO,
+            motivo="No se pudo comprobar la dirección",
+            configuracion_vista=marca_inicial,
+        )
+
+        # El segundo MSP intenta validar sin recargar la ficha (con la marca inicial).
+        self.client.force_login(otro_msp)
+        respuesta = self.client.post(
+            reverse("supervision:revisar", args=[self.huerto.pk]),
+            {
+                "decision": Huerto.EstadoValidacion.VALIDADO,
+                "motivo": "Intento sin recargar",
+                "configuracion_vista": marca_inicial,
+            },
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(
+            respuesta, "El huerto cambió mientras lo revisabas; vuelve a cargar la ficha."
+        )
+        self.huerto.refresh_from_db()
+        self.assertEqual(self.huerto.validacion_estado, Huerto.EstadoValidacion.RECHAZADO)
+        self.assertEqual(self.huerto.revisiones.count(), 1)
 
     def test_vuelta_a_pendiente_solo_con_cambio_real_y_aviso_en_configurador(self):
         from comunidades.servicios import configurar_huerto
