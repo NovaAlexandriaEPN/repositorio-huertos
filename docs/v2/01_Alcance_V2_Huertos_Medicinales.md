@@ -292,7 +292,7 @@ Los únicos cambios a reglas de V1 son la lista de provincias, la ubicación, la
 | Eficiencia de desempeño | Media | Comportamiento temporal (consultas acotadas y paginación) | Utilización de recursos y capacidad: no hay pruebas de carga. |
 | Compatibilidad | Baja | — | Coexistencia e interoperabilidad: solo se consume el mapa de OpenStreetMap; no hay intercambio de datos. |
 
-Se priorizan 24 de las 40 subcaracterísticas. Las cinco características que la retroalimentación general marca como indispensables tienen prioridad alta.
+Se priorizan 24 de las 40 subcaracterísticas. Seis características tienen prioridad alta porque así lo pide la retroalimentación general de la versión 1: exige la funcionalidad completa, correcta y pertinente (adecuación funcional) y marca como indispensables la capacidad de interacción, la fiabilidad, la seguridad, la mantenibilidad y la flexibilidad.
 
 ### Requisitos de calidad
 
@@ -316,6 +316,12 @@ Cada requisito tiene un criterio medible y un caso de prueba que lo comprueba. L
 | RC-14 | Flexibilidad: escalabilidad; desempeño: comportamiento temporal | El panel y el foro muestran 20 elementos por página. El número de consultas a la base es el mismo con 2 y con 10 registros en el panel, el mapa, los rankings y la lista del foro, comprobado con `assertNumQueries`. La configuración se hace por variables de entorno. | CP-20 |
 | RC-15 | Protección: advertencia de peligro | Las fichas, el foro y las respuestas automáticas muestran que la información es educativa y no reemplaza la atención médica. Las respuestas automáticas incluyen siempre las contraindicaciones. El reporte tiene el motivo «información falsa o peligrosa para la salud». | CP-14, CP-15 |
 | RC-16 | Flexibilidad: instalabilidad | La instalación local desde el README y el despliegue desde `docs/v2/despliegue.md` se reproducen por una persona distinta de su autor. | CP-10, CP-19 |
+
+**Prioridad de cada requisito:** cada requisito se prioriza por su propio impacto y riesgo, en lugar de heredar la prioridad de su característica. No se puede atender todo con la misma intensidad, así que la prioridad alta se reserva para los requisitos cuya falla impide usar el producto, expone datos o pone en riesgo la salud. Los requisitos de prioridad media o baja siguen siendo parte del alcance de la versión 2 y se comprueban igual, según las directrices del proyecto.
+
+- Alta: RC-01, RC-08, RC-09 y RC-15.
+- Media: RC-02, RC-03, RC-05, RC-06, RC-07, RC-10, RC-11, RC-12 y RC-13.
+- Baja: RC-04, RC-14 y RC-16.
 
 **Límite conocido de escalabilidad:** SQLite serializa las escrituras y PythonAnywhere gratuito da un solo proceso. Es suficiente para la evaluación del curso, pero no para un uso nacional real, que requeriría PostgreSQL y otro plan de alojamiento.
 
