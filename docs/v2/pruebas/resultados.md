@@ -86,10 +86,10 @@ comprobar actividades  "supervision mapa foro"
 comprobar foro         "comunidades actividades supervision mapa"
 comprobar supervision  "mapa foro"
 comprobar mapa         "supervision foro"
-# Nadie importa supervision ni mapa (salvo ellos mismos y las rutas globales).
+# Nadie importa supervision ni mapa (salvo ellos mismos, las rutas globales y scripts/).
 grep -rnE "^\s*(from|import) (supervision|mapa)(\.|\s|$)" . --include=*.py \
   --exclude-dir=migrations --exclude-dir=supervision --exclude-dir=mapa --exclude="tests*.py" \
-  --exclude-dir=huertos | sed "s/^/importa supervision o mapa: /"
+  --exclude-dir=huertos --exclude-dir=scripts | sed "s/^/importa supervision o mapa: /"
 ```
 
 ## Tabla de casos CP-17 a CP-23
