@@ -3,7 +3,7 @@
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404
 
@@ -11,7 +11,7 @@ from catalogo.models import Planta
 from cuentas.permisos import es_msp
 
 from .automatica import crear_respuesta_automatica
-from .models import TEMAS_POR_PAGINA, Respuesta, Tema
+from .models import TEMAS_POR_PAGINA, Moderacion, Respuesta, Tema
 
 
 def listar_temas(pagina):
@@ -58,6 +58,8 @@ def _vista_publicacion(publicacion, usuario, oculta_por=None):
         "es_msp_autor": bool(publicacion.autor and publicacion.autor.es_msp),
         "usuario_es_msp": msp,
         "puede_reportar": oculta_por is None,
+        # D-02: el MSP ve quién ocultó o restauró la publicación, cuándo y por qué.
+        "historial_moderacion": list(publicacion.moderaciones.all()) if msp else [],
     }
 
 
@@ -66,8 +68,16 @@ def obtener_tema(usuario, tema_id):
 
     Ocultar un tema oculta también sus respuestas. Lanza Http404 si el tema no existe.
     """
-    tema = get_object_or_404(Tema.objects.select_related("autor", "planta"), pk=tema_id)
+    temas = Tema.objects.select_related("autor", "planta")
+    historial = None
+    if es_msp(usuario):
+        # Historial de moderación con su autor en una consulta por tipo, sin N+1 (D-02).
+        historial = Prefetch("moderaciones", queryset=Moderacion.objects.select_related("autor"))
+        temas = temas.prefetch_related(historial)
+    tema = get_object_or_404(temas, pk=tema_id)
     respuestas = tema.respuestas.select_related("autor")
+    if historial is not None:
+        respuestas = respuestas.prefetch_related(historial)
     tema_oculto = tema if tema.oculto else None
     vistas = [_vista_publicacion(r, usuario, oculta_por=r if r.oculto else tema_oculto) for r in respuestas]
     return {
