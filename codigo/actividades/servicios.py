@@ -277,18 +277,28 @@ def registrar_actividad(
         generales = tipo_codigo in Actividad.TIPOS_GENERALES
         if guia.alcance != ("huerto" if generales else "planta"):
             raise ValidationError("El alcance del tipo no coincide con las reglas. Revisa el catálogo.")
+        repetible = guia.repetible
+        if repetible != (tipo_codigo in (Tipo.CUIDADOS, Tipo.RIEGO)):
+            raise ValidationError("La repetibilidad del catálogo no coincide con el alcance.")
         activas = Actividad.objects.filter(huerto=huerto, estado=ACTIVA)
+        # El duplicado se revisa antes que el estado y las fechas: un hito no repetible que ya está
+        # activo se rechaza siempre con el mismo mensaje, sea cual sea el estado de la planta.
         if generales:
             if planta is not None:
                 raise ValidationError("Esta actividad es de todo el huerto: deja vacía la planta.")
+            previas = activas.filter(planta__isnull=True, tipo_id=tipo_codigo)
+            if not repetible and previas.exists():
+                raise ValidationError("Ya existe una actividad activa de este tipo en ese alcance.")
             if activas.filter(tipo_id=Tipo.SIEMBRA).exists():
                 raise ValidationError("No se registran nuevas actividades generales mientras haya siembras activas.")
-            previas = activas.filter(planta__isnull=True, tipo_id=tipo_codigo)
         else:
             seleccion = PlantaHuerto.objects.filter(pk=carga["planta"], huerto=huerto).first()
             if seleccion is None:
                 raise ValidationError("Elige una planta de este huerto.")
             planta = seleccion
+            previas = activas.filter(planta=planta, tipo_id=tipo_codigo)
+            if not repetible and previas.exists():
+                raise ValidationError("Ya existe una actividad activa de este tipo en ese alcance.")
             historial = list(activas.filter(planta=planta).order_by("fecha", "id"))
             if historial and fecha < historial[-1].fecha:
                 raise ValidationError("La fecha no puede ser anterior a la última actividad activa de esta planta.")
@@ -303,12 +313,6 @@ def registrar_actividad(
                 secado = next((a for a in reversed(historial) if a.tipo_id == Tipo.SECADO), None)
                 if secado is None or fecha < secado.fecha + timedelta(days=10):
                     raise ValidationError("Deben pasar al menos 10 días desde el inicio del secado para empaquetar.")
-            previas = activas.filter(planta=planta, tipo_id=tipo_codigo)
-        repetible = guia.repetible
-        if repetible != (tipo_codigo in (Tipo.CUIDADOS, Tipo.RIEGO)):
-            raise ValidationError("La repetibilidad del catálogo no coincide con el alcance.")
-        if not repetible and previas.exists():
-            raise ValidationError("Ya existe una actividad activa de este tipo en ese alcance.")
         actividad = Actividad(
             uuid=envio,
             huerto=huerto,

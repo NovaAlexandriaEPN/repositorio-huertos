@@ -44,8 +44,9 @@
 </section>
 
 {% if page_obj.object_list %}
+  {# D-04: misma tabla que el historial y el calendario; en pantallas angostas cada huerto pasa a ser un bloque. #}
   <div class="table-responsive">
-    <table class="table align-middle">
+    <table class="tabla-calendario tabla-panel">
       <thead>
         <tr>
           <th scope="col">Comunidad</th>
@@ -60,29 +61,29 @@
       <tbody>
         {% for huerto in page_obj.object_list %}
           <tr>
-            <td>
+            <td data-titulo="Comunidad">
               <a href="{% url 'supervision:ficha_huerto' huerto.pk %}"><strong>{{ huerto.comunidad.nombre }}</strong></a>
             </td>
-            <td>{{ huerto.comunidad.get_tipo_display }}</td>
-            <td>{{ huerto.provincia }} · {{ huerto.parroquia }}</td>
-            <td>
+            <td data-titulo="Tipo">{{ huerto.comunidad.get_tipo_display }}</td>
+            <td data-titulo="Provincia y parroquia">{{ huerto.provincia }} · {{ huerto.parroquia }}</td>
+            <td data-titulo="Estado">
               {% include "componentes/etiqueta_estado.html" with estado=huerto.validacion_estado texto=huerto.get_validacion_estado_display %}
             </td>
-            <td>
+            <td data-titulo="Ubicación en el mapa">
               {% if huerto.latitud is not None and huerto.longitud is not None %}
                 Con ubicación
               {% else %}
                 Sin ubicación
               {% endif %}
             </td>
-            <td>
+            <td data-titulo="Última revisión">
               {% if huerto.ultima_revision_fecha %}
                 {{ huerto.ultima_revision_fecha|date:"d/m/Y H:i" }}
               {% else %}
                 Sin revisiones
               {% endif %}
             </td>
-            <td>
+            <td class="celda-accion">
               <a href="{% url 'supervision:ficha_huerto' huerto.pk %}" class="boton boton-secundario boton-pequeno">Ver ficha</a>
             </td>
           </tr>

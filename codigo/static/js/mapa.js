@@ -106,6 +106,31 @@
     contenedor.hidden = false;
     var mapa = window.L.map(contenedor).setView(CENTRO_ECUADOR, ZOOM_ECUADOR);
 
+    var popupAbierto = null;
+    mapa.on('popupopen', function (evento) {
+      popupAbierto = evento.popup || null;
+    });
+    mapa.on('popupclose', function () {
+      popupAbierto = null;
+    });
+
+    contenedor.addEventListener('keydown', function (evento) {
+      if (evento.key !== 'Escape' && evento.key !== 'Esc') {
+        return;
+      }
+      if (!popupAbierto) {
+        return;
+      }
+      var origen = popupAbierto._source;
+      mapa.closePopup();
+      if (origen && typeof origen.getElement === 'function') {
+        var nodo = origen.getElement();
+        if (nodo && typeof nodo.focus === 'function') {
+          nodo.focus();
+        }
+      }
+    });
+
     var avisoSinTeselas = false;
     var capaOsm = window.L.tileLayer(
       'https://tile.openstreetmap.org/{z}/{x}/{y}.png',

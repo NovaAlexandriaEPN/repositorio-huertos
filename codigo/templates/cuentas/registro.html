@@ -29,18 +29,22 @@
       <div class="campo ancho-completo">
         <label for="{{ form.nombre_completo.id_for_label }}">Nombre completo</label>
         {{ form.nombre_completo }}
+        {% include "componentes/error_campo.html" with campo=form.nombre_completo %}
       </div>
       <div class="campo">
         <label for="{{ form.fecha_nacimiento.id_for_label }}">Fecha de nacimiento</label>
         {{ form.fecha_nacimiento }}
+        {% include "componentes/error_campo.html" with campo=form.fecha_nacimiento %}
       </div>
       <div class="campo">
         <label for="{{ form.genero.id_for_label }}">Género <span class="opcional">Opcional</span></label>
         {{ form.genero }}
+        {% include "componentes/error_campo.html" with campo=form.genero %}
       </div>
       <div class="campo ancho-completo">
         <label for="{{ form.talentos_ancestrales.id_for_label }}">Talentos ancestrales <span class="opcional">Opcional</span></label>
         {{ form.talentos_ancestrales }}
+        {% include "componentes/error_campo.html" with campo=form.talentos_ancestrales %}
         <div class="ayuda" id="id_talentos_ancestrales_helptext">{{ form.talentos_ancestrales.help_text }}</div>
       </div>
     </div>
@@ -51,16 +55,19 @@
     <div class="campo">
       <label for="{{ form.username.id_for_label }}">Usuario</label>
       {{ form.username }}
+      {% include "componentes/error_campo.html" with campo=form.username %}
       <div class="ayuda" id="id_username_helptext">{{ form.username.help_text }}</div>
     </div>
     <div class="cuadricula">
       <div class="campo">
         <label for="{{ form.password1.id_for_label }}">Contraseña</label>
         {{ form.password1 }}
+        {% include "componentes/error_campo.html" with campo=form.password1 %}
       </div>
       <div class="campo">
         <label for="{{ form.password2.id_for_label }}">Repite la contraseña</label>
         {{ form.password2 }}
+        {% include "componentes/error_campo.html" with campo=form.password2 %}
       </div>
     </div>
     <div class="ayuda" id="id_password1_helptext">{{ form.password1.help_text }}</div>
@@ -75,18 +82,21 @@
       {{ form.acepta_terminos }}
       <label for="{{ form.acepta_terminos.id_for_label }}">{{ form.acepta_terminos.label }}</label>
     </div>
+    {% include "componentes/error_campo.html" with campo=form.acepta_terminos %}
 
     {% include "componentes/aviso_datos.html" %}
     <div class="aceptacion">
       {{ form.acepta_aviso }}
       <label for="{{ form.acepta_aviso.id_for_label }}">{{ form.acepta_aviso.label }}</label>
     </div>
+    {% include "componentes/error_campo.html" with campo=form.acepta_aviso %}
 
     {% include "componentes/texto_legal.html" with texto=reglas_foro %}
     <div class="aceptacion">
       {{ form.acepta_reglas_foro }}
       <label for="{{ form.acepta_reglas_foro.id_for_label }}">{{ form.acepta_reglas_foro.label }}</label>
     </div>
+    {% include "componentes/error_campo.html" with campo=form.acepta_reglas_foro %}
   </fieldset>
   <button type="submit" class="boton-ancho">Crear cuenta <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></button>
   <p class="ayuda centrado"><a href="{% url 'cuentas:registro' %}">Volver a cargar el formulario</a></p>

@@ -338,6 +338,15 @@ class LeyendaTests(GemeloBase):
         self.assertIn("<desc id=\"gemelo-", html)
         self.assertIn("Gemelo digital del huerto de Huerto Gemelo", html)
 
+    def test_el_dibujo_no_usa_animaciones_ni_javascript(self):
+        """El gemelo digital se dibuja en SVG y HTML estático, sin JavaScript ni animaciones."""
+        self.disenos("diseno-tierra", "diseno-vertical", "diseno-colgante", "diseno-piso")
+        html = self.html([tarjeta(f"Planta {e}", e) for e in ESTADOS_PLANTA])
+        self.assertIsNone(re.search(r"<script\b", html, re.IGNORECASE))
+        self.assertIsNone(re.search(r"<(?:animate|animateTransform|animateMotion|set)\b", html, re.IGNORECASE))
+        self.assertIsNone(re.search(r"\bon[a-z]+\s*=", html, re.IGNORECASE))
+        self.assertIsNone(re.search(r"javascript:", html, re.IGNORECASE))
+
     def test_las_medidas_usan_punto_decimal_aunque_el_sitio_este_en_espanol(self):
         self.disenos("diseno-tierra", "diseno-vertical", "diseno-colgante")
         with translation.override("es"):

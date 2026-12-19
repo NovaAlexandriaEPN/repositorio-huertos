@@ -27,11 +27,11 @@
   <fieldset>
     <legend>Ubicación y tamaño</legend>
     <div class="cuadricula">
-      <div class="campo"><label for="{{ form.provincia.id_for_label }}">Provincia</label>{{ form.provincia }}</div>
-      <div class="campo"><label for="{{ form.parroquia.id_for_label }}">Parroquia</label>{{ form.parroquia }}</div>
-      <div class="campo ancho-completo"><label for="{{ form.direccion.id_for_label }}">Dirección</label>{{ form.direccion }}</div>
+      <div class="campo"><label for="{{ form.provincia.id_for_label }}">Provincia</label>{{ form.provincia }}{% include "componentes/error_campo.html" with campo=form.provincia %}</div>
+      <div class="campo"><label for="{{ form.parroquia.id_for_label }}">Parroquia</label>{{ form.parroquia }}{% include "componentes/error_campo.html" with campo=form.parroquia %}</div>
+      <div class="campo ancho-completo"><label for="{{ form.direccion.id_for_label }}">Dirección</label>{{ form.direccion }}{% include "componentes/error_campo.html" with campo=form.direccion %}</div>
       <div class="campo">
-        <label for="{{ form.area_m2.id_for_label }}">Área en m²</label>{{ form.area_m2 }}
+        <label for="{{ form.area_m2.id_for_label }}">Área en m²</label>{{ form.area_m2 }}{% include "componentes/error_campo.html" with campo=form.area_m2 %}
         <div class="ayuda">En metros cuadrados; debe ser mayor que cero.</div>
       </div>
     </div>
@@ -42,11 +42,11 @@
     <p class="ayuda">Puedes marcar la ubicación con un clic en el mapa, usar la ubicación del navegador o escribir latitud y longitud manualmente (hasta 6 decimales, dentro del Ecuador).</p>
     <div class="cuadricula">
       <div class="campo">
-        <label for="{{ form.latitud.id_for_label }}">Latitud (opcional)</label>{{ form.latitud }}
+        <label for="{{ form.latitud.id_for_label }}">Latitud (opcional)</label>{{ form.latitud }}{% include "componentes/error_campo.html" with campo=form.latitud %}
         <div class="ayuda">Entre -5,1 y 1,7 (por ejemplo -0.180653).</div>
       </div>
       <div class="campo">
-        <label for="{{ form.longitud.id_for_label }}">Longitud (opcional)</label>{{ form.longitud }}
+        <label for="{{ form.longitud.id_for_label }}">Longitud (opcional)</label>{{ form.longitud }}{% include "componentes/error_campo.html" with campo=form.longitud %}
         <div class="ayuda">Entre -92,1 y -75,1 (por ejemplo -78.467838).</div>
       </div>
     </div>
@@ -62,6 +62,7 @@
     <legend>Diseños</legend>
     <p class="ayuda">Elige uno o varios diseños.</p>
     <div class="opciones-multiples">{{ form.disenos }}</div>
+    {% include "componentes/error_campo.html" with campo=form.disenos %}
     {% include "componentes/opciones_huerto.html" with campo=form.disenos %}
   </fieldset>
 
@@ -69,9 +70,9 @@
     <legend>Opciones del lugar</legend>
     <p class="ayuda">Elige una opción en cada categoría.</p>
     <div class="cuadricula cuadricula-tres">
-      <div class="campo"><label for="{{ form.cerca.id_for_label }}">Cerca</label>{{ form.cerca }}{% include "componentes/opciones_huerto.html" with campo=form.cerca %}</div>
-      <div class="campo"><label for="{{ form.suelo.id_for_label }}">Suelo</label>{{ form.suelo }}{% include "componentes/opciones_huerto.html" with campo=form.suelo %}</div>
-      <div class="campo"><label for="{{ form.fuente_agua.id_for_label }}">Fuente de agua</label>{{ form.fuente_agua }}{% include "componentes/opciones_huerto.html" with campo=form.fuente_agua %}</div>
+      <div class="campo"><label for="{{ form.cerca.id_for_label }}">Cerca</label>{{ form.cerca }}{% include "componentes/error_campo.html" with campo=form.cerca %}{% include "componentes/opciones_huerto.html" with campo=form.cerca %}</div>
+      <div class="campo"><label for="{{ form.suelo.id_for_label }}">Suelo</label>{{ form.suelo }}{% include "componentes/error_campo.html" with campo=form.suelo %}{% include "componentes/opciones_huerto.html" with campo=form.suelo %}</div>
+      <div class="campo"><label for="{{ form.fuente_agua.id_for_label }}">Fuente de agua</label>{{ form.fuente_agua }}{% include "componentes/error_campo.html" with campo=form.fuente_agua %}{% include "componentes/opciones_huerto.html" with campo=form.fuente_agua %}</div>
     </div>
   </fieldset>
 
@@ -79,6 +80,7 @@
     <legend>Abonos</legend>
     <p class="ayuda">Elige uno o varios abonos.</p>
     <div class="opciones-multiples">{{ form.abonos }}</div>
+    {% include "componentes/error_campo.html" with campo=form.abonos %}
     {% include "componentes/opciones_huerto.html" with campo=form.abonos %}
   </fieldset>
 

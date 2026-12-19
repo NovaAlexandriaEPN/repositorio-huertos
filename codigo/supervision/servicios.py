@@ -19,9 +19,16 @@ DECISIONES_VALIDAS = {
 }
 
 
-def marca_configuracion(huerto: Huerto) -> str:
-    """Devuelve la marca textual estable de configuracion_actualizada para el formulario."""
-    return huerto.configuracion_actualizada.isoformat()
+def marca_configuracion(huerto: Huerto, *, ultima_revision_id: int | None = None) -> str:
+    """Devuelve la marca estable de configuración, estado y última revisión del huerto."""
+    if ultima_revision_id is None:
+        ultima_revision_id = (
+            huerto.revisiones.order_by("-id").values_list("pk", flat=True).first() or 0
+        )
+    return (
+        f"{huerto.configuracion_actualizada.isoformat()}"
+        f"|{huerto.validacion_estado}|{ultima_revision_id}"
+    )
 
 
 def _exigir_msp(actor) -> None:
@@ -79,7 +86,9 @@ def ficha_huerto(msp, huerto_id: int) -> dict:
         "disenos": list(huerto.disenos.all()),
         "abonos": list(huerto.abonos.all()),
         "revisiones": revisiones,
-        "configuracion_vista": marca_configuracion(huerto),
+        "configuracion_vista": marca_configuracion(
+            huerto, ultima_revision_id=revisiones[0].pk if revisiones else 0
+        ),
         **resumen,
     }
 
