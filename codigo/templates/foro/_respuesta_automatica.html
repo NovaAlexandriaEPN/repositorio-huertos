@@ -10,8 +10,8 @@ que ya resuelve lo oculto y la moderación igual que en las demás respuestas.
 {% load presentacion %}
 <div class="respuesta-automatica">
   <p class="meta-publicacion ayuda">
-    <span class="etiqueta">Respuesta automática: ficha del catálogo</span> ·
-    <time datetime="{{ respuesta.fecha|date:'c' }}">{{ respuesta.fecha|date:"j M Y, H:i" }}</time>
+    <span class="etiqueta">Respuesta automática: ficha del catálogo</span>
+    <span class="text-nowrap">· <time datetime="{{ respuesta.fecha|date:'c' }}">{{ respuesta.fecha|date:"j M Y, H:i" }}</time></span>
   </p>
   <h3>{{ planta.nombre_comun }}{% if planta.nombre_cientifico %} <em>({{ planta.nombre_cientifico }})</em>{% endif %}</h3>
   {% if not planta.activa %}<p>{% include "catalogo/_etiqueta_retirada.html" with planta=planta %}</p>{% endif %}

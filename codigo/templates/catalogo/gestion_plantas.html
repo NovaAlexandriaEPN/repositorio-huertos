@@ -13,8 +13,8 @@
 </div>
 
 {% if plantas %}
-<div class="table-responsive">
-  <table class="table align-middle">
+<div class="table-responsive marco-tabla">
+  <table class="table align-middle tabla-bloques">
     <caption class="visually-hidden">Fichas del catálogo</caption>
     <thead>
       <tr>
@@ -32,9 +32,9 @@
           <a href="{% url 'catalogo:detalle_planta' planta.codigo %}"><strong>{{ planta.nombre_comun }}</strong></a>
           <div class="nombre-cientifico">{{ planta.nombre_cientifico|default:"Nombre científico no verificado" }}</div>
         </td>
-        <td class="d-none d-md-table-cell"><code class="text-body">{{ planta.codigo }}</code></td>
-        <td>{% if planta.activa %}<span class="etiqueta">Activa</span>{% else %}{% include "componentes/etiqueta_estado.html" with estado="retirada" texto="Retirada" %}{% endif %}</td>
-        <td>
+        <td data-titulo="Código" class="d-none d-md-table-cell"><code class="text-body">{{ planta.codigo }}</code></td>
+        <td data-titulo="Estado">{% if planta.activa %}<span class="etiqueta">Activa</span>{% else %}{% include "componentes/etiqueta_estado.html" with estado="retirada" texto="Retirada" %}{% endif %}</td>
+        <td data-titulo="Última edición">
           {% if planta.editada_por_msp %}
             {{ planta.actualizada_fecha|date:"d/m/Y H:i" }}
             <div class="ayuda">{{ planta.actualizada_por.get_full_name|default:planta.actualizada_por.username }}</div>
