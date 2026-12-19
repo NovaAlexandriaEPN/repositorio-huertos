@@ -44,8 +44,8 @@
 <section aria-labelledby="titulo-lista-huertos">
   <h2 id="titulo-lista-huertos" class="h4 mb-3">Listado accesible de huertos ({{ huertos|length }})</h2>
   {% if huertos %}
-  <div class="table-responsive">
-    <table class="table table-hover align-middle">
+  <div class="table-responsive marco-tabla">
+    <table class="table table-hover align-middle tabla-bloques">
       <thead>
         <tr>
           <th scope="col">Comunidad</th>
@@ -65,11 +65,11 @@
             <span class="badge text-bg-dark ms-1">Tu huerto</span>
             {% endif %}
           </td>
-          <td>{{ huerto.tipo }}</td>
-          <td>{{ huerto.provincia }}</td>
-          <td>{{ huerto.parroquia }}</td>
-          <td>{{ huerto.plantas }}</td>
-          <td>
+          <td data-titulo="Tipo">{{ huerto.tipo }}</td>
+          <td data-titulo="Provincia">{{ huerto.provincia }}</td>
+          <td data-titulo="Parroquia">{{ huerto.parroquia }}</td>
+          <td data-titulo="Plantas">{{ huerto.plantas }}</td>
+          <td data-titulo="Estado">
             {% include "componentes/etiqueta_estado.html" with estado=huerto.estado texto=huerto.estado_texto %}
           </td>
         </tr>

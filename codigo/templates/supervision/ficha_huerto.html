@@ -111,8 +111,8 @@
   <div class="tarjeta-cuerpo">
     <h2 id="titulo-plantas" class="titulo-seccion">Plantas elegidas</h2>
     {% if tarjetas %}
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
+      <div class="table-responsive marco-tabla">
+        <table class="table align-middle mb-0 tabla-bloques">
           <thead>
             <tr>
               <th scope="col">Planta</th>
@@ -124,10 +124,10 @@
           <tbody>
             {% for tarjeta in tarjetas %}
               <tr>
-                <td>{{ tarjeta.nombre }} {% include "catalogo/_etiqueta_retirada.html" with planta=tarjeta.seleccion.planta %}</td>
-                <td>{{ tarjeta.metodo }}</td>
-                <td>{% include "componentes/etiqueta_estado.html" with estado=tarjeta.estado texto=tarjeta.etapa %}</td>
-                <td>{{ tarjeta.progreso|floatformat:"-1" }} %</td>
+                <td data-titulo="Planta">{{ tarjeta.nombre }} {% include "catalogo/_etiqueta_retirada.html" with planta=tarjeta.seleccion.planta %}</td>
+                <td data-titulo="Método de siembra">{{ tarjeta.metodo }}</td>
+                <td data-titulo="Estado">{% include "componentes/etiqueta_estado.html" with estado=tarjeta.estado texto=tarjeta.etapa %}</td>
+                <td data-titulo="Avance">{{ tarjeta.progreso|floatformat:"-1" }} %</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -143,8 +143,8 @@
   <div class="tarjeta-cuerpo">
     <h2 id="titulo-miembros" class="titulo-seccion">Miembros de la comunidad</h2>
     {% if miembros %}
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
+      <div class="table-responsive marco-tabla">
+        <table class="table align-middle mb-0 tabla-bloques">
           <thead>
             <tr>
               <th scope="col">Nombre</th>
@@ -156,10 +156,10 @@
           <tbody>
             {% for miembro in miembros %}
               <tr>
-                <td>{{ miembro.nombre }}</td>
-                <td>{{ miembro.puntos }}</td>
-                <td>{{ miembro.nivel.nombre }}</td>
-                <td>
+                <td data-titulo="Nombre">{{ miembro.nombre }}</td>
+                <td data-titulo="Puntos">{{ miembro.puntos }}</td>
+                <td data-titulo="Nivel">{{ miembro.nivel.nombre }}</td>
+                <td data-titulo="Rol">
                   {% if miembro.es_responsable %}Responsable{% else %}Participante{% endif %}{% if miembro.es_maestro %} · Maestro{% endif %}
                 </td>
               </tr>
@@ -177,8 +177,8 @@
   <div class="tarjeta-cuerpo">
     <h2 id="titulo-historial" class="titulo-seccion">Historial de actividades</h2>
     {% if historial %}
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
+      <div class="table-responsive marco-tabla">
+        <table class="table align-middle mb-0 tabla-bloques">
           <thead>
             <tr>
               <th scope="col">Fecha</th>
@@ -192,17 +192,17 @@
           <tbody>
             {% for actividad in historial %}
               <tr>
-                <td>{{ actividad.fecha|date:"d/m/Y H:i" }}</td>
-                <td>{{ actividad.tipo.nombre }}</td>
-                <td>{% if actividad.planta %}{{ actividad.planta.planta.nombre_comun }}{% else %}Todo el huerto{% endif %}</td>
-                <td>{{ actividad.actor_original.get_full_name|default:actividad.actor_original.username }}</td>
-                <td>
+                <td data-titulo="Fecha">{{ actividad.fecha|date:"d/m/Y H:i" }}</td>
+                <td data-titulo="Actividad">{{ actividad.tipo.nombre }}</td>
+                <td data-titulo="Planta">{% if actividad.planta %}{{ actividad.planta.planta.nombre_comun }}{% else %}Todo el huerto{% endif %}</td>
+                <td data-titulo="Registrada por">{{ actividad.actor_original.get_full_name|default:actividad.actor_original.username }}</td>
+                <td data-titulo="Estado">
                   {% include "componentes/etiqueta_estado.html" with estado=actividad.estado texto=actividad.get_estado_display %}
                   {% if actividad.es_anulada and actividad.motivo_anulacion %}
                     <div class="ayuda">Motivo: {{ actividad.motivo_anulacion }}</div>
                   {% endif %}
                 </td>
-                <td>
+                <td data-titulo="Nota">
                   {{ actividad.detalles|default:"—" }}
                   {% include "actividades/_evidencia.html" with actividad=actividad %}
                 </td>
@@ -221,8 +221,8 @@
   <div class="tarjeta-cuerpo">
     <h2 id="titulo-revisiones" class="titulo-seccion">Historial de revisiones del MSP</h2>
     {% if revisiones %}
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
+      <div class="table-responsive marco-tabla">
+        <table class="table align-middle mb-0 tabla-bloques">
           <thead>
             <tr>
               <th scope="col">Fecha</th>
@@ -234,10 +234,10 @@
           <tbody>
             {% for revision in revisiones %}
               <tr>
-                <td>{{ revision.fecha|date:"d/m/Y H:i" }}</td>
-                <td>{% include "componentes/etiqueta_estado.html" with estado=revision.estado_resultante texto=revision.get_estado_resultante_display %}</td>
-                <td>{{ revision.motivo|default:"—" }}</td>
-                <td>{{ revision.autor.get_full_name|default:revision.autor.username }}</td>
+                <td data-titulo="Fecha">{{ revision.fecha|date:"d/m/Y H:i" }}</td>
+                <td data-titulo="Estado resultante">{% include "componentes/etiqueta_estado.html" with estado=revision.estado_resultante texto=revision.get_estado_resultante_display %}</td>
+                <td data-titulo="Motivo / observación">{{ revision.motivo|default:"—" }}</td>
+                <td data-titulo="Autor">{{ revision.autor.get_full_name|default:revision.autor.username }}</td>
               </tr>
             {% endfor %}
           </tbody>
