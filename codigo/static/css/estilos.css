@@ -175,6 +175,8 @@ a.opcion-menu:hover { background: var(--salvia-suave); color: var(--bosque); tex
 /* Encabezado con acción a la derecha (por ejemplo «Registrar actividad») */
 .encabezado-pagina { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.75rem; }
 .encabezado-pagina .introduccion { margin: 0; }
+/* El botón ya se separa del título con el gap: sin este margen quedaba un hueco grande en celular. */
+.encabezado-pagina .acciones { margin-top: 0; }
 
 /* Bloque destacado (héroe) con texto a la izquierda e imagen a la derecha */
 .heroe { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); min-height: 240px; background: var(--salvia); border-radius: var(--radio); overflow: hidden; margin-bottom: 1.25rem; }
@@ -354,7 +356,9 @@ button:disabled:hover, .boton:disabled:hover, .boton-secundario:disabled:hover, 
 .atribucion { font-size: .78rem; color: var(--apagado); overflow-wrap: anywhere; }
 
 /* Tarjetas de resumen: icono redondo, número grande con serifa y etiqueta. */
-.rejilla-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
+/* Con 220 px las cuatro tarjetas de Mi huerto caben en una fila en computador; antes la cuarta
+   quedaba sola en otra fila. */
+.rejilla-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
 .tarjeta-resumen { flex-direction: row; align-items: center; gap: 1.1rem; padding: 1rem 1.25rem; }
 .resumen-icono { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; background: var(--salvia-suave); color: var(--bosque); }
 .resumen-icono .icono { width: 26px; height: 26px; }
@@ -687,9 +691,10 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 /* --- Gemelo digital ----------------------------------------------------- */
 
 /* El dibujo ocupa el ancho disponible, pero no baja de 560 px: más angosto, sus rótulos ya
-   no se leen. En celular se desliza de lado dentro de su marco, sin ensanchar la página (D4). */
+   no se leen. En celular se desliza de lado dentro de su marco, sin ensanchar la página (D4).
+   Tampoco pasa de 880 px: en pantallas grandes o con zoom alejado los rótulos crecían de más. */
 .gemelo-marco { overflow-x: auto; border-radius: var(--radio-control); }
-.gemelo-dibujo { display: block; width: 100%; min-width: 560px; height: auto; }
+.gemelo-dibujo { display: block; width: 100%; min-width: 560px; max-width: 880px; height: auto; margin: 0 auto; }
 .gemelo-deslizar { display: none; margin: .35rem 0 0; }
 
 /* --- Tableta y celular -------------------------------------------------- */
