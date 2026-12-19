@@ -516,6 +516,9 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
 
 .tabla-historial td { font-size: .92rem; }
 .tabla-historial td:last-child, .tabla-historial td:nth-child(5) { white-space: nowrap; }
+/* Panel del MSP (D-04): el botón «Ver ficha» y las fechas no se parten en varias líneas. */
+.tabla-panel .celda-accion, .tabla-panel .celda-accion .boton, .tabla-panel .etiqueta-estado { white-space: nowrap; }
+.tabla-panel .celda-accion { text-align: right; }
 .nota-actividad { display: block; margin-top: .2rem; font-size: .85rem; color: var(--apagado); }
 .puntos { font-weight: 700; }
 .fila-anulada td { color: var(--apagado); }
@@ -688,6 +691,19 @@ a.etiqueta-enlace:hover { background: var(--salvia); text-decoration: none; }
   .acceso-panel { padding: 2rem 1.5rem 3rem; }
   .marca-apilada { display: none; }
   .acceso-encabezado { margin-bottom: 1.75rem; }
+}
+
+/* Panel del MSP (D-04): con la barra lateral, siete columnas ya no caben por debajo de unos 1100 px;
+   cada huerto pasa a ser un bloque con el nombre de cada dato, como el historial en celular. */
+@media (max-width: 1100px) {
+  .tabla-panel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabla-panel, .tabla-panel tbody, .tabla-panel tr, .tabla-panel td { display: block; }
+  .tabla-panel tr { padding: .75rem 0; border-bottom: 1px solid var(--linea); }
+  .tabla-panel tbody tr:last-child { border-bottom: 0; }
+  .tabla-panel td { padding: .3rem 0; border: 0; }
+  .tabla-panel td::before { content: attr(data-titulo); display: block; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--apagado); }
+  .tabla-panel .celda-accion { padding-top: .6rem; text-align: left; }
+  .tabla-panel .celda-accion::before { display: none; }
 }
 
 @media (max-width: 860px) {

@@ -1,7 +1,7 @@
 {% comment %}
 Contenido de un tema o una respuesta según quién mira. Recibe:
   item - diccionario de foro.servicios: publicacion, oculta, ver_contenido, ver_motivo,
-         motivo, fecha_ocultamiento y es_msp_autor.
+         motivo, fecha_ocultamiento, es_msp_autor e historial_moderacion (solo para el MSP).
 El texto se muestra escapado y con sus saltos de línea (sin |safe). La imagen de lo oculto
 solo la ve el MSP, igual que el texto.
 {% endcomment %}
@@ -24,6 +24,16 @@ solo la ve el MSP, igual que el texto.
   <div class="texto-publicacion">{{ p.texto|linebreaksbr }}</div>
   {% include "componentes/imagen.html" with imagen=p.imagen descripcion=p.descripcion_imagen %}
   {% endif %}
+{% endif %}
+{% if item.historial_moderacion %}
+  <div class="historial-moderacion ayuda">
+    <p><strong>Historial de moderación</strong></p>
+    <ul>
+      {% for accion in item.historial_moderacion %}
+      <li>{% if accion.accion == "ocultar" %}Ocultada{% else %}Restaurada{% endif %} por {{ accion.autor.nombre_completo }} el <time datetime="{{ accion.fecha|date:'c' }}">{{ accion.fecha|date:"j M Y, H:i" }}</time>. Motivo: {{ accion.motivo }}</li>
+      {% endfor %}
+    </ul>
+  </div>
 {% endif %}
 {% include "foro/_moderacion.html" with item=item %}
 {% endwith %}
