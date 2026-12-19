@@ -116,7 +116,7 @@ a:hover { color: var(--bosque-oscuro); text-decoration: underline; text-underlin
 .menu-cuenta { margin-top: auto; }
 .pie-lateral { margin: 1rem .9rem 0; font-size: .75rem; color: var(--apagado); line-height: 1.4; }
 
-.etiqueta-menu { margin: 2.5rem .9rem .75rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #6f7773; font-weight: 600; }
+.etiqueta-menu { margin: 2.5rem .9rem .75rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--apagado); font-weight: 600; }
 .menu-principal ul { display: flex; flex-direction: column; gap: .3rem; margin: 0; }
 /* Grupos del menú: separación menor entre grupos; un grupo sin opciones (su función aún no
    está integrada) se oculta con su título. */
@@ -264,6 +264,13 @@ button:disabled:hover, .boton:disabled:hover, .boton-secundario:disabled:hover, 
 .btn-outline-primary {
   --bs-btn-color: var(--bosque); --bs-btn-border-color: var(--bosque);
   --bs-btn-hover-bg: #ccd8bf; --bs-btn-hover-color: var(--bosque-oscuro); --bs-btn-hover-border-color: var(--bosque);
+}
+/* El gris de Bootstrap (#6c757d) da 4,48:1 sobre las tarjetas; --apagado supera 4,5:1. */
+.btn-outline-secondary {
+  --bs-btn-color: var(--apagado); --bs-btn-border-color: var(--apagado);
+  --bs-btn-hover-bg: var(--apagado); --bs-btn-hover-border-color: var(--apagado);
+  --bs-btn-active-bg: var(--apagado); --bs-btn-active-border-color: var(--apagado);
+  --bs-btn-disabled-color: var(--apagado); --bs-btn-disabled-border-color: var(--apagado);
 }
 
 /* --- Mensajes y errores ------------------------------------------------- */

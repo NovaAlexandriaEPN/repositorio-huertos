@@ -10,6 +10,7 @@ from django.utils import timezone
 from catalogo.models import MetodoSiembra, OpcionHuerto
 
 from .provincias import Provincia
+from .ubicacion import validar_coordenadas
 
 LATITUD_MIN_ECUADOR = Decimal("-5.1")
 LATITUD_MAX_ECUADOR = Decimal("1.7")
@@ -277,19 +278,10 @@ class Huerto(models.Model):
     def clean(self):
         super().clean()
         errores = {}
-        if (self.latitud is None) != (self.longitud is None):
-            mensaje = "Informa tanto la latitud como la longitud, o deja ambas vacías."
-            errores["latitud"] = mensaje
-            errores["longitud"] = mensaje
-        elif self.latitud is not None and self.longitud is not None:
-            if not (LATITUD_MIN_ECUADOR <= self.latitud <= LATITUD_MAX_ECUADOR):
-                errores["latitud"] = (
-                    "La latitud debe estar entre -5,1 y 1,7 (rango del Ecuador)."
-                )
-            if not (LONGITUD_MIN_ECUADOR <= self.longitud <= LONGITUD_MAX_ECUADOR):
-                errores["longitud"] = (
-                    "La longitud debe estar entre -92,1 y -75,1 (rango del Ecuador)."
-                )
+        try:
+            validar_coordenadas(self.latitud, self.longitud)
+        except ValidationError as error:
+            errores.update(error.error_dict)
         for campo, categoria in (
             ("cerca", OpcionHuerto.Categoria.CERCA),
             ("suelo", OpcionHuerto.Categoria.SUELO),
