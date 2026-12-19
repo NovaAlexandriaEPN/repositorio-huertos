@@ -55,8 +55,29 @@ class UnirseComunidadForm(forms.Form):
         return self.cleaned_data["codigo_invitacion"].upper()
 
 
+def _campo_coordenada(nombre, minimo, maximo, ejemplo):
+    """Campo numérico opcional; rango y decimales los comprueba validar_coordenadas."""
+    return forms.DecimalField(
+        label=f"{nombre.capitalize()} (opcional)",
+        required=False,
+        error_messages={"invalid": f"La {nombre} debe ser un número válido."},
+        widget=forms.NumberInput(
+            attrs={
+                "step": "0.000001",
+                "min": str(minimo),
+                "max": str(maximo),
+                "inputmode": "decimal",
+                "placeholder": ejemplo,
+            }
+        ),
+    )
+
+
 class HuertoForm(forms.ModelForm):
     """Configuración editable; comunidad y nombramiento no son campos del cliente."""
+
+    latitud = _campo_coordenada("latitud", LATITUD_MINIMA, LATITUD_MAXIMA, "-0.180653")
+    longitud = _campo_coordenada("longitud", LONGITUD_MINIMA, LONGITUD_MAXIMA, "-78.467838")
 
     class Meta:
         model = Huerto
@@ -66,47 +87,31 @@ class HuertoForm(forms.ModelForm):
         )
         labels = {
             "area_m2": "Área en m²",
-            "latitud": "Latitud (opcional)",
-            "longitud": "Longitud (opcional)",
         }
         widgets = {
             "disenos": forms.CheckboxSelectMultiple,
             "abonos": forms.CheckboxSelectMultiple,
             "area_m2": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
-            "latitud": forms.NumberInput(
-                attrs={
-                    "step": "0.000001",
-                    "min": str(LATITUD_MINIMA),
-                    "max": str(LATITUD_MAXIMA),
-                    "inputmode": "decimal",
-                    "placeholder": "-0.180653",
-                }
-            ),
-            "longitud": forms.NumberInput(
-                attrs={
-                    "step": "0.000001",
-                    "min": str(LONGITUD_MINIMA),
-                    "max": str(LONGITUD_MAXIMA),
-                    "inputmode": "decimal",
-                    "placeholder": "-78.467838",
-                }
-            ),
         }
 
     def clean(self):
         datos = super().clean()
-        if "latitud" in self.errors or "longitud" in self.errors:
-            return datos
-        try:
-            latitud, longitud = validar_coordenadas(
-                datos.get("latitud"), datos.get("longitud")
-            )
-        except ValidationError as error:
-            self.add_error(None, error)
-        else:
-            datos["latitud"] = latitud
-            datos["longitud"] = longitud
+        if not self._coordenadas_con_error():
+            try:
+                datos["latitud"], datos["longitud"] = validar_coordenadas(
+                    datos.get("latitud"), datos.get("longitud")
+                )
+            except ValidationError as error:
+                self.add_error(None, error)
+        if self._coordenadas_con_error():
+            # Con un error, el huerto conserva su par anterior: si solo se aplicara la
+            # coordenada correcta, el modelo añadiría un segundo mensaje por la que falta.
+            datos.pop("latitud", None)
+            datos.pop("longitud", None)
         return datos
+
+    def _coordenadas_con_error(self):
+        return "latitud" in self.errors or "longitud" in self.errors
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

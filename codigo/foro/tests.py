@@ -735,3 +735,55 @@ class ImagenesForoTests(TestCase):
         self.assertContains(self.client.get(reverse("foro:nuevo_tema")), 'enctype="multipart/form-data"')
         tema = Tema.objects.create(autor=self.autora, titulo="Riego", texto="Texto suficiente")
         self.assertContains(self.client.get(reverse("foro:tema", args=[tema.pk])), 'enctype="multipart/form-data"')
+
+
+class AutorNoEditaNiBorraPublicacionesTests(TestCase):
+    """En V2 el autor no edita ni borra sus publicaciones del foro (alcance §4, D-13)."""
+
+    def setUp(self):
+        self.autora = crear_usuario("autora_inmutable")
+        self.client.force_login(self.autora)
+        self.tema = Tema.objects.create(
+            autor=self.autora,
+            titulo="Consulta sobre manzanilla",
+            texto="Texto original del tema que no debe editarse ni borrarse.",
+        )
+        self.respuesta = Respuesta.objects.create(
+            tema=self.tema,
+            autor=self.autora,
+            texto="Respuesta original de la autora.",
+        )
+
+    def test_autora_ve_reportar_pero_no_botones_de_editar_ni_borrar(self):
+        pagina = self.client.get(reverse("foro:tema", args=[self.tema.pk]))
+        self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, reverse("foro:reportar", args=["tema", self.tema.pk]))
+        self.assertContains(pagina, reverse("foro:reportar", args=["respuesta", self.respuesta.pk]))
+        html = pagina.content.decode()
+        for etiqueta in (">Editar<", ">Borrar<", ">Eliminar<"):
+            self.assertNotIn(etiqueta, html)
+
+    def test_rutas_de_editar_o_borrar_devuelven_404_y_conservan_publicaciones(self):
+        rutas = (
+            f"/foro/{self.tema.pk}/editar/",
+            f"/foro/{self.tema.pk}/borrar/",
+            f"/foro/{self.tema.pk}/eliminar/",
+            f"/foro/tema/{self.tema.pk}/editar/",
+            f"/foro/tema/{self.tema.pk}/borrar/",
+            f"/foro/respuesta/{self.respuesta.pk}/editar/",
+            f"/foro/respuesta/{self.respuesta.pk}/borrar/",
+            f"/foro/respuesta/{self.respuesta.pk}/eliminar/",
+        )
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.client.get(ruta).status_code, 404)
+                self.assertEqual(
+                    self.client.post(ruta, {"titulo": "Editado", "texto": "Modificado"}).status_code,
+                    404,
+                )
+
+        self.tema.refresh_from_db()
+        self.respuesta.refresh_from_db()
+        self.assertEqual(self.tema.titulo, "Consulta sobre manzanilla")
+        self.assertEqual(self.tema.texto, "Texto original del tema que no debe editarse ni borrarse.")
+        self.assertEqual(self.respuesta.texto, "Respuesta original de la autora.")

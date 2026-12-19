@@ -13,6 +13,7 @@ LATITUD_MAXIMA = Decimal('1.7')
 LONGITUD_MINIMA = Decimal('-92.1')
 LONGITUD_MAXIMA = Decimal('-75.1')
 MAXIMO_DECIMALES = 6
+PRECISION = Decimal(1).scaleb(-MAXIMO_DECIMALES)
 
 
 def _esta_vacio(valor):
@@ -41,14 +42,26 @@ def _convertir_a_decimal(valor, etiqueta):
     return numero
 
 
+def _validar_coordenada(valor, etiqueta, minimo, maximo):
+    numero = _convertir_a_decimal(valor, etiqueta)
+    if not (minimo <= numero <= maximo):
+        raise ValidationError(
+            f'La {etiqueta} debe estar entre {minimo} y {maximo} (rango del Ecuador).'
+        )
+    return numero.quantize(PRECISION)
+
+
 def validar_coordenadas(latitud, longitud):
     """Valida un par (latitud, longitud) opcional dentro del rango del Ecuador.
 
     Reglas:
     - Si ambas están vacías, devuelve ``(None, None)``.
-    - Si solo una está informada, lanza ``ValidationError``.
+    - Si solo una está informada, lanza ``ValidationError`` en la que falta.
     - Ambas deben ser números finitos con hasta 6 decimales.
     - Latitud entre -5.1 y 1.7; longitud entre -92.1 y -75.1.
+
+    Los errores se devuelven por campo (``latitud`` y ``longitud``), para que
+    cada mensaje aparezca una sola vez y junto al dato que hay que corregir.
     """
     lat_vacia = _esta_vacio(latitud)
     lon_vacia = _esta_vacio(longitud)
@@ -57,26 +70,23 @@ def validar_coordenadas(latitud, longitud):
         return None, None
 
     if lat_vacia or lon_vacia:
-        raise ValidationError(
-            'Debes ingresar tanto la latitud como la longitud, o dejar ambas vacías.'
-        )
+        raise ValidationError({
+            'latitud' if lat_vacia else 'longitud':
+                'Debes ingresar tanto la latitud como la longitud, o dejar ambas vacías.'
+        })
 
-    lat = _convertir_a_decimal(latitud, 'latitud')
-    lon = _convertir_a_decimal(longitud, 'longitud')
-
-    errores = []
-    if not (LATITUD_MINIMA <= lat <= LATITUD_MAXIMA):
-        errores.append(
-            f'La latitud debe estar entre {LATITUD_MINIMA} y {LATITUD_MAXIMA} '
-            '(rango del Ecuador).'
-        )
-    if not (LONGITUD_MINIMA <= lon <= LONGITUD_MAXIMA):
-        errores.append(
-            f'La longitud debe estar entre {LONGITUD_MINIMA} y {LONGITUD_MAXIMA} '
-            '(rango del Ecuador).'
-        )
+    errores = {}
+    coordenadas = []
+    for etiqueta, valor, minimo, maximo in (
+        ('latitud', latitud, LATITUD_MINIMA, LATITUD_MAXIMA),
+        ('longitud', longitud, LONGITUD_MINIMA, LONGITUD_MAXIMA),
+    ):
+        try:
+            coordenadas.append(_validar_coordenada(valor, etiqueta, minimo, maximo))
+        except ValidationError as error:
+            errores[etiqueta] = error
 
     if errores:
         raise ValidationError(errores)
 
-    return lat, lon
+    return tuple(coordenadas)

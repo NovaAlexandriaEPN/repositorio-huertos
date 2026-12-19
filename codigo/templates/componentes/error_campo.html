@@ -1,0 +1,2 @@
+{% comment %}Errores de un campo, junto al campo (además del recuadro «Revisa estos datos»). Recibe: campo.{% endcomment %}
+{% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}

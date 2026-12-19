@@ -243,6 +243,24 @@ class ActividadesIntegradasTests(TestCase):
         with self.assertRaises(ValidationError):
             self.registrar(Tipo.SENALETICA, 15)
 
+    def test_hito_repetido_da_el_mensaje_de_duplicado_antes_que_el_de_estado(self):
+        """D-10: un hito activo repetido se rechaza por duplicado, no por el estado de la planta."""
+        duplicado = "Ya existe una actividad activa de este tipo en ese alcance."
+        self.sembrar()
+        with self.assertRaisesMessage(ValidationError, duplicado):
+            self.registrar(Tipo.SIEMBRA, 15)
+        self.registrar(Tipo.CUIDADOS, 16)
+        with self.assertRaisesMessage(ValidationError, duplicado):
+            self.registrar(Tipo.SIEMBRA, 17)
+        with self.assertRaisesMessage(ValidationError, duplicado):
+            self.registrar(Tipo.PREPARACION, 17)
+        # Sin duplicado, el mensaje de estado se mantiene.
+        nueva = elegir_planta(
+            actor=self.responsable, planta=Planta.objects.get(codigo="hierbabuena"), metodo_siembra="esquejes")
+        estado = "No se puede registrar baño de la planta con la planta planeada."
+        with self.assertRaisesMessage(ValidationError, estado):
+            self.registrar(Tipo.BANO, 15, seleccion=nueva)
+
     def test_repetibles_primer_activo_cinco_siguientes_cero(self):
         self.sembrar()
         for indice, tipo in enumerate((Tipo.RIEGO, Tipo.CUIDADOS)):
