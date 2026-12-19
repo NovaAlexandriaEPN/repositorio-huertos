@@ -249,6 +249,10 @@ button .icono, .boton .icono { width: 20px; height: 20px; }
 .boton-acento:hover { background: #9a3f1e; border-color: #9a3f1e; }
 .boton-enlace { min-height: 0; background: none; border: 0; padding: 0; color: var(--bosque); font-weight: 600; }
 .boton-enlace:hover { background: none; color: var(--bosque-oscuro); text-decoration: underline; }
+button:disabled, .boton:disabled, .boton-secundario:disabled, .boton-acento:disabled,
+button:disabled:hover, .boton:disabled:hover, .boton-secundario:disabled:hover, .boton-acento:disabled:hover {
+  background: #e2e4df; border-color: #c5cac3; color: #555e5a; cursor: not-allowed; text-decoration: none;
+}
 
 /* Por si una pantalla usa las clases de Bootstrap */
 .btn { --bs-btn-font-weight: 600; --bs-btn-border-radius: 7px; --bs-btn-padding-x: 1.5rem; --bs-btn-padding-y: .75rem; }
