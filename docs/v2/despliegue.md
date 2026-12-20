@@ -84,8 +84,11 @@ cd ~/repositorio-huertos/codigo
 python manage.py check
 python manage.py migrate
 python manage.py cargar_catalogo
+python manage.py collectstatic --noinput
 mkdir -p media copias
 ```
+
+`collectstatic` copia los estilos y scripts a `staticfiles/`, la carpeta que la sección 3.4 sirve en `/static/`. Sin este paso, el primer **Reload** muestra la página sin estilos.
 
 ### 3.4 Aplicación web
 
