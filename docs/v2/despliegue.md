@@ -84,8 +84,11 @@ cd ~/repositorio-huertos/codigo
 python manage.py check
 python manage.py migrate
 python manage.py cargar_catalogo
+python manage.py collectstatic --noinput
 mkdir -p media copias
 ```
+
+`collectstatic` copia los estilos y scripts a `staticfiles/`, la carpeta que la sección 3.4 sirve en `/static/`. Sin este paso, el primer **Reload** muestra la página sin estilos.
 
 ### 3.4 Aplicación web
 
@@ -215,12 +218,14 @@ La base nueva no conserva las cuentas anteriores: quien ejecute casos en el desp
 **Volver al estado inicial de la demostración** (por ejemplo, después de ensayar el recorrido o de ejecutar casos que cambian datos):
 
 ```bash
+workon huertos
 cd ~/repositorio-huertos/codigo
 cp db.sqlite3 copias/db-$(date +%Y%m%d-%H%M).sqlite3
 cp copias/demo_huertos.sqlite3 db.sqlite3
+python manage.py migrate
 ```
 
-Después pulsar **Reload**. Las fotos de la demostración siguen en `media/`; las que se suban después quedan sin uso y no afectan a la aplicación.
+`migrate` aplica a la copia las migraciones que llegaron después de crearla, como `catalogo.0005`, que corrige el enlace de una fuente de la Chilca (D-05). Sin ese paso, la base vuelve a los datos del 13 de diciembre. Después pulsar **Reload**. Las fotos de la demostración siguen en `media/`; las que se suban después quedan sin uso y no afectan a la aplicación.
 
 ## 6. Respaldo y restauración
 
@@ -304,6 +309,7 @@ Cualquier otra advertencia o error se corrige antes de pulsar **Reload**.
 | 10/12/2026 | H4 de V2 en `codigo/` (JH-04)| 5dc4a35 | Juan | db-20261211-0159.sqlite3 | Aprobada |
 | 13/12/2026 | Despliegue final de V2 con base nueva (J9) | e74a222 | Juan | db-antes-final-20261214-0221.sqlite3 | Aprobada |
 | 18/12/2026 | Despliegue con fixes de los CP (J11) | 08cb38e | Juan | db-20261219-0329.sqlite3  | Aprobada |
+19/12/2026 | Despliegue con el diseño final (D6) | 15eb85b | Juan | db-20261219-1758.sqlite3 | Aprobada
 
 ## 11. Problemas frecuentes
 
