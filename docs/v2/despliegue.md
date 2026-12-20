@@ -310,6 +310,7 @@ Cualquier otra advertencia o error se corrige antes de pulsar **Reload**.
 | 13/12/2026 | Despliegue final de V2 con base nueva (J9) | e74a222 | Juan | db-antes-final-20261214-0221.sqlite3 | Aprobada |
 | 18/12/2026 | Despliegue con fixes de los CP (J11) | 08cb38e | Juan | db-20261219-0329.sqlite3  | Aprobada |
 19/12/2026 | Despliegue con el diseño final (D6) | 15eb85b | Juan | db-20261219-1758.sqlite3 | Aprobada
+| 20/12/2026 | Redespliegue final con la base de la demostración restaurada | 756b4ac | Juan | db-20261220-1516.sqlite3 | Aprobada |
 
 ## 11. Problemas frecuentes
 
