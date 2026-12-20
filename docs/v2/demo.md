@@ -164,7 +164,8 @@ Validar un huerto, ocultar una publicación, reactivar la Lavanda o corregir las
 1. Detener el servidor.
 2. Guardar una copia de la base actual si contiene algo que se quiera conservar.
 3. Copiar `codigo/copias/demo_huertos.sqlite3` sobre la base configurada (`DATABASES["default"]["NAME"]`, por defecto `codigo/db.sqlite3`).
-4. Iniciar de nuevo el servidor.
+4. Ejecutar `python manage.py migrate` desde `codigo/`, para aplicar a la copia las migraciones posteriores a su creación.
+5. Iniciar de nuevo el servidor.
 
 No reemplazar una base de trabajo sin respaldo. La base, las copias y la carpeta `media/` no se suben a Git (`git check-ignore -v copias/demo_huertos.sqlite3`).
 

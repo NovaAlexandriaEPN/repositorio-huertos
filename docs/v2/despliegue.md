@@ -218,12 +218,14 @@ La base nueva no conserva las cuentas anteriores: quien ejecute casos en el desp
 **Volver al estado inicial de la demostración** (por ejemplo, después de ensayar el recorrido o de ejecutar casos que cambian datos):
 
 ```bash
+workon huertos
 cd ~/repositorio-huertos/codigo
 cp db.sqlite3 copias/db-$(date +%Y%m%d-%H%M).sqlite3
 cp copias/demo_huertos.sqlite3 db.sqlite3
+python manage.py migrate
 ```
 
-Después pulsar **Reload**. Las fotos de la demostración siguen en `media/`; las que se suban después quedan sin uso y no afectan a la aplicación.
+`migrate` aplica a la copia las migraciones que llegaron después de crearla, como `catalogo.0005`, que corrige el enlace de una fuente de la Chilca (D-05). Sin ese paso, la base vuelve a los datos del 13 de diciembre. Después pulsar **Reload**. Las fotos de la demostración siguen en `media/`; las que se suban después quedan sin uso y no afectan a la aplicación.
 
 ## 6. Respaldo y restauración
 
