@@ -1,6 +1,6 @@
 # Casos de prueba y resultados de la versión 2
 
-> **Estado: preparado, sin ejecutar.** Las columnas *Observado*, *Resultado*, *Fecha* y *Ejecutor* se dejan vacías hasta la ejecución formal de la semana del 14 al 16 de diciembre de 2026. No se registra ningún aprobado ni fallido antes de ejecutar.
+> **Estado: cerrado el domingo 20 de diciembre de 2026.** Los 23 casos tienen resultado `Aprobado`: 18 aprobaron en la primera ejecución y 5 (CP-12, CP-16, CP-17, CP-18 y CP-20) fallaron y se repitieron tras corregir sus defectos. Los 17 defectos de la lista están cerrados. Las métricas finales de cobertura y Ruff, comparadas con la línea base de V1, están al final de este archivo.
 
 ## Cómo registrar los resultados
 
@@ -136,53 +136,100 @@ Resumen: 17 defectos (1 alto, 3 medios y 13 bajos). Reparto: Bryan Ayala, 3 (D-0
 
 **Pendiente de ejecución (no son defectos del producto):** limpiar del despliegue los datos de prueba de las ejecuciones (los de CP-18 y la cuenta cp_matthew, entre otros) al volver a la base de la demostración antes de grabar el video. Los casos que estaban en `Fallido` se repitieron y pasaron a `Aprobado`: CP-12, CP-16 y CP-17 el 19/12/2026, y CP-18 y CP-20 el 20/12/2026.
 
+## Estado final de los casos
+
+Cierre del domingo 20 de diciembre de 2026. La columna «Resultado final» repite la columna *Resultado* de las tablas de casos; las fechas son de 2026.
+
+| Caso | Resultado final | Primera ejecución | Repeticiones | Defectos relacionados |
+| :--- | :--- | :--- | :--- | :--- |
+| **CP-01** · Registro con tres aceptaciones, inicio y cierre de sesión, y privacidad de la cuenta | **Aprobado** | Aprobado · 15/12 · Doménica Astudillo | — | Ninguno |
+| **CP-02** · Gestión de comunidades, provincias y plantas activas del huerto | **Aprobado** | Aprobado, con observación (D-09) · 14/12 · Guillermo Cevallos | Paso 10 · 19/12 · Juan Chugá | D-09 |
+| **CP-03** · Catálogo de plantas activas y guía de actividades | **Aprobado** | Aprobado · 14/12 · Juan Chugá | — | Ninguno |
+| **CP-04** · Calendario lunar de septiembre de 2026 a marzo de 2027 y consulta de eventos | **Aprobado** | Aprobado · 16/12 · Doménica Astudillo | — | Ninguno |
+| **CP-05** · Registro de actividades, validaciones, estados y progreso del huerto | **Aprobado** | Aprobado · 15 y 16/12 · Matthew Redín | — | Ninguno |
+| **CP-06** · Prevención de duplicados, reenvíos e integridad de actividades | **Aprobado** | Aprobado, con observación (D-10) · 16/12 · Matthew Redín | Paso 3 · 19/12 · Doménica Astudillo | D-10 |
+| **CP-07** · Anulación de actividades, historial, ranking e insignias recalculados | **Aprobado** | Aprobado · 14/12 · Bryan | — | Ninguno |
+| **CP-08** · Nombramiento, sustitución y retiro del Maestro del huerto | **Aprobado** | Aprobado · 14/12 · Bryan | — | Ninguno |
+| **CP-09** · Consulta y disponibilidad de materiales del huerto | **Aprobado** | Aprobado · 15/12 · Fernando Carrera | — | Ninguno |
+| **CP-10** · Recorrido completo en el despliegue con tres perfiles e instalación limpia desde el README | **Aprobado** | Aprobado · 14/12 · Juan Chugá | — | Ninguno |
+| **CP-11** · Cuenta MSP, panel de huertos y ficha de solo lectura | **Aprobado** | Aprobado · 15/12 · Fernando Carrera | — | Ninguno |
+| **CP-12** · Validación y rechazo de huertos, revisión desactualizada, vuelta a pendiente e historial | **Aprobado** | **Fallido** (D-01) · 15/12 · Guillermo Cevallos | Completo · 19/12 · Guillermo Cevallos | D-01 |
+| **CP-13** · Ubicación del huerto por tres medios, límites y mapa del Ecuador | **Aprobado** | Aprobado, con observación (D-06) · 14/12 · Bryan | Paso 5 · 19/12 · Doménica Astudillo | D-06 |
+| **CP-14** · Foro con imágenes, texto escapado y respuesta automática con la ficha | **Aprobado** | Aprobado · 16/12 · Doménica Astudillo | — | Ninguno |
+| **CP-15** · Reportes y moderación del MSP | **Aprobado** | Aprobado · 15/12 · Fernando Carrera | — | Ninguno |
+| **CP-16** · Rankings, las seis insignias y la página de fuentes | **Aprobado** | **Fallido** (D-05, D-16) · 16/12 · Matthew Redín | Pasos 3, 4 y 11 · 19/12 · Bryan Ayala | D-05, D-16 |
+| **CP-17** · Mensajes, confirmaciones, accesibilidad, teclado y tres anchos de pantalla | **Aprobado** | **Fallido** (D-03, D-04, D-06, D-07, D-08) · 15/12 · Juan Chugá | Pasos 1, 5, 6 y 9 · 19/12 · Guillermo Cevallos | D-03, D-04, D-06, D-07, D-08 |
+| **CP-18** · Seguridad: configuración del despliegue, permisos, CSRF, privacidad y trazabilidad | **Aprobado** | **Fallido** (D-02, D-15, D-17) · 15/12 · Guillermo Cevallos | Pasos 12 y 13 · 19/12 · Juan Chugá; pasos 2 y 4 · 20/12 · Matthew Redín | D-02, D-15, D-17 |
+| **CP-19** · Disponibilidad del enlace, respaldo y restauración, y despliegue reproducible | **Aprobado** | Aprobado, con observación (D-17) · 14 al 20/12 · Juan Chugá; paso 9: Bryan Ayala | — | D-17 |
+| **CP-20** · Suite completa, cobertura, Ruff, consultas a la base y navegadores | **Aprobado** | **Fallido** (D-04, D-11, D-12, D-13, D-14) · 16/12 · Guillermo Cevallos | Pasos 4, 5 y 10 · 20/12 · Matthew Redín | D-04, D-11, D-12, D-13, D-14 |
+| **CP-21** · Gestión del catálogo por el MSP: crear, editar, retirar y reactivar plantas | **Aprobado** | Aprobado · 14/12 · Bryan | — | Ninguno |
+| **CP-22** · Gemelo digital del huerto con distintas combinaciones y descripción textual | **Aprobado** | Aprobado · 15/12 · Fernando Carrera | — | Ninguno |
+| **CP-23** · Foto de evidencia en las actividades | **Aprobado** | Aprobado · 16/12 · Doménica Astudillo | — | Ninguno |
+
+- **Resultado final:** los 23 casos están en `Aprobado`.
+- **Primera ejecución:** 18 casos aprobaron (CP-02, CP-06, CP-13 y CP-19 con la observación de un defecto bajo) y 5 fallaron: CP-12, CP-16, CP-17, CP-18 y CP-20. Los 5 se repitieron después de corregir sus defectos y pasaron.
+- **Defectos:** se detectaron 17 (1 alto, 3 medios y 13 bajos) y los 17 están cerrados; no queda ninguno abierto.
+- **Limitaciones:** no queda ningún defecto alto abierto, así que no hay una limitación por defectos que declarar en el informe. Solo queda pendiente, fuera de los casos, limpiar del despliegue los datos de prueba antes de grabar el video (ver «Pendiente de ejecución» arriba).
+
 ## Línea base de V1
 
-Medida sobre la etiqueta `v1.0` con coverage.py 7.18.0 y Ruff 0.17.6, según `codigo/pyproject.toml`. Se compara con V2 al final.
+Medida sobre la etiqueta `v1.0` con coverage.py 7.18.0 y Ruff 0.17.6, según `codigo/pyproject.toml`. Se compara con V2 en dos momentos: la medición del 14 de diciembre sobre el commit congelado y la medición final del 20 de diciembre sobre `main`.
 
-La columna V2 se midió el lunes 14 de diciembre de 2026 sobre el commit congelado `e5ace29`, desde `codigo/` y con los comandos de CP-20, con las mismas versiones de coverage.py y Ruff, Python 3.13.18 y Django 5.2.18 en Linux.
+La columna **V2 (`e5ace29`)** se midió el lunes 14 de diciembre de 2026 sobre el commit congelado `e5ace29`, desde `codigo/` y con los comandos de CP-20, con las mismas versiones de coverage.py y Ruff, Python 3.13.18 y Django 5.2.18 en Linux.
 
-| Métrica | V1 (`v1.0`) | V2 (`e5ace29`) |
-|---|---|---|
-| Pruebas automáticas | 188 de 188 correctas | 597 de 597 correctas (66 s) |
-| Cobertura total de líneas | 92.3 % (1562 sentencias, 121 sin cubrir) | 94.8 % (3527 sentencias, 182 sin cubrir) |
-| Hallazgos de Ruff | 182 | 0 |
+La columna **V2 final (`d6b20d7`)** se midió el domingo 20 de diciembre de 2026 sobre `main`, ya con las correcciones de D-01 a D-17 y sus pruebas nuevas, con los mismos comandos de CP-20 (`coverage run manage.py test`, `coverage report -m`, `ruff check .` y `ruff check --select D103 .`) y las mismas versiones (coverage.py 7.18.0, Ruff 0.17.6, Python 3.13.18, Django 5.2.18, Linux). `codigo/pyproject.toml` no cambió desde `e5ace29`. Esta medición la hizo Guillermo Cevallos en su equipo.
+
+| Métrica | V1 (`v1.0`) | V2 (`e5ace29`, 14/12) | V2 final (`d6b20d7`, 20/12) | Cambio final frente a V1 |
+|---|---|---|---|---|
+| Pruebas automáticas | 188 de 188 correctas | 597 de 597 correctas (66 s) | 622 de 622 correctas (65 s) | +434 pruebas |
+| Cobertura total de líneas | 92.3 % (1562 sentencias, 121 sin cubrir) | 94.8 % (3527 sentencias, 182 sin cubrir) | 94.9 % (3546 sentencias, 181 sin cubrir) | +2.6 puntos |
+| Hallazgos de Ruff | 182 | 0 | 0 | −182 (11 de DJ001 silenciados, ver abajo) |
 
 ### Cobertura por módulo
 
-| Módulo | V1 | V2 |
-|---|---:|---:|
-| `actividades` | 85.5 % | 91.3 % |
-| `catalogo` | 95.6 % | 98.2 % |
-| `comunidades` | 94.3 % | 95.2 % |
-| `cuentas` | 95.6 % | 94.0 % |
-| `huertos` | 97.5 % | 95.5 % |
-| `foro` (nuevo en V2) | no existía | 94.3 % |
-| `mapa` (nuevo en V2) | no existía | 100.0 % |
-| `supervision` (nuevo en V2) | no existía | 94.3 % |
+| Módulo | V1 | V2 (`e5ace29`) | V2 final (`d6b20d7`) | Cambio final frente a V1 |
+|---|---:|---:|---:|---:|
+| `actividades` | 85.5 % | 91.3 % | 91.3 % | +5.8 |
+| `catalogo` | 95.6 % | 98.2 % | 98.2 % | +2.6 |
+| `comunidades` | 94.3 % | 95.2 % | 95.3 % | +1.0 |
+| `cuentas` | 95.6 % | 94.0 % | 94.0 % | −1.6 |
+| `huertos` | 97.5 % | 95.5 % | 95.5 % | −2.0 |
+| `foro` (nuevo en V2) | no existía | 94.3 % | 94.4 % | nuevo |
+| `mapa` (nuevo en V2) | no existía | 100.0 % | 100.0 % | nuevo |
+| `supervision` (nuevo en V2) | no existía | 94.3 % | 94.4 % | nuevo |
 
-Las ocho aplicaciones superan el 80 % que exige RC-12; la más baja es `actividades` con 91.3 %. `cuentas` y `huertos` bajan 1.6 y 2.0 puntos frente a V1 porque V2 les añadió código nuevo (comando de la cuenta MSP, middleware, imágenes) que las pruebas aún no recorren por completo.
+Las ocho aplicaciones superan el 80 % que exige RC-12 también en la medición final; la más baja es `actividades` con 91.3 %. `cuentas` y `huertos` bajan 1.6 y 2.0 puntos frente a V1 porque V2 les añadió código nuevo (comando de la cuenta MSP, middleware, imágenes) que las pruebas aún no recorren por completo.
+
+Entre `e5ace29` y la medición final la cobertura total sube 0.1 puntos: las 25 pruebas nuevas de las correcciones (de 597 a 622) cubren las 19 sentencias nuevas (de 3527 a 3546) y dejan una sin cubrir menos (de 182 a 181). Suben `comunidades` (95.2 → 95.3 %), `foro` (94.3 → 94.4 %) y `supervision` (94.3 → 94.4 %); las demás aplicaciones no cambian. Tres archivos sueltos siguen bajo 80 %: `actividades/forms.py` 77.9 %, `actividades/views.py` 78.4 % y `comunidades/checks.py` 77.8 %. RC-12 pide el 80 % por aplicación, así que no es un incumplimiento.
 
 ### Hallazgos de Ruff por módulo
 
-| Módulo | V1 | V2 |
-|---|---:|---:|
-| `actividades` | 110 | 0 |
-| `catalogo` | 51 | 0 |
-| `comunidades` | 19 | 0 |
-| `scripts` | 2 | 0 |
-| `cuentas` | 0 | 0 |
-| `huertos` | 0 | 0 |
-| `foro`, `mapa`, `supervision` (nuevos en V2) | no existían | 0 |
+| Módulo | V1 | V2 (`e5ace29`) | V2 final (`d6b20d7`) |
+|---|---:|---:|---:|
+| `actividades` | 110 | 0 | 0 |
+| `catalogo` | 51 | 0 | 0 |
+| `comunidades` | 19 | 0 | 0 |
+| `scripts` | 2 | 0 | 0 |
+| `cuentas` | 0 | 0 | 0 |
+| `huertos` | 0 | 0 | 0 |
+| `foro`, `mapa`, `supervision` (nuevos en V2) | no existían | 0 | 0 |
 
-`ruff check .` termina con «All checks passed!» y `ruff check --select D103 .` también: RC-11 se cumple.
+`ruff check .` termina con «All checks passed!» y `ruff check --select D103 .` también, tanto en `e5ace29` como en la medición final: RC-11 se cumple y las correcciones de D-01 a D-17 no introdujeron hallazgos nuevos.
 
 Dos cambios de configuración desde la línea base, para que la comparación sea honesta:
 
 - **Cobertura.** `coverage` ahora omite también `tests_*.py` y `pruebas.py`. V1 no tenía esos archivos, así que su cifra no cambia. Con la configuración anterior V2 habría dado 97.2 %, inflada por contar el código de las propias pruebas.
 - **Ruff.** `catalogo/models.py` ignora la regla DJ001: los 11 campos de texto con `null=True` se dejaron tal cual porque el catálogo los usa de forma intencional. Los 11 hallazgos de DJ001 de V1 no se corrigieron, se silenciaron. Sin ese ignore, `ruff check .` daría 11 hallazgos en V2, no 0. El resto de los 182 de V1 se corrigió en el código.
 
+No hubo más cambios de configuración entre `e5ace29` y la medición final.
+
 Medido con Python 3.13.18 en Linux. En `v1.0` el código está en la raíz, así que `pyproject.toml` se copió allí para medir; no se modificó nada de V1.
+
+### Conclusión frente a la línea base
+
+- **RC-11 (Ruff):** se cumple. De 182 hallazgos en V1 se pasa a 0 en V2, con la salvedad de los 11 de DJ001 silenciados a propósito.
+- **RC-12 (cobertura):** se cumple. La cobertura total pasa de 92.3 % a 94.9 % (+2.6 puntos) y las ocho aplicaciones están sobre el 80 %. `actividades` mejora 5.8 puntos; `cuentas` y `huertos` quedan 1.6 y 2.0 puntos por debajo de V1, pero sobre el umbral.
+- **Pruebas automáticas:** pasan de 188 a 622, todas correctas, sin fallos ni errores.
 
 ## Qué mide cada herramienta
 
