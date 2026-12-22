@@ -13,13 +13,18 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 - GR1SW
 - Integrantes: Domenica Astudillo, Bryan Ayala, Fernando Carrera, Guillermo Cevallos, Juan Chugá, Matthew Redin
 
+> [!WARNING]
+> Las contraseñas de los usuarios de demostración solo se han compartido a la docente por medio del archivo `Passwords_V2` de la asignación. Esto se hizo por motivos de seguridad. Este archivo también será compartido con el equipo evaluador.
+
 | Enlace | Dirección |
 |---|---|
 | Producto desplegado | <https://huertosnova.pythonanywhere.com> |
 | Repositorio | <https://github.com/NovaAlexandriaEPN/repositorio-huertos> |
-| Documentación V2 | [`docs/v2/`](docs/v2/) |
+| Documentación V2 e informe completo | [`docs/v2/`](docs/v2/) |
 | Código de la versión 1 | Etiqueta [`v1.0`](https://github.com/NovaAlexandriaEPN/repositorio-huertos/tree/v1.0) |
 | Página del cronograma del equipo | [Tablero de actividades](https://huertos.bryanayala.qzz.io/) |
+| Video de demostración de la versión 2 | [Video de demostración](https://epnecuador-my.sharepoint.com/:v:/r/personal/juan_chuga_epn_edu_ec/_layouts/15/stream.aspx?id=%2Fpersonal%2Fjuan_chuga_epn_edu_ec%2FDocuments%2FCalidad%20de%20Software%2FProyecto%2FV2%2FVideo%2FVideo_V2_NovaAlexandria.mp4&share=cQoGWECk3dp3S7AyOj-axRYCEgUDU3-4q6RHBOkOT24dKcC5Ng&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D) 
+
 
 
 > **Todos los comandos de `manage.py` se ejecutan dentro de la carpeta `codigo/`**, con el
