@@ -34,7 +34,7 @@ Proyecto de **Calidad de Software (ISWD652, período 2026B)**.
 
 ## Estado actual del proyecto
 
-Estado al 13 de diciembre de 2026, día de la congelación del código (23:59). `main` integra los
+Estado al 20 de diciembre de 2026, cierre de la versión 2. `main` integra los
 hitos H1 a H5 del [plan de trabajo V2](docs/v2/03_Plan_de_trabajo_V2.md):
 
 - **H1–H2:**
@@ -65,13 +65,14 @@ Medidas sobre `main`:
 
 | Medida | Valor | Línea base V1 |
 |---|---|---|
-| Pruebas automáticas | 597 correctas | 188 |
-| Cobertura de líneas (coverage.py) | 94,8 % | 92,3 % |
+| Pruebas automáticas | 622 correctas | 188 |
+| Cobertura de líneas (coverage.py) | 94,9 % | 92,3 % |
 | Hallazgos de Ruff en todo el código | 0 | 182 |
 | Catálogo cargado | 18 fichas, 13 guías, 23 opciones, 18 materiales y 29 eventos lunares (101 registros) | 89 registros |
 
-**Pendiente:** del 14 al 16 de diciembre se ejecutan formalmente los casos CP-01 a CP-23. Desde
-la congelación solo entran correcciones de defectos.
+**Casos de prueba:** los 23 casos CP-01 a CP-23 se ejecutaron del 14 al 20 de diciembre y terminaron en
+`Aprobado`. Los 17 defectos encontrados están cerrados. Desde la congelación del código (13 de diciembre)
+solo entraron correcciones de defectos.
 
 Las pruebas automáticas son comprobaciones de desarrollo y no reemplazan los casos formales.
 
@@ -329,7 +330,7 @@ migración, falla.
 ### 5.2 Pruebas automáticas
 
 ```powershell
-& ..\.venv\Scripts\python.exe manage.py test                 # todas (597 al 10 de diciembre)
+& ..\.venv\Scripts\python.exe manage.py test                 # todas (622 al 20 de diciembre)
 & ..\.venv\Scripts\python.exe manage.py test foro            # una aplicación
 & ..\.venv\Scripts\python.exe manage.py test foro.tests_automatica   # un archivo
 & ..\.venv\Scripts\python.exe manage.py test -v 2            # con el nombre de cada prueba

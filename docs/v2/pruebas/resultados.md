@@ -134,7 +134,7 @@ Reunidos el miércoles 16 de diciembre de 2026 a partir de los resultados de CP-
 
 Resumen: 17 defectos (1 alto, 3 medios y 13 bajos). Reparto: Bryan Ayala, 3 (D-08, D-11, D-14); Doménica Astudillo, 3 (D-02, D-04, D-12); Fernando Carrera, 3 (D-01, D-09, D-13); Juan Chugá, 4 (D-06, D-07, D-15, D-17); Matthew Redín, 4 (D-03, D-05, D-10, D-16). Guillermo no corrige ninguno: sus defectos son de su propio código y a él le toca repetir los casos.
 
-**Pendiente de ejecución (no son defectos del producto):** limpiar del despliegue los datos de prueba de las ejecuciones (los de CP-18 y la cuenta cp_matthew, entre otros) al volver a la base de la demostración antes de grabar el video. Los casos que estaban en `Fallido` se repitieron y pasaron a `Aprobado`: CP-12, CP-16 y CP-17 el 19/12/2026, y CP-18 y CP-20 el 20/12/2026.
+**Pendiente de ejecución:** nada. Los datos de prueba de las ejecuciones (los de CP-18 y la cuenta cp_matthew, entre otros) se quitaron del despliegue el 20/12/2026, al volver a la base de la demostración (registro en `docs/v2/despliegue.md`, sección 10). Los casos que estaban en `Fallido` se repitieron y pasaron a `Aprobado`: CP-12, CP-16 y CP-17 el 19/12/2026, y CP-18 y CP-20 el 20/12/2026.
 
 ## Estado final de los casos
 
@@ -169,7 +169,7 @@ Cierre del domingo 20 de diciembre de 2026. La columna «Resultado final» repit
 - **Resultado final:** los 23 casos están en `Aprobado`.
 - **Primera ejecución:** 18 casos aprobaron (CP-02, CP-06, CP-13 y CP-19 con la observación de un defecto bajo) y 5 fallaron: CP-12, CP-16, CP-17, CP-18 y CP-20. Los 5 se repitieron después de corregir sus defectos y pasaron.
 - **Defectos:** se detectaron 17 (1 alto, 3 medios y 13 bajos) y los 17 están cerrados; no queda ninguno abierto.
-- **Limitaciones:** no queda ningún defecto alto abierto, así que no hay una limitación por defectos que declarar en el informe. Solo queda pendiente, fuera de los casos, limpiar del despliegue los datos de prueba antes de grabar el video (ver «Pendiente de ejecución» arriba).
+- **Limitaciones:** no queda ningún defecto alto abierto, así que no hay una limitación por defectos que declarar en el informe. Tampoco quedan pendientes fuera de los casos (ver «Pendiente de ejecución» arriba).
 
 ## Línea base de V1
 
